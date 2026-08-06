@@ -1,0 +1,41 @@
+{% extends 'citas/base.html' %} {% block titulo %}{% if modo == 'crear' %}Nuevo
+Especialista{% else %}Editar Especialista{% endif %}{% endblock %} {% block contenido%}
+<h2 class="mb-4">
+  {% if modo == 'crear' %}Nuevo Especialista{% else %}Editar Especialista{% endif %}
+</h2>
+
+<form method="post" class="card p-4 bg-white">
+  {% csrf_token %}
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Nombres</label>
+      {{ formulario.nombres }}
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Apellidos</label>
+      {{ formulario.apellidos }}
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Especialidad</label>
+      {{ formulario.especialidad }}
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Celular</label>
+      {{ formulario.celular }}
+    </div>
+  </div>
+  <div class="form-check mb-3">
+    {{ formulario.activo }}
+    <label class="form-check-label"
+      >Activo (disponible para agendar citas)</label
+    >
+  </div>
+
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Guardar</button>
+    <a href="{% url 'lista_especialistas' %}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

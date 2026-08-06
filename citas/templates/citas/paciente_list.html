@@ -1,0 +1,62 @@
+{% extends 'citas/base.html' %}
+{% block titulo %}Pacientes{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Pacientes</h2>
+    <a href="{% url 'crear_paciente' %}" class="btn btn-primary">+ Nuevo paciente</a>
+</div>
+
+<form method="get" class="row mb-3">
+    <div class="col-md-6">
+        <input type="text" name="q" class="form-control" placeholder="Buscar por nombre o DNI..." value="{{ consulta }}">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Buscar</button>
+    </div>
+</form>
+
+<table class="table table-striped bg-white">
+    <thead>
+        <tr>
+            <th>Nombres y apellidos</th>
+            <th>DNI</th>
+            <th>Celular</th>
+            <th>Edad</th>
+            <th>Sexo</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for paciente in pagina %}
+        <tr>
+            <td>{{ paciente.nombres_apellidos }}</td>
+            <td>{{ paciente.dni }}</td>
+            <td>{{ paciente.celular }}</td>
+            <td>{{ paciente.edad }}</td>
+            <td>{{ paciente.get_sexo_display }}</td>
+            <td>
+                <a href="{% url 'detalle_paciente' paciente.pk %}" class="btn btn-sm btn-outline-secondary">Ver</a>
+                <a href="{% url 'editar_paciente' paciente.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
+                <a href="{% url 'crear_cita' %}?paciente={{ paciente.pk }}" class="btn btn-sm btn-primary">+ Cita</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted">No se encontraron pacientes.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if pagina.has_other_pages %}
+<nav>
+    <ul class="pagination">
+        {% if pagina.has_previous %}
+        <li class="page-item"><a class="page-link" href="?q={{ consulta }}&page={{ pagina.previous_page_number }}">Anterior</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span></li>
+        {% if pagina.has_next %}
+        <li class="page-item"><a class="page-link" href="?q={{ consulta }}&page={{ pagina.next_page_number }}">Siguiente</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+from django.contrib.auth import views as auth_views
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    # Autenticación
+    path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
+    path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+
+    # Dashboard
+    path('', views.dashboard, name='dashboard'),
+
+    # Pacientes
+    path('pacientes/', views.lista_pacientes, name='lista_pacientes'),
+    path('pacientes/nuevo/', views.crear_paciente, name='crear_paciente'),
+    path('pacientes/<int:pk>/', views.detalle_paciente, name='detalle_paciente'),
+    path('pacientes/<int:pk>/editar/', views.editar_paciente, name='editar_paciente'),
+
+    # Citas
+    path('citas/', views.lista_citas, name='lista_citas'),
+    path('citas/semana/', views.lista_citas_semana, name='lista_citas_semana'),
+    path('citas/disponibilidad/', views.disponibilidad_dia, name='disponibilidad_dia'),
+    path('citas/nueva/', views.crear_cita, name='crear_cita'),
+    path('citas/<int:pk>/editar/', views.editar_cita, name='editar_cita'),
+    path('citas/<int:pk>/estado/<str:nuevo_estado>/', views.cambiar_estado_cita, name='cambiar_estado_cita'),
+
+    # Especialistas (solo admin)
+    path('especialistas/', views.lista_especialistas, name='lista_especialistas'),
+    path('especialistas/nuevo/', views.crear_especialista, name='crear_especialista'),
+    path('especialistas/<int:pk>/editar/', views.editar_especialista, name='editar_especialista'),
+
+    # Recepcionistas (solo admin)
+    path('recepcionistas/', views.lista_recepcionistas, name='lista_recepcionistas'),
+    path('recepcionistas/nuevo/', views.crear_recepcionista, name='crear_recepcionista'),
+    path('recepcionistas/<int:pk>/password/', views.cambiar_password_recepcionista, name='cambiar_password_recepcionista'),
+    path('recepcionistas/<int:pk>/alternar-activo/', views.alternar_activo_recepcionista, name='alternar_activo_recepcionista'),
+]

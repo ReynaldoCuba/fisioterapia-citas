@@ -1,0 +1,118 @@
+{% extends 'citas/base.html' %}
+{% block titulo %}{% if modo == 'crear' %}Nueva cita{% else %}Editar cita{% endif %}{% endblock %}
+{% block contenido %}
+<h2 class="mb-4">{% if modo == 'crear' %}Nueva cita{% else %}Editar cita{% endif %}</h2>
+
+<form method="post" class="card p-4 bg-white">
+    {% csrf_token %}
+    {% if formulario.non_field_errors %}
+        <div class="alert alert-danger">{{ formulario.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Paciente</label>
+            {{ formulario.paciente }}
+            {{ formulario.paciente.errors }}
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Servicio</label>
+            {{ formulario.motivo }}
+            {{ formulario.motivo.errors }}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Especialista</label>
+            {{ formulario.especialista }}
+            {{ formulario.especialista.errors }}
+            <small class="form-text text-muted" id="ayuda-especialista">Selecciona primero un servicio.</small>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Estado</label>
+            {{ formulario.estado }}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Fecha</label>
+            {{ formulario.fecha }}
+            {{ formulario.fecha.errors }}
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Hora de inicio</label>
+            {{ formulario.hora_inicio }}
+            {{ formulario.hora_inicio.errors }}
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Hora de fin</label>
+            {{ formulario.hora_fin }}
+            {{ formulario.hora_fin.errors }}
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Observaciones</label>
+        {{ formulario.observaciones }}
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar cita</button>
+        <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selectServicio = document.getElementById('id_motivo');
+    const selectEspecialista = document.getElementById('id_especialista');
+    const ayudaEspecialista = document.getElementById('ayuda-especialista');
+
+    const especialidadPorEspecialista = {{ especialidad_por_especialista|safe }};
+
+    const especialistaSeleccionadoOriginal = selectEspecialista.value;
+
+    function filtrarEspecialistas() {
+        const servicioElegido = selectServicio.value;
+        let hayCoincidencias = false;
+
+        Array.from(selectEspecialista.options).forEach(function (opcion) {
+            if (!opcion.value) {
+                opcion.hidden = false;
+                return;
+            }
+            const especialidadDelEspecialista = especialidadPorEspecialista[opcion.value];
+            const coincide = especialidadDelEspecialista === servicioElegido;
+            opcion.hidden = !coincide;
+            if (coincide) {
+                hayCoincidencias = true;
+            }
+        });
+
+        if (!servicioElegido) {
+            selectEspecialista.disabled = true;
+            selectEspecialista.value = '';
+            ayudaEspecialista.textContent = 'Selecciona primero un servicio.';
+        } else {
+            selectEspecialista.disabled = false;
+            if (!especialidadPorEspecialista[selectEspecialista.value] || especialidadPorEspecialista[selectEspecialista.value] !== servicioElegido) {
+                selectEspecialista.value = '';
+            }
+            ayudaEspecialista.textContent = hayCoincidencias
+                ? ''
+                : 'No hay especialistas activos para este servicio.';
+        }
+    }
+
+    selectServicio.addEventListener('change', filtrarEspecialistas);
+
+    filtrarEspecialistas();
+
+    if (especialistaSeleccionadoOriginal) {
+        selectEspecialista.value = especialistaSeleccionadoOriginal;
+    }
+});
+</script>
+{% endblock %}

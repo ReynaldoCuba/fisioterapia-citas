@@ -1,0 +1,40 @@
+{% extends 'citas/base.html' %}
+{% block titulo %}Nuevo recepcionista{% endblock %}
+{% block contenido %}
+<h2 class="mb-4">Nuevo recepcionista</h2>
+
+<form method="post" class="card p-4 bg-white">
+    {% csrf_token %}
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Usuario</label>
+            {{ formulario.username }}
+            {{ formulario.username.errors }}
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Nombres</label>
+            {{ formulario.first_name }}
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Apellidos</label>
+            {{ formulario.last_name }}
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Contraseña</label>
+            {{ formulario.password1 }}
+            {{ formulario.password1.errors }}
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Confirmar contraseña</label>
+            {{ formulario.password2 }}
+            {{ formulario.password2.errors }}
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Crear recepcionista</button>
+        <a href="{% url 'lista_recepcionistas' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+{% endblock %}
