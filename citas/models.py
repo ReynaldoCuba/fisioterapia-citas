@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -37,6 +37,12 @@ class Especialista(models.Model):
     def __str__(self):
         return f'{self.nombres} {self.apellidos}'
 
+    def save(self, *args, **kwargs):
+        if self.nombres:
+            self.nombres = self.nombres.strip().title()
+        if self.apellidos:
+            self.apellidos = self.apellidos.strip().title()
+        super().save(*args, **kwargs)
 
 class Paciente(models.Model):
     """Datos del paciente, tomados de la ficha física de admisión."""
@@ -94,6 +100,11 @@ class Paciente(models.Model):
         if (hoy.month, hoy.day) < (self.fecha_nacimiento.month, self.fecha_nacimiento.day):
             anios -= 1
         return anios
+
+    def save(self, *args, **kwargs):
+        if self.nombres_apellidos:
+            self.nombres_apellidos = self.nombres_apellidos.strip().title()
+        super().save(*args, **kwargs)    
 
 MOTIVO_CHOICES = [
     ('FISIOTERAPIA', 'Fisioterapia'),
@@ -156,26 +167,67 @@ class Cita(models.Model):
         if self.hora_inicio and self.hora_fin and self.hora_fin <= self.hora_inicio:
             errores['hora_fin'] = 'La hora de fin debe ser posterior a la hora de inicio.'
 
+        if self.fecha:
+            limite_pasado = date.today() - timedelta(days=730)  # 2 años atrás
+            if self.fecha < limite_pasado:
+                errores['fecha'] = (
+                    'La fecha ingresada es demasiado antigua (más de 2 años atrás). '
+                    'Verifica que no haya un error de tipeo.'
+                )
+
         if self.fecha and self.hora_inicio and self.hora_fin and self.especialista_id:
+            # 1) El cupo total de la especialidad (ej. Fisioterapia = 3 pacientes en simultáneo)
             capacidad = CAPACIDAD_POR_ESPECIALIDAD.get(
                 self.especialista.especialidad, CAPACIDAD_POR_DEFECTO
             )
-
-            traslape = Cita.objects.filter(
+            traslape_especialidad = Cita.objects.filter(
                 especialista__especialidad=self.especialista.especialidad,
                 fecha=self.fecha,
                 hora_inicio__lt=self.hora_fin,
                 hora_fin__gt=self.hora_inicio,
             ).exclude(estado='CANCELADA')
-
             if self.pk:
-                traslape = traslape.exclude(pk=self.pk)
+                traslape_especialidad = traslape_especialidad.exclude(pk=self.pk)
 
-            if traslape.count() >= capacidad:
+            if traslape_especialidad.count() >= capacidad:
                 errores['__all__'] = (
                     f'Ya se alcanzó el cupo máximo de {capacidad} paciente(s) simultáneos '
                     f'para {self.especialista.get_especialidad_display()} en ese horario.'
                 )
 
+            # 2) Que ESE especialista puntual no esté ya ocupado a esa hora
+            #    (una misma persona no puede atender a 2 pacientes a la vez).
+            traslape_especialista = Cita.objects.filter(
+                especialista=self.especialista,
+                fecha=self.fecha,
+                hora_inicio__lt=self.hora_fin,
+                hora_fin__gt=self.hora_inicio,
+            ).exclude(estado='CANCELADA')
+            if self.pk:
+                traslape_especialista = traslape_especialista.exclude(pk=self.pk)
+
+            if traslape_especialista.exists():
+                errores['especialista'] = (
+                    f'{self.especialista} ya tiene una cita en ese horario.'
+                )
+
+        # 3) Que ESE paciente puntual no tenga ya otra cita a esa hora
+        #    (sin importar el especialista o el servicio).
+        if self.fecha and self.hora_inicio and self.hora_fin and self.paciente_id:
+            traslape_paciente = Cita.objects.filter(
+                paciente=self.paciente,
+                fecha=self.fecha,
+                hora_inicio__lt=self.hora_fin,
+                hora_fin__gt=self.hora_inicio,
+            ).exclude(estado='CANCELADA')
+            if self.pk:
+                traslape_paciente = traslape_paciente.exclude(pk=self.pk)
+
+            if traslape_paciente.exists():
+                errores['paciente'] = (
+                    f'{self.paciente} ya tiene otra cita registrada en ese horario.'
+                )
+
         if errores:
             raise ValidationError(errores)
+

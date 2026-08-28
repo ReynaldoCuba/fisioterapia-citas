@@ -46,44 +46,41 @@
               <a
                 class="nav-link nav-pill-custom {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
                 href="{% url 'dashboard' %}"
-                >Inicio</a
-              >
+                >INICIO</a>
+                
             </li>
             <li class="nav-item">
               <a
                 class="nav-link nav-pill-custom {% if request.resolver_match.url_name == 'lista_citas' or request.resolver_match.url_name == 'lista_citas_semana' or request.resolver_match.url_name == 'disponibilidad_dia' %}active{% endif %}"
                 href="{% url 'lista_citas' %}"
-                >Citas</a
-              >
+                >CITAS</a>
+
             </li>
             <li class="nav-item">
               <a
                 class="nav-link nav-pill-custom {% if request.resolver_match.url_name == 'lista_pacientes' or request.resolver_match.url_name == 'detalle_paciente' %}active{% endif %}"
                 href="{% url 'lista_pacientes' %}"
-                >Pacientes</a
-              >
+                >PACIENTES</a>
+
             </li>
             {% if es_admin %}
             <li class="nav-item">
-              <a class="nav-link nav-pill-custom {% if request.resolver_match.url_name == 'lista_especialistas' or request.resolver_match.url_name == 'crear_especialista' or request.resolver_match.url_name == 'editar_especialista' %}active{% endif %}" href="{% url 'lista_especialistas' %}">Especialistas</a>
+              <a class="nav-link nav-pill-custom {% if request.resolver_match.url_name == 'lista_especialistas' or request.resolver_match.url_name == 'crear_especialista' or request.resolver_match.url_name == 'editar_especialista' %}active{% endif %}" href="{% url 'lista_especialistas' %}">ESPECIALISTAS</a>
             </li>
             
             <li class="nav-item">
               <a
                 class="nav-link nav-pill-custom {% if request.resolver_match.url_name == 'lista_recepcionistas' or request.resolver_match.url_name == 'crear_recepcionista' or request.resolver_match.url_name == 'cambiar_password_recepcionista' or request.resolver_match.url_name == 'alternar_activo_recepcionista' %}active{% endif %}"
-                href="{% url 'lista_recepcionistas' %}"
-                >Recepcionistas</a
-              >
+                href="{% url 'lista_recepcionistas' %}">RECEPCIONISTAS</a>
             </li>
             {% endif %}
           </ul>
           <span class="navbar-text text-white me-3"
-            >👤 {{ user.get_full_name|default:user.username }}</span
-          >
+            >👤 {{ user.get_full_name|default:user.username }}</span>
           <form method="post" action="{% url 'logout' %}" class="d-flex">
             {% csrf_token %}
-            <button type="submit" class="btn btn-outline-light btn-sm">
-              Salir
+            <button type="submit" class="btn btn-danger btn-sm">
+              SALIR
             </button>
           </form>
         </div>
@@ -95,8 +92,7 @@
       {% if messages %} {% for mensaje in messages %}
       <div
         class="alert alert-{{ mensaje.tags|default:'info' }} alert-dismissible fade show"
-        role="alert"
-      >
+        role="alert">
         {{ mensaje }}
         <button
           type="button"

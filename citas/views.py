@@ -16,6 +16,8 @@ from .decorators import es_administrador, solo_administrador
 from .forms import CambiarPasswordForm, CitaForm, PacienteForm, RecepcionistaForm, EspecialistaForm
 from .models import CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES, Cita, Paciente, Especialista
 
+import calendar
+
 
 # Horario de atención de la clínica (ajusta estos valores según tu horario real)
 HORA_INICIO_ATENCION = time(8, 0)
@@ -32,6 +34,42 @@ def generar_bloques_horarios(hora_inicio, hora_fin):
         actual += timedelta(hours=1)
     return bloques
 
+def _generar_datos_calendario(mes_actual, anio_actual):
+    """Función auxiliar reutilizable para calcular los datos del calendario."""
+    cal = calendar.Calendar(firstweekday=0)
+    semanas_mes = cal.monthdayscalendar(anio_actual, mes_actual)
+
+    MESES_ES = {
+        1: 'ENERO', 2: 'FEBRERO', 3: 'MARZO', 4: 'ABRIL',
+        5: 'MAYO', 6: 'JUNIO', 7: 'JULIO', 8: 'AGOSTO',
+        9: 'SEPTIEMBRE', 10: 'OCTUBRE', 11: 'NOVIEMBRE', 12: 'DICIEMBRE'
+    }
+    nombre_mes = MESES_ES[mes_actual]
+
+    if mes_actual == 1:
+        mes_anterior, anio_anterior = 12, anio_actual - 1
+    else:
+        mes_anterior, anio_anterior = mes_actual - 1, anio_actual
+
+    if mes_actual == 12:
+        mes_siguiente, anio_siguiente = 1, anio_actual + 1
+    else:
+        mes_siguiente, anio_siguiente = mes_actual + 1, anio_actual
+
+    hoy = date.today()
+    dia_hoy = hoy.day if (mes_actual == hoy.month and anio_actual == hoy.year) else None
+
+    return {
+        'semanas_mes': semanas_mes,
+        'nombre_mes': nombre_mes,
+        'anio_actual': anio_actual,
+        'dia_hoy': dia_hoy,
+        'mes_anterior': mes_anterior,
+        'anio_anterior': anio_anterior,
+        'mes_siguiente': mes_siguiente,
+        'anio_siguiente': anio_siguiente,
+    }
+
 # ---------------------------------------------------------------------------
 # DASHBOARD
 # ---------------------------------------------------------------------------
@@ -44,14 +82,28 @@ def dashboard(request):
         .select_related('paciente', 'especialista')
         .order_by('hora_inicio')
     )
+
+    datos_calendario = _generar_datos_calendario(hoy.month, hoy.year)
+
     contexto = {
         'hoy': hoy,
         'citas_hoy': citas_hoy,
         'total_pacientes': Paciente.objects.count(),
         'total_citas_pendientes': Cita.objects.filter(estado='PENDIENTE').count(),
         'es_admin': es_administrador(request.user),
+        **datos_calendario,
     }
     return render(request, 'citas/dashboard.html', contexto)
+
+
+@login_required
+def calendario_parcial(request):
+    """Endpoint AJAX: devuelve solo el HTML interno del calendario."""
+    mes_actual = int(request.GET.get('mes', date.today().month))
+    anio_actual = int(request.GET.get('anio', date.today().year))
+
+    datos_calendario = _generar_datos_calendario(mes_actual, anio_actual)
+    return render(request, 'citas/_calendario_parcial.html', datos_calendario)
 
 
 # ---------------------------------------------------------------------------
@@ -111,7 +163,12 @@ def editar_paciente(request, pk):
 @login_required
 def detalle_paciente(request, pk):
     paciente = get_object_or_404(Paciente, pk=pk)
-    citas = paciente.citas.select_related('especialista').order_by('-fecha', '-hora_inicio')
+    citas = list(paciente.citas.select_related('especialista').order_by('-fecha', '-hora_inicio'))
+
+    total_citas = len(citas)
+    for indice, cita in enumerate(citas):
+        cita.numero = total_citas - indice
+
     return render(request, 'citas/paciente_detalle.html', {'paciente': paciente, 'citas': citas})
 
 
@@ -210,42 +267,42 @@ def disponibilidad_dia(request):
                 e for e in especialistas_activos if e.especialidad == codigo_especialidad
             ]
             hay_especialistas = len(especialistas_de_esta_especialidad) > 0
-
             capacidad = CAPACIDAD_POR_ESPECIALIDAD.get(codigo_especialidad, CAPACIDAD_POR_DEFECTO)
+
             citas_en_esta_hora = [
                 c for c in citas_del_dia
                 if c.especialista.especialidad == codigo_especialidad
                 and c.hora_inicio <= hora < c.hora_fin
             ]
-            ocupadas_en_esta_hora = len(citas_en_esta_hora)
+            especialistas_ocupados_ids = {c.especialista_id for c in citas_en_esta_hora}
+            especialistas_libres = [
+                e for e in especialistas_de_esta_especialidad
+                if e.id not in especialistas_ocupados_ids
+            ]
 
-            especialista_libre = None
-            if hay_especialistas and ocupadas_en_esta_hora < capacidad:
-                especialista_libre = especialistas_de_esta_especialidad[0]
+            especialista_libre = especialistas_libres[0] if especialistas_libres else None
 
-            # Para especialidades con cupo simultáneo (ej. Fisioterapia = 3),
-            # se arma un "espacio" individual por cada puesto: libre u ocupado
-            # con el nombre del paciente que lo reservó.
+            # Un "espacio" por cada cita real ocupada, y un "espacio" por cada
+            # especialista realmente libre — nunca se repite a la misma persona
+            # ni se inventan espacios de más allá de la gente real disponible.
             espacios = []
             if hay_especialistas and capacidad > 1:
-                especialista_grupo = especialistas_de_esta_especialidad[0]
-                for indice in range(capacidad):
-                    if indice < len(citas_en_esta_hora):
-                        cita_ocupante = citas_en_esta_hora[indice]
-                        espacios.append({
-                            'ocupado': True,
-                            'paciente_nombre': cita_ocupante.paciente.nombres_apellidos.split()[0],
-                        })
-                    else:
-                        espacios.append({
-                            'ocupado': False,
-                            'especialista': especialista_grupo,
-                        })
+                for cita_ocupante in citas_en_esta_hora[:capacidad]:
+                    espacios.append({
+                        'ocupado': True,
+                        'paciente_nombre': cita_ocupante.paciente.nombres_apellidos.split()[0],
+                    })
+                cupos_restantes = max(capacidad - len(espacios), 0)
+                for especialista_disponible in especialistas_libres[:cupos_restantes]:
+                    espacios.append({
+                        'ocupado': False,
+                        'especialista': especialista_disponible,
+                    })
 
             fila['celdas'].append({
                 'especialista_libre': especialista_libre,
                 'hay_especialistas': hay_especialistas,
-                'ocupadas': ocupadas_en_esta_hora,
+                'ocupadas': len(citas_en_esta_hora),
                 'capacidad': capacidad,
                 'espacios': espacios,
             })

@@ -1,0 +1,43 @@
+<div class="modal-header d-flex justify-content-between align-items-center">
+  <button type="button" class="btn btn-sm btn-outline-secondary btn-nav-mes"
+          data-mes="{{ mes_anterior }}" data-anio="{{ anio_anterior }}">
+    &laquo;
+  </button>
+  <h5 class="modal-title mb-0">{{ nombre_mes }} {{ anio_actual }}</h5>
+  <button type="button" class="btn btn-sm btn-outline-secondary btn-nav-mes"
+          data-mes="{{ mes_siguiente }}" data-anio="{{ anio_siguiente }}">
+    &raquo;
+  </button>
+  <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+</div>
+<div class="modal-body">
+  <table class="table table-sm text-center mb-0" style="table-layout: fixed;">
+    <thead>
+      <tr>
+        <th>L</th><th>M</th><th>M</th><th>J</th><th>V</th><th>S</th><th class="text-danger">D</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for semana in semanas_mes %}
+      <tr>
+        {% for dia in semana %}
+          {% if dia == 0 %}
+            <td></td>
+          {% elif dia == dia_hoy %}
+            <td>
+              <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-white fw-bold"
+                    style="width: 28px; height: 28px; background-color: #157347;">
+                {{ dia }}
+              </span>
+            </td>
+          {% elif forloop.last %}
+            <td class="text-danger">{{ dia }}</td>
+          {% else %}
+            <td>{{ dia }}</td>
+          {% endif %}
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

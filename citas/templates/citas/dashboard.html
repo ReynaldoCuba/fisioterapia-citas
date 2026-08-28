@@ -1,7 +1,14 @@
 {% extends 'citas/base.html' %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
-<h2 class="mb-4">PANEL PRINCIPAL — {{ hoy|date:"d/m/Y" }}</h2>
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="mb-0">PANEL PRINCIPAL — {{ hoy|date:"l d/m/Y"|upper }}</h2>
+    <button type="button" class="btn btn-success btn-lg d-flex align-items-center gap-2" 
+            data-bs-toggle="modal" data-bs-target="#modalCalendario">
+        <i class="bi bi-calendar3"></i>
+        <span>📅 CALENDARIO</span>
+    </button>
+</div>
 
 <div class="row mb-4">
     <div class="col-md-6">
@@ -24,8 +31,8 @@
 </div>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4>Agenda de hoy</h4>
-    <a href="{% url 'crear_cita' %}" class="btn btn-primary">+ Nueva cita</a>
+    <h4>AGENDA DE HOY</h4>
+    <a href="{% url 'crear_cita' %}" class="btn btn-primary">+ NUEVA CITA</a>
 </div>
 
 <table class="table table-striped table-hover bg-white">
@@ -34,6 +41,7 @@
             <th>Hora</th>
             <th>Paciente</th>
             <th>Especialista</th>
+            <th>Servicio</th>
             <th>Estado</th>
             <th></th>
         </tr>
@@ -52,4 +60,54 @@
         {% endfor %}
     </tbody>
 </table>
+
+<div class="modal fade" id="modalCalendario" tabindex="-1" aria-labelledby="modalCalendarioLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" id="contenidoCalendario">
+      {% include 'citas/_calendario_parcial.html' %}
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const contenedor = document.getElementById('contenidoCalendario');
+    const modalEl = document.getElementById('modalCalendario');
+
+    // Guardamos el HTML original (mes actual) apenas carga la página
+    const calendarioOriginal = contenedor.innerHTML;
+
+    function cargarMes(mes, anio) {
+      const url = "{% url 'calendario_parcial' %}?mes=" + mes + "&anio=" + anio;
+
+      contenedor.style.opacity = '0.3';
+
+      fetch(url)
+        .then(response => response.text())
+        .then(html => {
+          contenedor.innerHTML = html;
+          contenedor.style.opacity = '1';
+        })
+        .catch(err => {
+          contenedor.style.opacity = '1';
+          console.error('Error al cargar el calendario:', err);
+        });
+    }
+
+    contenedor.addEventListener('click', function (e) {
+      const btn = e.target.closest('.btn-nav-mes');
+      if (btn) {
+        cargarMes(btn.dataset.mes, btn.dataset.anio);
+      }
+    });
+
+    // Al cerrar el modal, lo reseteamos al mes actual
+    modalEl.addEventListener('hidden.bs.modal', function () {
+      contenedor.innerHTML = calendarioOriginal;
+      contenedor.style.opacity = '1';
+    });
+  });
+</script>
+
+
 {% endblock %}

@@ -14,12 +14,16 @@ class PacienteForm(forms.ModelForm):
             'nombres_apellidos': forms.TextInput(attrs={'class': 'form-control', 'autofocus': True}),
             'dni': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 8}),
             'celular': forms.TextInput(attrs={'class': 'form-control'}),
-            'fecha_nacimiento': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'fecha_nacimiento': forms.DateInput(
+                attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
             'sexo': forms.Select(attrs={'class': 'form-select'}),
             'estado_civil': forms.Select(attrs={'class': 'form-select'}),
             'nacionalidad': forms.TextInput(attrs={'class': 'form-control'}),
             'ocupacion': forms.TextInput(attrs={'class': 'form-control'}),
             'domicilio': forms.TextInput(attrs={'class': 'form-control'}),
+        }
+        input_formats = {
+            'fecha_nacimiento': ['%Y-%m-%d'],
         }
 
     def clean_dni(self):

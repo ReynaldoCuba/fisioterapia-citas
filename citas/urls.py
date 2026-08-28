@@ -10,6 +10,7 @@ urlpatterns = [
 
     # Dashboard
     path('', views.dashboard, name='dashboard'),
+    path('dashboard/calendario/', views.calendario_parcial, name='calendario_parcial'),
 
     # Pacientes
     path('pacientes/', views.lista_pacientes, name='lista_pacientes'),
@@ -35,4 +36,6 @@ urlpatterns = [
     path('recepcionistas/nuevo/', views.crear_recepcionista, name='crear_recepcionista'),
     path('recepcionistas/<int:pk>/password/', views.cambiar_password_recepcionista, name='cambiar_password_recepcionista'),
     path('recepcionistas/<int:pk>/alternar-activo/', views.alternar_activo_recepcionista, name='alternar_activo_recepcionista'),
+
+
 ]

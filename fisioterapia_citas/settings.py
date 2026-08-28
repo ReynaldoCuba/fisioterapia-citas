@@ -11,9 +11,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SEGURIDAD
 # ------------------------------------------------------------------
 # IMPORTANTE: cambia esta clave antes de usar en producción.
-SECRET_KEY = 'django-insecure-CAMBIA-ESTA-CLAVE-antes-de-produccion-0000000000'
+SECRET_KEY = 'k#8x2m$p9qw@n4vl-c7yz!f3rt6bh1su5oe0jdg=wa'
 
-DEBUG = True  # Cambiar a False si se expone fuera de la máquina local
+DEBUG = False  # Cambiar a False si se expone fuera de la máquina local
 
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 
@@ -95,6 +95,7 @@ USE_TZ = True
 # ARCHIVOS ESTÁTICOS
 # ------------------------------------------------------------------
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'citas' / 'static']
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
