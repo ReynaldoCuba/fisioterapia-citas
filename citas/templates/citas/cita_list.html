@@ -4,17 +4,15 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>AGENDA DE CITAS</h2>
     <div>
-        <a href="{% url 'disponibilidad_dia' %}" class="btn btn-outline-secondary">Ver disponibilidad</a>
-        <a href="{% url 'lista_citas_semana' %}" class="btn btn-outline-secondary">Vista semanal</a>
-        <a href="{% url 'crear_cita' %}" class="btn btn-primary">+ Nueva cita</a>
+        <a href="{% url 'lista_citas_semana' %}" class="btn btn-outline-secondary">VISTA SEMANAL</a>
     </div>
 </div>
 <div class="d-flex align-items-center gap-2 mb-3">
-    <a href="?fecha={{ fecha_anterior|date:'Y-m-d' }}" class="btn btn-outline-secondary">&laquo; Anterior</a>
+    <a href="?fecha={{ fecha_anterior|date:'Y-m-d' }}" class="btn btn-outline-secondary">&laquo; ANTERIOR</a>
     <form method="get" class="d-flex gap-2">
         <input type="date" name="fecha" value="{{ fecha_filtro|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()">
     </form>
-    <a href="?fecha={{ fecha_siguiente|date:'Y-m-d' }}" class="btn btn-outline-secondary">Siguiente &raquo;</a>
+    <a href="?fecha={{ fecha_siguiente|date:'Y-m-d' }}" class="btn btn-outline-secondary">SIGUIENTE &raquo;</a>
 </div>
 
 <table class="table table-striped bg-white">
@@ -25,6 +23,7 @@
             <th>Especialista</th>
             <th>Servicio</th>
             <th>Estado</th>
+            <th>Pago</th>
             <th></th>
         </tr>
     </thead>
@@ -37,6 +36,22 @@
             <td>{{ cita.motivo|default:"—" }}</td>
             <td><span class="badge bg-secondary">{{ cita.get_estado_display }}</span></td>
             <td class="text-nowrap">
+                {% if cita.estado_pago == 'PAGADO' %}
+                <span class="badge bg-success">Pagado</span>
+                {% elif cita.estado_pago == 'PARCIAL' %}
+                <span class="badge bg-warning text-dark">Parcial</span>
+                {% else %}
+                <span class="badge bg-danger">No pagó</span>
+                {% endif %}
+                <span class="small text-muted">{{ cita.monto_pagado }}/{{ cita.monto_total }}</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-editar-pago"
+                        data-url="{% url 'actualizar_pago' cita.pk %}"
+                        data-paciente="{{ cita.paciente.nombres_apellidos }}"
+                        data-total="{{ cita.monto_total }}"
+                        data-pagado="{{ cita.monto_pagado }}"
+                        title="Editar pago">✎</button>
+            </td>
+            <td class="text-nowrap">
                 <a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
                 {% if cita.estado == 'PENDIENTE' or cita.estado == 'CONFIRMADA' %}
                 <a href="{% url 'cambiar_estado_cita' cita.pk 'ATENDIDA' %}" class="btn btn-sm btn-success">Atendida</a>
@@ -45,7 +60,7 @@
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-center text-muted">No hay citas para esta fecha.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted">No hay citas para esta fecha.</td></tr>
         {% endfor %}
     </tbody>
 </table>
@@ -68,6 +83,32 @@
     </div>
 </div>
 
+<div class="modal fade" id="modalEditarPago" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" id="formEditarPago" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header">
+                <h5 class="modal-title">Registrar pago — <span id="pacientePago"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Monto total (S/)</label>
+                    <input type="number" step="0.01" min="0" name="monto_total" id="inputMontoTotal" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Monto pagado (S/)</label>
+                    <input type="number" step="0.01" min="0" name="monto_pagado" id="inputMontoPagado" class="form-control" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">CANCELAR</button>
+                <button type="submit" class="btn btn-primary">GUARDAR</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const modalCancelar = new bootstrap.Modal(document.getElementById('modalCancelarCita'));
@@ -85,6 +126,22 @@ document.addEventListener('DOMContentLoaded', function () {
             textoConfirmacion.textContent = '¿Seguro que quieres cancelar la cita de ' + paciente + ' del ' + fecha + ' a las ' + hora + '?';
             botonConfirmar.setAttribute('href', url);
             modalCancelar.show();
+        });
+    });
+
+    const modalPago = new bootstrap.Modal(document.getElementById('modalEditarPago'));
+    const formPago = document.getElementById('formEditarPago');
+    const pacientePagoLabel = document.getElementById('pacientePago');
+    const inputMontoTotal = document.getElementById('inputMontoTotal');
+    const inputMontoPagado = document.getElementById('inputMontoPagado');
+
+    document.querySelectorAll('.btn-editar-pago').forEach(function (boton) {
+        boton.addEventListener('click', function () {
+            formPago.setAttribute('action', boton.dataset.url);
+            pacientePagoLabel.textContent = boton.dataset.paciente;
+            inputMontoTotal.value = boton.dataset.total;
+            inputMontoPagado.value = boton.dataset.pagado;
+            modalPago.show();
         });
     });
 });

@@ -1,9 +1,16 @@
+:root {
+    --fisana-teal: #00a49b;
+    --fisana-teal-claro: #6df1e3;
+    --fisana-azul-verdoso: #1e869e;
+}
+
 body {
-    background-color: #e9e6e6;
+    background-color: #f4f6f9;
 }
 
 .card {
     border: none;
+    border-radius: 14px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 
@@ -11,23 +18,119 @@ body {
     background-color: #e9ecef;
 }
 
-.nav-pill-custom {
-    padding: 8px 16px;
-    border-radius: 20px;
-    transition: background-color 0.2s ease, transform 0.15s ease;
+/* --- Navbar y navegación --- */
+.nav-pill-fisana {
+    padding: 8px 4px 10px 4px;
+    margin: 0 8px;
+    border-radius: 0;
+    color: #555 !important;
     font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s ease, border-color 0.2s ease;
+    line-height: 1;
+    display: inline-block;
 }
 
-.nav-pill-custom:hover {
-    background-color: rgba(255, 255, 255, 0.15);
-    transform: translateY(-1px);
+.nav-pill-fisana:hover {
+    color: var(--fisana-teal) !important;
+    border-bottom-color: rgba(0, 164, 155, 0.4);
 }
 
-.nav-pill-custom.active {
-    background-color: rgba(255, 255, 255, 0.25);
+.nav-pill-fisana.active {
+    background-color: transparent;
+    color: var(--fisana-teal) !important;
+    font-weight: 600;
+    border-bottom-color: var(--fisana-teal);
+}
+
+/* --- Botones y colores principales, sobreescribiendo el azul de Bootstrap --- */
+.btn-primary {
+    background-color: var(--fisana-teal) !important;
+    border-color: var(--fisana-teal) !important;
+}
+
+.btn-primary:hover {
+    background-color: var(--fisana-azul-verdoso) !important;
+    border-color: var(--fisana-azul-verdoso) !important;
+}
+
+.btn-outline-primary {
+    color: var(--fisana-teal) !important;
+    border-color: var(--fisana-teal) !important;
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--fisana-teal) !important;
     color: white !important;
 }
 
-#contenidoCalendario {
-  transition: opacity 0.15s ease-in-out;
+.btn-outline-secondary {
+    color: white !important;
+    border-color: var(--fisana-teal) !important;
+    background-color: var(--fisana-teal) !important;
+}
+
+.btn-outline-secondary:hover {
+    background-color: var(--fisana-azul-verdoso) !important;
+    color: white !important;
+    border-color: var(--fisana-azul-verdoso) !important;
+}
+
+.btn-success, .text-bg-success {
+    background-color: var(--fisana-teal) !important;
+    border-color: var(--fisana-teal) !important;
+    color: white !important;
+}
+
+.btn-success:hover {
+    background-color: var(--fisana-azul-verdoso) !important;
+    border-color: var(--fisana-azul-verdoso) !important;
+}
+
+.bg-primary, .text-bg-primary {
+    background-color: var(--fisana-teal) !important;
+}
+
+a {
+    color: var(--fisana-teal);
+}
+
+.btn, .form-control, .form-select {
+    border-radius: 10px;
+}
+
+.badge {
+    border-radius: 8px;
+}
+
+/* --- citas de hoy / citas pendientes --- */
+
+.card-metrica {
+    border: 1px solid #e9ecef;
+    box-shadow: 4px 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.metrica-titulo {
+    font-size: 14px;
+    color: #6c757d;
+    font-weight: 500;
+}
+
+.metrica-numero {
+    font-size: 32px;
+    font-weight: 600;
+    color: #212529;
+}
+
+.metrica-icono {
+    font-size: 22px;
+    color: #adb5bd;
+    background-color: #f4f6f9;
+    border-radius: 10px;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }

@@ -85,12 +85,88 @@ def dashboard(request):
 
     datos_calendario = _generar_datos_calendario(hoy.month, hoy.year)
 
+    # --- Disponibilidad del día (antes vivía en CITAS > Disponibilidad) ---
+    fecha_str = request.GET.get('fecha')
+    try:
+        fecha = date.fromisoformat(fecha_str) if fecha_str else hoy
+    except ValueError:
+        fecha = hoy
+
+    bloques = generar_bloques_horarios(HORA_INICIO_ATENCION, HORA_FIN_ATENCION)
+
+    citas_del_dia = list(
+        Cita.objects.filter(fecha=fecha)
+        .exclude(estado='CANCELADA')
+        .select_related('paciente', 'especialista')
+    )
+
+    especialistas_activos = list(Especialista.objects.filter(activo=True))
+
+    tabla = []
+    for hora in bloques:
+        siguiente_hora = (datetime.combine(fecha, hora) + timedelta(hours=1)).time()
+        fila = {'hora': hora, 'hora_fin': siguiente_hora, 'celdas': []}
+
+        for codigo_especialidad, _nombre in ESPECIALIDAD_CHOICES:
+            especialistas_de_esta_especialidad = [
+                e for e in especialistas_activos if e.especialidad == codigo_especialidad
+            ]
+            hay_especialistas = len(especialistas_de_esta_especialidad) > 0
+            capacidad = CAPACIDAD_POR_ESPECIALIDAD.get(codigo_especialidad, CAPACIDAD_POR_DEFECTO)
+
+            citas_en_esta_hora = [
+                c for c in citas_del_dia
+                if c.especialista.especialidad == codigo_especialidad
+                and c.hora_inicio <= hora < c.hora_fin
+            ]
+            especialistas_ocupados_ids = {c.especialista_id for c in citas_en_esta_hora}
+            especialistas_libres = [
+                e for e in especialistas_de_esta_especialidad
+                if e.id not in especialistas_ocupados_ids
+            ]
+
+            especialista_libre = especialistas_libres[0] if especialistas_libres else None
+
+            # Un "espacio" por cada cita real ocupada, y un "espacio" por cada
+            # especialista realmente libre — nunca se repite a la misma persona
+            # ni se inventan espacios de más allá de la gente real disponible.
+            espacios = []
+            if hay_especialistas and capacidad > 1:
+                for cita_ocupante in citas_en_esta_hora[:capacidad]:
+                    espacios.append({
+                        'ocupado': True,
+                        'paciente_nombre': cita_ocupante.paciente.nombres_apellidos.split()[0],
+                        'cita': cita_ocupante,
+                    })
+                cupos_restantes = max(capacidad - len(espacios), 0)
+                for especialista_disponible in especialistas_libres[:cupos_restantes]:
+                    espacios.append({
+                        'ocupado': False,
+                        'especialista': especialista_disponible,
+                    })
+
+            fila['celdas'].append({
+                'especialista_libre': especialista_libre,
+                'hay_especialistas': hay_especialistas,
+                'ocupadas': len(citas_en_esta_hora),
+                'capacidad': capacidad,
+                'espacios': espacios,
+                'cita_ocupante': citas_en_esta_hora[0] if citas_en_esta_hora else None,
+            })
+        tabla.append(fila)
+
     contexto = {
         'hoy': hoy,
         'citas_hoy': citas_hoy,
         'total_pacientes': Paciente.objects.count(),
         'total_citas_pendientes': Cita.objects.filter(estado='PENDIENTE').count(),
         'es_admin': es_administrador(request.user),
+        # Disponibilidad del día
+        'fecha': fecha,
+        'especialidades': [nombre for _codigo, nombre in ESPECIALIDAD_CHOICES],
+        'tabla': tabla,
+        'fecha_anterior': fecha - timedelta(days=1),
+        'fecha_siguiente': fecha + timedelta(days=1),
         **datos_calendario,
     }
     return render(request, 'citas/dashboard.html', contexto)
@@ -240,84 +316,6 @@ def lista_citas_semana(request):
     return render(request, 'citas/cita_semana.html', contexto)
 
 @login_required
-def disponibilidad_dia(request):
-    fecha_str = request.GET.get('fecha')
-    try:
-        fecha = date.fromisoformat(fecha_str) if fecha_str else date.today()
-    except ValueError:
-        fecha = date.today()
-
-    bloques = generar_bloques_horarios(HORA_INICIO_ATENCION, HORA_FIN_ATENCION)
-
-    citas_del_dia = list(
-        Cita.objects.filter(fecha=fecha)
-        .exclude(estado='CANCELADA')
-        .select_related('paciente', 'especialista')
-    )
-
-    especialistas_activos = list(Especialista.objects.filter(activo=True))
-
-    tabla = []
-    for hora in bloques:
-        siguiente_hora = (datetime.combine(fecha, hora) + timedelta(hours=1)).time()
-        fila = {'hora': hora, 'hora_fin': siguiente_hora, 'celdas': []}
-
-        for codigo_especialidad, _nombre in ESPECIALIDAD_CHOICES:
-            especialistas_de_esta_especialidad = [
-                e for e in especialistas_activos if e.especialidad == codigo_especialidad
-            ]
-            hay_especialistas = len(especialistas_de_esta_especialidad) > 0
-            capacidad = CAPACIDAD_POR_ESPECIALIDAD.get(codigo_especialidad, CAPACIDAD_POR_DEFECTO)
-
-            citas_en_esta_hora = [
-                c for c in citas_del_dia
-                if c.especialista.especialidad == codigo_especialidad
-                and c.hora_inicio <= hora < c.hora_fin
-            ]
-            especialistas_ocupados_ids = {c.especialista_id for c in citas_en_esta_hora}
-            especialistas_libres = [
-                e for e in especialistas_de_esta_especialidad
-                if e.id not in especialistas_ocupados_ids
-            ]
-
-            especialista_libre = especialistas_libres[0] if especialistas_libres else None
-
-            # Un "espacio" por cada cita real ocupada, y un "espacio" por cada
-            # especialista realmente libre — nunca se repite a la misma persona
-            # ni se inventan espacios de más allá de la gente real disponible.
-            espacios = []
-            if hay_especialistas and capacidad > 1:
-                for cita_ocupante in citas_en_esta_hora[:capacidad]:
-                    espacios.append({
-                        'ocupado': True,
-                        'paciente_nombre': cita_ocupante.paciente.nombres_apellidos.split()[0],
-                    })
-                cupos_restantes = max(capacidad - len(espacios), 0)
-                for especialista_disponible in especialistas_libres[:cupos_restantes]:
-                    espacios.append({
-                        'ocupado': False,
-                        'especialista': especialista_disponible,
-                    })
-
-            fila['celdas'].append({
-                'especialista_libre': especialista_libre,
-                'hay_especialistas': hay_especialistas,
-                'ocupadas': len(citas_en_esta_hora),
-                'capacidad': capacidad,
-                'espacios': espacios,
-            })
-        tabla.append(fila)
-
-    contexto = {
-        'fecha': fecha,
-        'especialidades': [nombre for _codigo, nombre in ESPECIALIDAD_CHOICES],
-        'tabla': tabla,
-        'fecha_anterior': fecha - timedelta(days=1),
-        'fecha_siguiente': fecha + timedelta(days=1),
-    }
-    return render(request, 'citas/cita_disponibilidad.html', contexto)
-
-@login_required
 def crear_cita(request):
     if request.method == 'POST':
         formulario = CitaForm(request.POST)
@@ -355,6 +353,9 @@ def crear_cita(request):
                 datetime.combine(date.today(), hora_inicio_obj) + timedelta(hours=1)
             ).time()
             inicial['hora_fin'] = hora_fin_calculada.strftime('%H:%M')
+        else:
+            inicial['hora_inicio'] = '00:00'
+            inicial['hora_fin'] = '00:00'
         formulario = CitaForm(initial=inicial)
 
     especialidad_por_especialista = {
@@ -413,7 +414,22 @@ def cambiar_estado_cita(request, pk, nuevo_estado):
         messages.success(request, f'Cita marcada como "{estados_validos[nuevo_estado]}".')
     return redirect(request.META.get('HTTP_REFERER', 'lista_citas'))
 
-
+@login_required
+def actualizar_pago(request, pk):
+    cita = get_object_or_404(Cita, pk=pk)
+    if request.method == 'POST':
+        cita.monto_total = request.POST.get('monto_total') or 0
+        cita.monto_pagado = request.POST.get('monto_pagado') or 0
+        try:
+            cita.full_clean(validate_unique=False)
+        except ValidationError as error:
+            for lista_errores in error.message_dict.values():
+                for texto in lista_errores:
+                    messages.error(request, texto)
+        else:
+            cita.save()
+            messages.success(request, 'Pago actualizado correctamente.')
+    return redirect(request.META.get('HTTP_REFERER', 'lista_citas'))
 # ---------------------------------------------------------------------------
 # ESPECIALISTAS (solo administrador)
 # ---------------------------------------------------------------------------

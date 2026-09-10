@@ -125,6 +125,12 @@ class Cita(models.Model):
         ('NO_ASISTIO', 'No asistió'),
     ]
 
+    ESTADO_PAGO_CHOICES = [
+        ('PAGADO', 'Pagado'),
+        ('PARCIAL', 'Pago parcial'),
+        ('NO_PAGO', 'No pagó'),
+    ]
+
     paciente = models.ForeignKey(
         Paciente, verbose_name='Paciente', on_delete=models.PROTECT, related_name='citas'
     )
@@ -141,6 +147,16 @@ class Cita(models.Model):
         'Servicio', max_length=30, choices=MOTIVO_CHOICES, blank=True
     )
     observaciones = models.TextField('Observaciones', blank=True)
+
+    monto_total = models.DecimalField(
+        'Monto total', max_digits=8, decimal_places=2, default=0
+    )
+    monto_pagado = models.DecimalField(
+        'Monto pagado', max_digits=8, decimal_places=2, default=0
+    )
+    estado_pago = models.CharField(
+        'Estado de pago', max_length=10, choices=ESTADO_PAGO_CHOICES, default='NO_PAGO'
+    )
 
     creado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -195,8 +211,9 @@ class Cita(models.Model):
                     f'para {self.especialista.get_especialidad_display()} en ese horario.'
                 )
 
-            # 2) Que ESE especialista puntual no esté ya ocupado a esa hora
-            #    (una misma persona no puede atender a 2 pacientes a la vez).
+            # 2) Que ESE especialista puntual no supere SU propio cupo simultáneo
+            #    (ej. un fisioterapeuta puede atender hasta 3 pacientes a la vez;
+            #    para especialidades sin cupo configurado, el límite es 1 = no se puede solapar).
             traslape_especialista = Cita.objects.filter(
                 especialista=self.especialista,
                 fecha=self.fecha,
@@ -206,9 +223,10 @@ class Cita(models.Model):
             if self.pk:
                 traslape_especialista = traslape_especialista.exclude(pk=self.pk)
 
-            if traslape_especialista.exists():
+            if traslape_especialista.count() >= capacidad:
                 errores['especialista'] = (
-                    f'{self.especialista} ya tiene una cita en ese horario.'
+                    f'{self.especialista} ya alcanzó su cupo máximo de {capacidad} '
+                    f'paciente(s) simultáneos en ese horario.'
                 )
 
         # 3) Que ESE paciente puntual no tenga ya otra cita a esa hora
@@ -228,6 +246,17 @@ class Cita(models.Model):
                     f'{self.paciente} ya tiene otra cita registrada en ese horario.'
                 )
 
+        if self.monto_pagado and self.monto_total and self.monto_pagado > self.monto_total:
+            errores['monto_pagado'] = 'El monto pagado no puede ser mayor al monto total.'
+
         if errores:
             raise ValidationError(errores)
 
+    def save(self, *args, **kwargs):
+        if self.monto_total and self.monto_pagado >= self.monto_total:
+            self.estado_pago = 'PAGADO'
+        elif self.monto_pagado > 0:
+            self.estado_pago = 'PARCIAL'
+        else:
+            self.estado_pago = 'NO_PAGO'
+        super().save(*args, **kwargs)
