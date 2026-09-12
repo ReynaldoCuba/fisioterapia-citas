@@ -78,11 +78,11 @@
       <td class="fw-bold">{{ fila.hora|time:"H:i" }} - {{ fila.hora_fin|time:"H:i" }}</td>
       {% for celda in fila.celdas %}
 
-                {% if celda.capacidad > 1 and celda.hay_especialistas %}
-        <td class="p-0">
-          <div class="d-flex h-100">
+        {% if celda.capacidad > 1 and celda.hay_especialistas %}
+        <td class="p-1 bg-success-subtle">
+          <div class="d-flex h-100 gap-1">
             {% for espacio in celda.espacios %}
-            <div class="flex-fill p-1 {% if not forloop.last %}border-end{% endif %} {% if espacio.ocupado %}bg-danger-subtle{% else %}bg-success-subtle{% endif %}">
+            <div class="flex-fill p-1 {% if espacio.ocupado %}bg-danger-subtle rounded{% endif %}">
               {% if espacio.ocupado %}
               <div class="small fw-semibold text-danger btn-ver-cita" style="cursor: pointer;"
                    data-hora="{{ espacio.cita.hora_inicio|time:'H:i' }} - {{ espacio.cita.hora_fin|time:'H:i' }}"
