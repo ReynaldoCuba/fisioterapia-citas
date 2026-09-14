@@ -1,6 +1,5 @@
 :root {
     --fisana-teal: #00a49b;
-    --fisana-teal-claro: #6df1e3;
     --fisana-azul-verdoso: #1e869e;
 }
 
@@ -85,7 +84,7 @@ textarea {
     border-color: var(--fisana-azul-verdoso) !important;
 }
 
-.btn-success, .text-bg-success {
+.btn-success {
     background-color: var(--fisana-teal) !important;
     border-color: var(--fisana-teal) !important;
     color: white !important;
@@ -94,10 +93,6 @@ textarea {
 .btn-success:hover {
     background-color: var(--fisana-azul-verdoso) !important;
     border-color: var(--fisana-azul-verdoso) !important;
-}
-
-.bg-primary, .text-bg-primary {
-    background-color: var(--fisana-teal) !important;
 }
 
 a {
@@ -771,8 +766,6 @@ a {
     justify-content: center;
     flex-shrink: 0;
 }
-
-/* mejora del RESERVADO del pagina de inicio */
 
 .btn-ocupado-pill {
     display: flex;
@@ -1513,9 +1506,8 @@ a {
     background-color: var(--fisana-azul-verdoso);
 }
 
-/* Ancho fijo e igual para todos los botones de citas (Abel, Ana, Reynaldo, etc.) */
 .d-flex.h-100.gap-1 > .flex-fill {
-    flex: 1 1 0% !important;  /* Sobreescribe el "auto" de Bootstrap para ancho igual */
+    flex: 1 1 0% !important;
     min-width: 0;
     overflow: hidden;
 }
