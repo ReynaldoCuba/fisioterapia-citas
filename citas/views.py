@@ -22,6 +22,10 @@ import calendar
 # Horario de atención de la clínica (ajusta estos valores según tu horario real)
 HORA_INICIO_ATENCION = time(8, 0)
 HORA_FIN_ATENCION = time(19, 0)
+MESES_NOMBRE = (
+    '', 'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
+    'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE',
+)
 
 
 def generar_bloques_horarios(hora_inicio, hora_fin):
@@ -304,10 +308,23 @@ def lista_citas_semana(request):
             'citas': [c for c in citas_semana if c.fecha == dia],
         })
 
+    if inicio_semana.month == fin_semana.month:
+        titulo_semana = (
+            f'SEMANA del {inicio_semana.day} al {fin_semana.day} '
+            f'{MESES_NOMBRE[inicio_semana.month]} DEL {inicio_semana.year}'
+        )
+    else:
+        titulo_semana = (
+            f'SEMANA del {inicio_semana.day} {MESES_NOMBRE[inicio_semana.month]} '
+            f'DEL {inicio_semana.year} al {fin_semana.day} '
+            f'{MESES_NOMBRE[fin_semana.month]} DEL {fin_semana.year}'
+        )
+
     contexto = {
         'dias_semana': dias_semana,
         'inicio_semana': inicio_semana,
         'fin_semana': fin_semana,
+        'titulo_semana': titulo_semana,
         'semana_anterior': inicio_semana - timedelta(days=7),
         'semana_siguiente': inicio_semana + timedelta(days=7),
         'especialistas': Especialista.objects.filter(activo=True),

@@ -1,16 +1,31 @@
 {% extends 'citas/base.html' %}
 {% block titulo %}{% if modo == 'crear' %}Nuevo paciente{% else %}Editar paciente{% endif %}{% endblock %}
 {% block contenido %}
-<h2 class="mb-4">{% if modo == 'crear' %}Ficha de admisión — Nuevo paciente{% else %}Editar paciente{% endif %}</h2>
+<div class="cita-form-encabezado paciente-form-encabezado">
+    <div>
+        <span class="cita-form-etiqueta">FICHA DE ADMISIÓN</span>
+        <h2 class="mb-1">{% if modo == 'crear' %}Nuevo paciente{% else %}Editar paciente{% endif %}</h2>
+        <p class="mb-0">Registra la información personal y de contacto del paciente.</p>
+    </div>
+    <div class="cita-form-icono">♙</div>
+</div>
 
-<form method="post" class="card p-4 bg-white">
+<form method="post" class="card cita-form-card paciente-form-card bg-white">
     {% csrf_token %}
     {% if formulario.non_field_errors %}
         <div class="alert alert-danger">{{ formulario.non_field_errors }}</div>
     {% endif %}
 
 
-    <div class="row">
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">♙</span>
+            <div>
+                <h5 class="mb-0">Datos personales</h5>
+                <small>Información básica para identificar al paciente.</small>
+            </div>
+        </div>
+        <div class="row">
         <div class="col-md-8 mb-3">
             <label class="form-label">Nombres y apellidos</label>
             {{ formulario.nombres_apellidos }}
@@ -21,9 +36,18 @@
             {{ formulario.dni }}
             {{ formulario.dni.errors }}
         </div>
+        </div>
     </div>
 
-    <div class="row">
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">◷</span>
+            <div>
+                <h5 class="mb-0">Información de contacto y nacimiento</h5>
+                <small>Datos útiles para la comunicación y el registro clínico.</small>
+            </div>
+        </div>
+        <div class="row">
         <div class="col-md-4 mb-3">
             <label class="form-label">Celular</label>
             {{ formulario.celular }}
@@ -37,9 +61,18 @@
             <label class="form-label">Sexo</label>
             {{ formulario.sexo }}
         </div>
+        </div>
     </div>
 
-    <div class="row">
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">✚</span>
+            <div>
+                <h5 class="mb-0">Información adicional</h5>
+                <small>Completa los datos complementarios del paciente.</small>
+            </div>
+        </div>
+        <div class="row">
         <div class="col-md-4 mb-3">
             <label class="form-label">Estado civil</label>
             {{ formulario.estado_civil }}
@@ -52,16 +85,26 @@
             <label class="form-label">Ocupación</label>
             {{ formulario.ocupacion }}
         </div>
+        </div>
     </div>
 
-    <div class="mb-3">
-        <label class="form-label">Domicilio</label>
-        {{ formulario.domicilio }}
+    <div class="cita-form-seccion cita-form-seccion-final">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">⌂</span>
+            <div>
+                <h5 class="mb-0">Domicilio</h5>
+                <small>Indica la dirección actual del paciente.</small>
+            </div>
+        </div>
+        <div class="mb-1">
+            {{ formulario.domicilio }}
+            {{ formulario.domicilio.errors }}
+        </div>
     </div>
 
-    <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Guardar</button>
+    <div class="cita-form-acciones">
         <a href="{% url 'lista_pacientes' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary px-4">Guardar paciente</button>
     </div>
 </form>
 {% endblock %}

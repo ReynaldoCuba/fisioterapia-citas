@@ -13,6 +13,7 @@
         <input type="date" name="fecha" value="{{ fecha_filtro|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()">
     </form>
     <a href="?fecha={{ fecha_siguiente|date:'Y-m-d' }}" class="btn btn-outline-secondary">SIGUIENTE &raquo;</a>
+    <a href="{% url 'crear_cita' %}" class="btn btn-primary ms-auto">+ NUEVA CITA</a>
 </div>
 
 <table class="table table-striped bg-white">

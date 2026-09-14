@@ -1,40 +1,73 @@
 {% extends 'citas/base.html' %}
 {% block titulo %}Nuevo recepcionista{% endblock %}
 {% block contenido %}
-<h2 class="mb-4">Nuevo recepcionista</h2>
+<div class="cita-form-encabezado recepcionista-form-encabezado">
+    <div>
+        <span class="cita-form-etiqueta">GESTIÓN DE ACCESOS</span>
+        <h2 class="mb-1">Nuevo recepcionista</h2>
+        <p class="mb-0">Crea las credenciales para el personal de recepción.</p>
+    </div>
+    <div class="cita-form-icono">♙</div>
+</div>
 
-<form method="post" class="card p-4 bg-white">
+<form method="post" class="card cita-form-card recepcionista-form-card bg-white">
     {% csrf_token %}
-    <div class="row">
-        <div class="col-md-4 mb-3">
-            <label class="form-label">Usuario</label>
-            {{ formulario.username }}
-            {{ formulario.username.errors }}
+    {% if formulario.non_field_errors %}
+        <div class="alert alert-danger">{{ formulario.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">♙</span>
+            <div>
+                <h5 class="mb-0">Datos del usuario</h5>
+                <small>Información con la que se identificará el recepcionista.</small>
+            </div>
         </div>
-        <div class="col-md-4 mb-3">
-            <label class="form-label">Nombres</label>
-            {{ formulario.first_name }}
-        </div>
-        <div class="col-md-4 mb-3">
-            <label class="form-label">Apellidos</label>
-            {{ formulario.last_name }}
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Usuario</label>
+                {{ formulario.username }}
+                {{ formulario.username.errors }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Nombres</label>
+                {{ formulario.first_name }}
+                {{ formulario.first_name.errors }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Apellidos</label>
+                {{ formulario.last_name }}
+                {{ formulario.last_name.errors }}
+            </div>
         </div>
     </div>
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <label class="form-label">Contraseña</label>
-            {{ formulario.password1 }}
-            {{ formulario.password1.errors }}
+
+    <div class="cita-form-seccion cita-form-seccion-final">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">⌕</span>
+            <div>
+                <h5 class="mb-0">Credenciales de acceso</h5>
+                <small>Define una contraseña segura para ingresar al sistema.</small>
+            </div>
         </div>
-        <div class="col-md-6 mb-3">
-            <label class="form-label">Confirmar contraseña</label>
-            {{ formulario.password2 }}
-            {{ formulario.password2.errors }}
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Contraseña</label>
+                {{ formulario.password1 }}
+                {{ formulario.password1.errors }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Confirmar contraseña</label>
+                {{ formulario.password2 }}
+                {{ formulario.password2.errors }}
+            </div>
         </div>
     </div>
-    <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Crear recepcionista</button>
+
+    <div class="cita-form-acciones">
         <a href="{% url 'lista_recepcionistas' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary px-4">Crear recepcionista</button>
     </div>
 </form>
 {% endblock %}

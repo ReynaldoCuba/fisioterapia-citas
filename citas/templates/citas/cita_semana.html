@@ -1,12 +1,12 @@
 {% extends 'citas/base.html' %} {% block titulo %}Vista semanal{% endblock %} {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h2>Semana del {{ inicio_semana|date:"d/m" }} al {{ fin_semana|date:"d/m/Y" }}</h2>
+  <h2>{{ titulo_semana }}</h2>
   <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">VISTA DIARIA</a>
 </div>
 
 <div class="d-flex align-items-center gap-2 mb-3">
-  <a href="?fecha={{ semana_anterior|date:'Y-m-d' }}{% if especialista_seleccionado %}&especialista={{ especialista_seleccionado }}{% endif %}" class="btn btn-outline-secondary">&laquo; Semana anterior</a>
-  <a href="?fecha={{ semana_siguiente|date:'Y-m-d' }}{% if especialista_seleccionado %}&especialista={{ especialista_seleccionado }}{% endif %}" class="btn btn-outline-secondary">Semana siguiente &raquo;</a>
+  <a href="?fecha={{ semana_anterior|date:'Y-m-d' }}{% if especialista_seleccionado %}&especialista={{ especialista_seleccionado }}{% endif %}" class="btn btn-outline-secondary">&laquo; SEMANA ANTERIOR</a>
+  <a href="?fecha={{ semana_siguiente|date:'Y-m-d' }}{% if especialista_seleccionado %}&especialista={{ especialista_seleccionado }}{% endif %}" class="btn btn-outline-secondary">SEMANA SIGUIENTE &raquo;</a>
 
   <form method="get" class="d-flex gap-2 ms-auto">
     <input type="hidden" name="fecha" value="{{ inicio_semana|date:'Y-m-d' }}">

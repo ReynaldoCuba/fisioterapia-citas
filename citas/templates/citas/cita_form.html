@@ -1,15 +1,30 @@
 {% extends 'citas/base.html' %}
 {% block titulo %}{% if modo == 'crear' %}Nueva cita{% else %}Editar cita{% endif %}{% endblock %}
 {% block contenido %}
-<h2 class="mb-4">{% if modo == 'crear' %}Nueva cita{% else %}Editar cita{% endif %}</h2>
+<div class="cita-form-encabezado">
+    <div>
+        <span class="cita-form-etiqueta">AGENDA DE CITAS</span>
+        <h2 class="mb-1">{% if modo == 'crear' %}Nueva cita{% else %}Editar cita{% endif %}</h2>
+        <p class="mb-0">Completa la información para programar la atención del paciente.</p>
+    </div>
+    <div class="cita-form-icono">+</div>
+</div>
 
-<form method="post" class="card p-4 bg-white">
+<form method="post" class="card cita-form-card bg-white">
     {% csrf_token %}
     {% if formulario.non_field_errors %}
         <div class="alert alert-danger">{{ formulario.non_field_errors }}</div>
     {% endif %}
 
-    <div class="row">
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">♙</span>
+            <div>
+                <h5 class="mb-0">Datos de la atención</h5>
+                <small>Selecciona el paciente, servicio y profesional responsable.</small>
+            </div>
+        </div>
+        <div class="row">
         <div class="col-md-6 mb-3">
             <label class="form-label">Paciente</label>
             {{ formulario.paciente }}
@@ -33,9 +48,18 @@
             <label class="form-label">Estado</label>
             {{ formulario.estado }}
         </div>
+        </div>
     </div>
 
-    <div class="row">
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">◷</span>
+            <div>
+                <h5 class="mb-0">Fecha y horario</h5>
+                <small>Define cuándo se realizará la cita.</small>
+            </div>
+        </div>
+        <div class="row">
         <div class="col-md-4 mb-3">
             <label class="form-label">Fecha</label>
             {{ formulario.fecha }}
@@ -51,9 +75,18 @@
             {{ formulario.hora_fin }}
             {{ formulario.hora_fin.errors }}
         </div>
+        </div>
     </div>
 
-    <div class="row">
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">S/</span>
+            <div>
+                <h5 class="mb-0">Información de pago</h5>
+                <small>Registra los importes de la atención.</small>
+            </div>
+        </div>
+        <div class="row">
         <div class="col-md-6 mb-3">
             <label class="form-label">Monto total (S/)</label>
             {{ formulario.monto_total }}
@@ -64,16 +97,26 @@
             {{ formulario.monto_pagado }}
             {{ formulario.monto_pagado.errors }}
         </div>
+        </div>
     </div>
 
-    <div class="mb-3">
-        <label class="form-label">Observaciones</label>
-        {{ formulario.observaciones }}
+    <div class="cita-form-seccion cita-form-seccion-final">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">✎</span>
+            <div>
+                <h5 class="mb-0">Observaciones</h5>
+                <small>Agrega información adicional si es necesario.</small>
+            </div>
+        </div>
+        <div class="mb-1">
+            {{ formulario.observaciones }}
+            {{ formulario.observaciones.errors }}
+        </div>
     </div>
 
-    <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Guardar cita</button>
+    <div class="cita-form-acciones">
         <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary px-4">Guardar cita</button>
     </div>
 </form>
 

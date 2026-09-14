@@ -143,14 +143,15 @@ a {
     justify-content: center;
     gap: 5px;
     width: 100%;
-    height: 31px;
-    padding: 0 8px;
+    box-sizing: border-box;
+    padding: 0.25rem 0.25rem;
     background-color: #ff674c;
     color: #ffffff;
     border: 1px solid #d8dde3;
-    border-radius: 20px;
+    border-radius: 10px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    font-size: 13px;
+    font-size: 0.875rem;
+    line-height: 1.5;
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
@@ -173,3 +174,469 @@ a {
     white-space: nowrap;
 }
 
+/* --- Detalle de cita --- */
+.modal-detalle-cita {
+    border: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(21, 67, 78, 0.2);
+}
+
+.modal-detalle-header {
+    padding: 1.25rem 1.5rem;
+    color: white;
+    background: linear-gradient(135deg, var(--fisana-teal), var(--fisana-azul-verdoso));
+    border-bottom: 0;
+}
+
+.modal-detalle-header .btn-close {
+    filter: brightness(0) invert(1);
+    opacity: 0.9;
+}
+
+.modal-detalle-etiqueta,
+.detalle-campo-etiqueta {
+    display: block;
+    color: #71808a;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.modal-detalle-etiqueta {
+    margin-bottom: 0.25rem;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.modal-detalle-body {
+    padding: 1.5rem;
+}
+
+.detalle-paciente {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem;
+    background-color: #eefaf8;
+    border: 1px solid #d5f0ec;
+    border-radius: 12px;
+}
+
+.detalle-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: white;
+    background-color: var(--fisana-teal);
+    border-radius: 50%;
+    font-size: 1.35rem;
+}
+
+.detalle-paciente-nombre {
+    color: #24343b;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.detalle-campo {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 1rem;
+    background-color: #f8fafb;
+    border: 1px solid #e7ecef;
+    border-radius: 12px;
+}
+
+.detalle-campo-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    color: var(--fisana-teal);
+    background-color: #e1f5f2;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.detalle-campo-valor {
+    margin-top: 0.2rem;
+    color: #26373e;
+    font-weight: 600;
+}
+
+.modal-detalle-cita .modal-footer {
+    padding: 0.85rem 1.5rem 1.25rem;
+    border-top: 0;
+}
+
+/* --- Formulario de cita --- */
+.cita-form-encabezado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    padding: 1.35rem 1.5rem;
+    color: white;
+    background: linear-gradient(135deg, var(--fisana-teal), var(--fisana-azul-verdoso));
+    border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(0, 164, 155, 0.16);
+}
+
+.cita-form-encabezado h2 {
+    color: white;
+    font-weight: 700;
+}
+
+.cita-form-encabezado p {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.cita-form-etiqueta {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.cita-form-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    color: var(--fisana-teal);
+    background-color: white;
+    border-radius: 50%;
+    font-size: 2rem;
+    font-weight: 300;
+}
+
+.cita-form-card {
+    padding: 1.5rem;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(21, 67, 78, 0.08);
+}
+
+.cita-form-seccion {
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid #e7eeef;
+}
+
+.cita-form-seccion-final {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: 0;
+}
+
+.cita-form-seccion-titulo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.cita-form-seccion-titulo h5 {
+    color: #26373e;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.cita-form-seccion-titulo small {
+    color: #71808a;
+}
+
+.cita-form-seccion-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    color: var(--fisana-teal);
+    background-color: #e1f5f2;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.cita-form-card .form-label {
+    color: #26373e;
+    font-weight: 600;
+}
+
+.cita-form-card .form-control,
+.cita-form-card .form-select {
+    min-height: 44px;
+    border-color: #d8e3e5;
+}
+
+.cita-form-card .form-control:focus,
+.cita-form-card .form-select:focus {
+    border-color: var(--fisana-teal);
+    box-shadow: 0 0 0 0.2rem rgba(0, 164, 155, 0.14);
+}
+
+.cita-form-card textarea.form-control {
+    min-height: 100px;
+}
+
+.cita-form-card .text-danger,
+.cita-form-card ul.errorlist {
+    margin-top: 0.35rem;
+    color: #d9534f;
+    font-size: 0.85rem;
+}
+
+.cita-form-acciones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    padding-top: 1.25rem;
+}
+
+.paciente-form-encabezado {
+    margin-bottom: 1.25rem;
+}
+
+.paciente-form-card .form-control,
+.paciente-form-card .form-select {
+    min-height: 44px;
+}
+
+.paciente-form-card .form-label {
+    margin-bottom: 0.45rem;
+}
+
+.especialista-form-card .form-control,
+.especialista-form-card .form-select {
+    min-height: 44px;
+}
+
+.especialista-form-card .form-label {
+    margin-bottom: 0.45rem;
+}
+
+.especialista-activo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    color: #26373e;
+    background-color: #eefaf8;
+    border: 1px solid #d5f0ec;
+    border-radius: 12px;
+}
+
+.especialista-activo .form-check-input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--fisana-teal);
+}
+
+.especialista-activo .form-check-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.especialista-activo .form-check-label span {
+    color: #71808a;
+    font-size: 0.85rem;
+}
+
+.recepcionista-form-card .form-control {
+    min-height: 44px;
+}
+
+.recepcionista-form-card .form-label {
+    margin-bottom: 0.45rem;
+}
+
+@media (max-width: 576px) {
+    .cita-form-encabezado {
+        padding: 1.15rem;
+    }
+
+    .cita-form-icono {
+        width: 44px;
+        height: 44px;
+        font-size: 1.6rem;
+    }
+
+    .cita-form-card {
+        padding: 1rem;
+    }
+}
+
+/* --- Calendario --- */
+.calendario-modal {
+    overflow: hidden;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(21, 67, 78, 0.2);
+}
+
+.calendario-header {
+    padding: 1.25rem 1.5rem;
+    color: white;
+    background: linear-gradient(135deg, var(--fisana-teal), var(--fisana-azul-verdoso));
+    border-bottom: 0;
+}
+
+.calendario-header .modal-title {
+    font-weight: 700;
+}
+
+.calendario-etiqueta {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.calendario-cerrar {
+    filter: brightness(0) invert(1);
+    opacity: 0.9;
+}
+
+.calendario-body {
+    padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.calendario-navegacion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.calendario-mes {
+    color: #26373e;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.calendario-btn-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--fisana-teal);
+    background-color: #e8f8f6;
+    border: 1px solid #cbece8;
+    border-radius: 10px;
+    font-size: 1.45rem;
+    line-height: 1;
+}
+
+.calendario-btn-nav:hover {
+    color: white;
+    background-color: var(--fisana-teal);
+    border-color: var(--fisana-teal);
+}
+
+.calendario-tabla {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0.25rem;
+}
+
+.calendario-tabla th,
+.calendario-tabla td {
+    border: 0;
+}
+
+.calendario-dias-semana th {
+    padding: 0.5rem 0.25rem;
+    color: #71808a;
+    background-color: transparent;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.calendario-dia {
+    height: 42px;
+    padding: 0.25rem;
+    color: #26373e;
+    background-color: #f6f9fa;
+    border: 1px solid #e1f2f0 !important;
+    border-radius: 10px !important;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.calendario-dia:not(.calendario-dia-vacio):hover {
+    color: var(--fisana-teal);
+    background-color: #e3f6f3;
+}
+
+.calendario-dia-vacio {
+    background-color: transparent;
+    border-color: transparent !important;
+}
+
+.calendario-domingo {
+    color: #d9534f !important;
+    background-color: #fff3f2;
+    border-color: #f6d7d5 !important;
+}
+
+.calendario-dias-semana .calendario-domingo {
+    background-color: #fff3f2;
+    border-radius: 8px;
+}
+
+.calendario-dia.calendario-domingo:hover {
+    color: #c74743 !important;
+    background-color: #ffe9e7;
+}
+
+.calendario-hoy {
+    color: #26373e !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+}
+
+.calendario-hoy span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    color: white;
+    background-color: var(--fisana-teal);
+    border: 3px solid #d8f4f0;
+    border-radius: 50%;
+    box-shadow: 0 3px 8px rgba(0, 164, 155, 0.3);
+}
+
+.calendario-hoy:hover {
+    background-color: transparent !important;
+}
+
+.calendario-hoy:hover span {
+    background-color: var(--fisana-azul-verdoso);
+}
+
+/* Ancho fijo e igual para todos los botones de citas (Abel, Ana, Reynaldo, etc.) */
+.d-flex.h-100.gap-1 > .flex-fill {
+    flex: 1 1 0% !important;  /* Sobreescribe el "auto" de Bootstrap para ancho igual */
+    min-width: 0;
+    overflow: hidden;
+}

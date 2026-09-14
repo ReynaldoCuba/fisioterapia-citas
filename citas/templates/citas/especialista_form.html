@@ -1,39 +1,85 @@
-{% extends 'citas/base.html' %} {% block titulo %}{% if modo == 'crear' %}Nuevo
-Especialista{% else %}Editar Especialista{% endif %}{% endblock %} {% block contenido%}
-<h2 class="mb-4">
-  {% if modo == 'crear' %}Nuevo Especialista{% else %}Editar Especialista{% endif %}
-</h2>
+{% extends 'citas/base.html' %}
+{% block titulo %}{% if modo == 'crear' %}Nuevo especialista{% else %}Editar especialista{% endif %}{% endblock %}
+{% block contenido %}
+<div class="cita-form-encabezado especialista-form-encabezado">
+    <div>
+        <span class="cita-form-etiqueta">EQUIPO PROFESIONAL</span>
+        <h2 class="mb-1">{% if modo == 'crear' %}Nuevo especialista{% else %}Editar especialista{% endif %}</h2>
+        <p class="mb-0">Registra la información del profesional y su disponibilidad.</p>
+    </div>
+    <div class="cita-form-icono">♙</div>
+</div>
 
-<form method="post" class="card p-4 bg-white">
-  {% csrf_token %}
-  <div class="row">
-    <div class="col-md-6 mb-3">
-      <label class="form-label">Nombres</label>
-      {{ formulario.nombres }}
-    </div>
-    <div class="col-md-6 mb-3">
-      <label class="form-label">Apellidos</label>
-      {{ formulario.apellidos }}
-    </div>
-  </div>
-  <div class="row">
-    <div class="col-md-6 mb-3">
-      <label class="form-label">Especialidad</label>
-      {{ formulario.especialidad }}
-    </div>
-    <div class="col-md-6 mb-3">
-      <label class="form-label">Celular</label>
-      {{ formulario.celular }}
-    </div>
-  </div>
-  <div class="form-check mb-3">
-    {{ formulario.activo }}
-    <label class="form-check-label">Activo (disponible para agendar citas)</label>
-  </div>
+<form method="post" class="card cita-form-card especialista-form-card bg-white">
+    {% csrf_token %}
+    {% if formulario.non_field_errors %}
+        <div class="alert alert-danger">{{ formulario.non_field_errors }}</div>
+    {% endif %}
 
-  <div class="d-flex gap-2">
-    <button type="submit" class="btn btn-primary">Guardar</button>
-    <a href="{% url 'lista_especialistas' %}" class="btn btn-outline-secondary">Cancelar</a>
-  </div>
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">♙</span>
+            <div>
+                <h5 class="mb-0">Datos del especialista</h5>
+                <small>Identifica al profesional que atenderá las citas.</small>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Nombres</label>
+                {{ formulario.nombres }}
+                {{ formulario.nombres.errors }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Apellidos</label>
+                {{ formulario.apellidos }}
+                {{ formulario.apellidos.errors }}
+            </div>
+        </div>
+    </div>
+
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">✚</span>
+            <div>
+                <h5 class="mb-0">Especialidad y contacto</h5>
+                <small>Define el servicio que brinda y sus datos de contacto.</small>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Especialidad</label>
+                {{ formulario.especialidad }}
+                {{ formulario.especialidad.errors }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Celular</label>
+                {{ formulario.celular }}
+                {{ formulario.celular.errors }}
+            </div>
+        </div>
+    </div>
+
+    <div class="cita-form-seccion cita-form-seccion-final">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">✓</span>
+            <div>
+                <h5 class="mb-0">Disponibilidad</h5>
+                <small>Controla si puede ser seleccionado al agendar una cita.</small>
+            </div>
+        </div>
+        <div class="especialista-activo">
+            {{ formulario.activo }}
+            <label class="form-check-label" for="{{ formulario.activo.id_for_label }}">
+                <strong>Especialista activo</strong>
+                <span>Disponible para agendar citas</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="cita-form-acciones">
+        <a href="{% url 'lista_especialistas' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary px-4">Guardar especialista</button>
+    </div>
 </form>
 {% endblock %}

@@ -4,9 +4,6 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h2 class="mb-0">PANEL PRINCIPAL — {{ hoy|date:"l d/m/Y"|upper }}</h2>
     <div class="d-flex gap-2">
-        <a href="{% url 'crear_cita' %}" class="btn btn-primary btn-lg d-flex align-items-center gap-2">
-            <span>+ NUEVA CITA</span>
-        </a>
         <button type="button" class="btn btn-success btn-lg d-flex align-items-center gap-2" 
                 data-bs-toggle="modal" data-bs-target="#modalCalendario">
             <i class="bi bi-calendar3"></i>
@@ -43,11 +40,11 @@
 <!-- INICIO DE DISPONIBILLIDAD -->
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <div class="d-flex align-items-center gap-2">
-    <a href="?fecha={{ fecha_anterior|date:'Y-m-d' }}" class="btn btn-outline-secondary">&laquo; Anterior</a>
+    <a href="?fecha={{ fecha_anterior|date:'Y-m-d' }}" class="btn btn-outline-secondary">&laquo; ANTERIOR</a>
     <form method="get" class="d-flex">
       <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()">
     </form>
-    <a href="?fecha={{ fecha_siguiente|date:'Y-m-d' }}" class="btn btn-outline-secondary">Siguiente &raquo;</a>
+    <a href="?fecha={{ fecha_siguiente|date:'Y-m-d' }}" class="btn btn-outline-secondary">SIGUIENTE &raquo;</a>
   </div>
   <div class="d-flex gap-2">
     <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">VISTA DIARIA</a>
@@ -84,7 +81,7 @@
             {% for espacio in celda.espacios %}
             <div class="flex-fill p-1">
               {% if espacio.ocupado %}
-              <div class="btn-ocupado-pill btn-ver-cita"
+                  <div class="btn-ocupado-pill btn-ver-cita w-100"
                    data-hora="{{ espacio.cita.hora_inicio|time:'H:i' }} - {{ espacio.cita.hora_fin|time:'H:i' }}"
                    data-paciente="{{ espacio.cita.paciente.nombres_apellidos }}"
                    data-servicio="{{ espacio.cita.get_motivo_display }}"
@@ -129,8 +126,8 @@
 <!-- FIN DE DISPONIBILLIDAD -->
 
 <div class="modal fade" id="modalCalendario" tabindex="-1" aria-labelledby="modalCalendarioLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" id="contenidoCalendario">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content calendario-modal" id="contenidoCalendario">
       {% include 'citas/_calendario_parcial.html' %}
     </div>
   </div>
@@ -138,21 +135,64 @@
 
 <!-- nuevo modal: -->
 <div class="modal fade" id="modalDetalleCita" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Detalle de la cita</h5>
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content modal-detalle-cita">
+      <div class="modal-header modal-detalle-header">
+        <div>
+          <span class="modal-detalle-etiqueta">INFORMACIÓN DE LA CITA</span>
+          <h5 class="modal-title mb-0">Detalle de la cita</h5>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body">
-        <p class="mb-2"><strong>Hora:</strong> <span id="detalleHora"></span></p>
-        <p class="mb-2"><strong>Paciente:</strong> <span id="detallePaciente"></span></p>
-        <p class="mb-2"><strong>Servicio:</strong> <span id="detalleServicio"></span></p>
-        <p class="mb-2"><strong>Especialista:</strong> <span id="detalleEspecialista"></span></p>
-        <p class="mb-0"><strong>Pago:</strong> <span id="detallePago"></span></p>
+      <div class="modal-body modal-detalle-body">
+        <div class="detalle-paciente">
+          <div class="detalle-avatar">♙</div>
+          <div>
+            <span class="detalle-campo-etiqueta">PACIENTE</span>
+            <p id="detallePaciente" class="detalle-paciente-nombre mb-0"></p>
+          </div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-sm-6">
+            <div class="detalle-campo">
+              <span class="detalle-campo-icono">◷</span>
+              <div>
+                <span class="detalle-campo-etiqueta">HORARIO</span>
+                <p id="detalleHora" class="detalle-campo-valor mb-0"></p>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="detalle-campo">
+              <span class="detalle-campo-icono">✚</span>
+              <div>
+                <span class="detalle-campo-etiqueta">SERVICIO</span>
+                <p id="detalleServicio" class="detalle-campo-valor mb-0"></p>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="detalle-campo">
+              <span class="detalle-campo-icono">♙</span>
+              <div>
+                <span class="detalle-campo-etiqueta">ESPECIALISTA</span>
+                <p id="detalleEspecialista" class="detalle-campo-valor mb-0"></p>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="detalle-campo">
+              <span class="detalle-campo-icono">S/</span>
+              <div>
+                <span class="detalle-campo-etiqueta">ESTADO DE PAGO</span>
+                <p id="detallePago" class="detalle-campo-valor mb-0"></p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" class="btn btn-primary px-4" data-bs-dismiss="modal">Cerrar</button>
       </div>
     </div>
   </div>
