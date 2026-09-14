@@ -51,7 +51,7 @@ class CitaForm(forms.ModelForm):
         model = Cita
         fields = [
             'paciente', 'especialista', 'fecha', 'hora_inicio', 'hora_fin',
-            'estado', 'motivo', 'observaciones',
+            'estado', 'motivo', 'observaciones', 'monto_total', 'monto_pagado',
         ]
         widgets = {
             'paciente': forms.Select(attrs={'class': 'form-select'}),
@@ -69,6 +69,8 @@ class CitaForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
+        self.fields['monto_total'].required = False
+        self.fields['monto_pagado'].required = False
 
 
 class RecepcionistaForm(forms.ModelForm):

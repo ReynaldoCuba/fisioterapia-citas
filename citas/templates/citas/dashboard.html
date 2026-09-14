@@ -82,17 +82,17 @@
         <td class="p-1 bg-success-subtle">
           <div class="d-flex h-100 gap-1">
             {% for espacio in celda.espacios %}
-            <div class="flex-fill p-1 {% if espacio.ocupado %}bg-danger-subtle rounded{% endif %}">
+            <div class="flex-fill p-1">
               {% if espacio.ocupado %}
-              <div class="small fw-semibold text-danger btn-ver-cita" style="cursor: pointer;"
+              <div class="btn-ocupado-pill btn-ver-cita"
                    data-hora="{{ espacio.cita.hora_inicio|time:'H:i' }} - {{ espacio.cita.hora_fin|time:'H:i' }}"
                    data-paciente="{{ espacio.cita.paciente.nombres_apellidos }}"
                    data-servicio="{{ espacio.cita.get_motivo_display }}"
                    data-especialista="{{ espacio.cita.especialista }}"
                    data-pago="{{ espacio.cita.monto_pagado }}/{{ espacio.cita.monto_total }} ({{ espacio.cita.get_estado_pago_display }})">
-                Reservado
+                <span class="icono-candado">🔒</span>
+                <span class="nombre-truncado">{{ espacio.paciente_nombre }}</span>
               </div>
-              <div class="small text-muted text-truncate">{{ espacio.paciente_nombre }}</div>
               {% else %}
               <a href="{% url 'crear_cita' %}?especialista={{ espacio.especialista.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success w-100 px-1">Libre</a>
               {% endif %}

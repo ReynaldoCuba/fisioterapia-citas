@@ -53,6 +53,19 @@
         </div>
     </div>
 
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Monto total (S/)</label>
+            {{ formulario.monto_total }}
+            {{ formulario.monto_total.errors }}
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Monto pagado (S/)</label>
+            {{ formulario.monto_pagado }}
+            {{ formulario.monto_pagado.errors }}
+        </div>
+    </div>
+
     <div class="mb-3">
         <label class="form-label">Observaciones</label>
         {{ formulario.observaciones }}
