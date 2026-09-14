@@ -1,11 +1,16 @@
 {% extends 'citas/base.html' %} {% block titulo %}Especialistas{% endblock %} {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2>ESPECIALISTAS</h2>
+<div class="especialistas-encabezado">
+  <div>
+    <span class="especialistas-etiqueta">EQUIPO PROFESIONAL</span>
+    <h2 class="mb-1">ESPECIALISTAS</h2>
+    <p class="mb-0">Administra los profesionales disponibles para atender citas.</p>
+  </div>
   <a href="{% url 'crear_especialista' %}" class="btn btn-primary">+ NUEVO ESPECIALISTA</a>
 </div>
 
-<table class="table table-striped bg-white">
-  <thead>
+<div class="table-responsive especialistas-tabla-contenedor">
+<table class="table especialistas-tabla mb-0">
+  <thead class="especialistas-tabla-encabezado">
     <tr>
       <th>Nombres</th>
       <th>Apellidos</th>
@@ -17,23 +22,24 @@
   </thead>
   <tbody>
     {% for t in especialistas %}
-    <tr>
-      <td>{{ t.nombres }}</td>
-      <td>{{ t.apellidos }}</td>
+    <tr class="especialistas-tabla-fila">
+      <td class="especialistas-nombre">{{ t.nombres }}</td>
+      <td class="especialistas-nombre">{{ t.apellidos }}</td>
       <td>{{ t.especialidad|default:"—" }}</td>
       <td>{{ t.celular|default:"—" }}</td>
       <td>
-        {% if t.activo %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}
+        {% if t.activo %}<span class="badge especialistas-estado-activo">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}
       </td>
-      <td>
+      <td class="especialistas-acciones">
         <a href="{% url 'editar_especialista' t.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
       </td>
     </tr>
     {% empty %}
     <tr>
-      <td colspan="6" class="text-center text-muted">No hay especialistas registrados.</td>
+      <td colspan="6" class="especialistas-vacio text-center">No hay especialistas registrados.</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% endblock %}

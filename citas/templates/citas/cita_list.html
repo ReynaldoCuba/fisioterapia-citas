@@ -1,23 +1,30 @@
 {% extends 'citas/base.html' %}
 {% block titulo %}Citas{% endblock %}
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>AGENDA DE CITAS</h2>
+<div class="citas-lista-encabezado">
     <div>
+        <span class="citas-lista-etiqueta">CONTROL DE ATENCIONES</span>
+        <h2 class="mb-1">AGENDA DE CITAS</h2>
+        <p class="mb-0">Consulta y gestiona las citas programadas del día.</p>
+    </div>
+    <div class="citas-lista-vistas">
         <a href="{% url 'lista_citas_semana' %}" class="btn btn-outline-secondary">VISTA SEMANAL</a>
     </div>
 </div>
-<div class="d-flex align-items-center gap-2 mb-3">
-    <a href="?fecha={{ fecha_anterior|date:'Y-m-d' }}" class="btn btn-outline-secondary">&laquo; ANTERIOR</a>
-    <form method="get" class="d-flex gap-2">
-        <input type="date" name="fecha" value="{{ fecha_filtro|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()">
-    </form>
-    <a href="?fecha={{ fecha_siguiente|date:'Y-m-d' }}" class="btn btn-outline-secondary">SIGUIENTE &raquo;</a>
-    <a href="{% url 'crear_cita' %}" class="btn btn-primary ms-auto">+ NUEVA CITA</a>
+<div class="citas-lista-controles">
+    <div class="citas-lista-navegacion">
+        <a href="?fecha={{ fecha_anterior|date:'Y-m-d' }}" class="btn btn-outline-secondary">&laquo; ANTERIOR</a>
+        <form method="get" class="citas-lista-fecha">
+            <input id="fecha-citas" type="date" name="fecha" value="{{ fecha_filtro|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()">
+        </form>
+        <a href="?fecha={{ fecha_siguiente|date:'Y-m-d' }}" class="btn btn-outline-secondary">SIGUIENTE &raquo;</a>
+    </div>
+    <a href="{% url 'crear_cita' %}" class="btn btn-primary citas-lista-nueva">+ NUEVA CITA</a>
 </div>
 
-<table class="table table-striped bg-white">
-    <thead>
+<div class="table-responsive citas-tabla-contenedor">
+<table class="table citas-tabla mb-0">
+    <thead class="citas-tabla-encabezado">
         <tr>
             <th>Hora</th>
             <th>Paciente</th>
@@ -30,21 +37,23 @@
     </thead>
     <tbody>
         {% for cita in citas %}
-        <tr>
-            <td>{{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</td>
-            <td><a href="{% url 'detalle_paciente' cita.paciente.pk %}">{{ cita.paciente.nombres_apellidos }}</a></td>
+        <tr class="citas-tabla-fila">
+            <td class="citas-horario">{{ cita.hora_inicio|time:"H:i" }} <span>—</span> {{ cita.hora_fin|time:"H:i" }}</td>
+            <td><a class="citas-paciente" href="{% url 'detalle_paciente' cita.paciente.pk %}">{{ cita.paciente.nombres_apellidos }}</a></td>
             <td>{{ cita.especialista }}</td>
-            <td>{{ cita.motivo|default:"—" }}</td>
+            <td><span class="citas-servicio">{{ cita.motivo|default:"—" }}</span></td>
             <td><span class="badge bg-secondary">{{ cita.get_estado_display }}</span></td>
             <td class="text-nowrap">
-                {% if cita.estado_pago == 'PAGADO' %}
-                <span class="badge bg-success">Pagado</span>
-                {% elif cita.estado_pago == 'PARCIAL' %}
-                <span class="badge bg-warning text-dark">Parcial</span>
-                {% else %}
-                <span class="badge bg-danger">No pagó</span>
-                {% endif %}
-                <span class="small text-muted">{{ cita.monto_pagado }}/{{ cita.monto_total }}</span>
+                <span class="citas-pago">
+                    {% if cita.estado_pago == 'PAGADO' %}
+                    <span class="badge bg-success">Pagado</span>
+                    {% elif cita.estado_pago == 'PARCIAL' %}
+                    <span class="badge bg-warning text-dark">Parcial</span>
+                    {% else %}
+                    <span class="badge bg-danger">No pagó</span>
+                    {% endif %}
+                    <span class="small text-muted">{{ cita.monto_pagado }}/{{ cita.monto_total }}</span>
+                </span>
                 <button type="button" class="btn btn-sm btn-outline-secondary btn-editar-pago"
                         data-url="{% url 'actualizar_pago' cita.pk %}"
                         data-paciente="{{ cita.paciente.nombres_apellidos }}"
@@ -52,7 +61,7 @@
                         data-pagado="{{ cita.monto_pagado }}"
                         title="Editar pago">✎</button>
             </td>
-            <td class="text-nowrap">
+            <td class="text-nowrap citas-acciones">
                 <a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
                 {% if cita.estado == 'PENDIENTE' or cita.estado == 'CONFIRMADA' %}
                 <a href="{% url 'cambiar_estado_cita' cita.pk 'ATENDIDA' %}" class="btn btn-sm btn-success">Atendida</a>
@@ -61,10 +70,11 @@
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="text-center text-muted">No hay citas para esta fecha.</td></tr>
+        <tr><td colspan="7" class="citas-vacio text-center">No hay citas para esta fecha.</td></tr>
         {% endfor %}
     </tbody>
 </table>
+</div>
 
 <div class="modal fade" id="modalCancelarCita" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

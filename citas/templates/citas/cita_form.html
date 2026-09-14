@@ -120,13 +120,16 @@
     </div>
 </form>
 
+{{ especialidad_por_especialista|json_script:"especialidad-por-especialista" }}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const selectServicio = document.getElementById('id_motivo');
     const selectEspecialista = document.getElementById('id_especialista');
     const ayudaEspecialista = document.getElementById('ayuda-especialista');
 
-    const especialidadPorEspecialista = {{ especialidad_por_especialista|safe }};
+    const especialidadPorEspecialista = JSON.parse(
+        document.getElementById('especialidad-por-especialista').textContent
+    );
 
     const especialistaSeleccionadoOriginal = selectEspecialista.value;
 

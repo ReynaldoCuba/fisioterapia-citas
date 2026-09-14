@@ -1,47 +1,68 @@
 {% extends 'citas/base.html' %}
 {% block titulo %}{{ paciente.nombres_apellidos }}{% endblock %}
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>{{ paciente.nombres_apellidos }}</h2>
+<div class="paciente-detalle-encabezado">
+    <div class="paciente-detalle-identidad">
+        <div class="paciente-detalle-avatar">♙</div>
+        <div>
+            <span class="paciente-detalle-etiqueta">FICHA DEL PACIENTE</span>
+            <h2 class="mb-1">{{ paciente.nombres_apellidos }}</h2>
+            <p class="mb-0">Historial clínico y citas programadas</p>
+        </div>
+    </div>
+    <div class="paciente-detalle-acciones">
+        <a href="{% url 'editar_paciente' paciente.pk %}" class="btn btn-outline-secondary">EDITAR DATOS</a>
+        <a href="{% url 'crear_cita' %}?paciente={{ paciente.pk }}" class="btn btn-primary">+ NUEVA CITA</a>
+    </div>
+</div>
+
+<div class="card paciente-detalle-datos bg-white mb-4">
+    <div class="paciente-detalle-seccion-titulo">
+        <span class="cita-form-seccion-icono">♙</span>
+        <div>
+            <h5 class="mb-0">Información personal</h5>
+            <small>Datos registrados del paciente.</small>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>DNI</span><strong>{{ paciente.dni }}</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>CELULAR</span><strong>{{ paciente.celular|default:"—" }}</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>EDAD</span><strong>{{ paciente.edad }} años</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>SEXO</span><strong>{{ paciente.get_sexo_display }}</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>FECHA DE NACIMIENTO</span><strong>{{ paciente.fecha_nacimiento|date:"d/m/Y" }}</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>ESTADO CIVIL</span><strong>{{ paciente.get_estado_civil_display|default:"—" }}</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>NACIONALIDAD</span><strong>{{ paciente.nacionalidad }}</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>OCUPACIÓN</span><strong>{{ paciente.ocupacion|default:"—" }}</strong></div></div>
+        <div class="col-12"><div class="paciente-detalle-campo"><span>DOMICILIO</span><strong>{{ paciente.domicilio|default:"—" }}</strong></div></div>
+    </div>
+</div>
+
+<div class="paciente-historial-encabezado">
     <div>
-        <a href="{% url 'editar_paciente' paciente.pk %}" class="btn btn-outline-secondary">Editar datos</a>
-        <a href="{% url 'crear_cita' %}?paciente={{ paciente.pk }}" class="btn btn-primary">+ Nueva cita</a>
+        <span class="paciente-detalle-etiqueta">SEGUIMIENTO</span>
+        <h4 class="mb-0">HISTORIAL DE CITAS</h4>
     </div>
 </div>
-
-<div class="card bg-white mb-4">
-    <div class="card-body row">
-        <div class="col-md-3"><strong>DNI:</strong> {{ paciente.dni }}</div>
-        <div class="col-md-3"><strong>Celular:</strong> {{ paciente.celular|default:"—" }}</div>
-        <div class="col-md-3"><strong>Edad:</strong> {{ paciente.edad }} años</div>
-        <div class="col-md-3"><strong>Sexo:</strong> {{ paciente.get_sexo_display }}</div>
-        <div class="col-md-3 mt-2"><strong>Fecha nac.:</strong> {{ paciente.fecha_nacimiento|date:"d/m/Y" }}</div>
-        <div class="col-md-3 mt-2"><strong>Estado civil:</strong> {{ paciente.get_estado_civil_display|default:"—" }}</div>
-        <div class="col-md-3 mt-2"><strong>Nacionalidad:</strong> {{ paciente.nacionalidad }}</div>
-        <div class="col-md-3 mt-2"><strong>Ocupación:</strong> {{ paciente.ocupacion|default:"—" }}</div>
-        <div class="col-md-12 mt-2"><strong>Domicilio:</strong> {{ paciente.domicilio|default:"—" }}</div>
-    </div>
-</div>
-
-<h4>Historial de citas</h4>
-<table class="table table-striped bg-white">
-    <thead>
+<div class="table-responsive paciente-historial-contenedor">
+<table class="table paciente-historial-tabla mb-0">
+    <thead class="paciente-historial-encabezado-tabla">
         <tr><th>N°</th><th>Fecha</th><th>Hora</th><th>Especialista</th><th>Servicio</th><th>Estado</th><th></th></tr>
     </thead>
     <tbody>
         {% for cita in citas %}
-        <tr>
+        <tr class="paciente-historial-fila">
             <td>{{ cita.numero }}</td>
             <td>{{ cita.fecha|date:"d/m/Y" }}</td>
             <td>{{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</td>
             <td>{{ cita.especialista }}</td>
             <td>{{ cita.get_motivo_display|default:"—" }}</td>
             <td><span class="badge bg-secondary">{{ cita.get_estado_display }}</span></td>
-            <td><a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-outline-secondary">Ver / editar</a></td>
+            <td><a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-primary">Ver / editar</a></td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="text-center text-muted">Este paciente aún no tiene citas registradas.</td></tr>
+        <tr><td colspan="7" class="paciente-historial-vacio text-center">Este paciente aún no tiene citas registradas.</td></tr>
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% endblock %}

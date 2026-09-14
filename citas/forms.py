@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 from django.contrib.auth.models import User
 from .models import Cita, Paciente, Especialista
@@ -62,8 +64,22 @@ class CitaForm(forms.ModelForm):
             'estado': forms.Select(attrs={'class': 'form-select'}),
             'motivo': forms.Select(attrs={'class': 'form-select'}),
             'observaciones': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'monto_total': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
-            'monto_pagado': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'monto_total': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'step': '0.01',
+                    'min': '0',
+                    'placeholder': '0.00',
+                }
+            ),
+            'monto_pagado': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'step': '0.01',
+                    'min': '0',
+                    'placeholder': '0.00',
+                }
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -71,6 +87,15 @@ class CitaForm(forms.ModelForm):
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
         self.fields['monto_total'].required = False
         self.fields['monto_pagado'].required = False
+        if not self.instance.pk:
+            self.initial['monto_total'] = None
+            self.initial['monto_pagado'] = None
+
+    def clean_monto_total(self):
+        return self.cleaned_data.get('monto_total') or Decimal('0')
+
+    def clean_monto_pagado(self):
+        return self.cleaned_data.get('monto_pagado') or Decimal('0')
 
 
 class RecepcionistaForm(forms.ModelForm):

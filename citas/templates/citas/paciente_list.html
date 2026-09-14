@@ -1,22 +1,28 @@
 {% extends 'citas/base.html' %}
 {% block titulo %}Pacientes{% endblock %}
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>PACIENTES</h2>
+<div class="pacientes-encabezado">
+    <div>
+        <span class="pacientes-etiqueta">REGISTRO CLÍNICO</span>
+        <h2 class="mb-1">PACIENTES</h2>
+        <p class="mb-0">Consulta y administra la información de tus pacientes.</p>
+    </div>
     <a href="{% url 'crear_paciente' %}" class="btn btn-primary">+ NUEVO PACIENTE</a>
 </div>
 
-<form method="get" class="row mb-3">
-    <div class="col-md-6">
+<form method="get" class="pacientes-buscador">
+    <div class="pacientes-buscador-campo">
+        <label for="buscar-paciente">Buscar paciente</label>
         <input type="text" name="q" class="form-control" placeholder="Buscar por nombre o DNI..." value="{{ consulta }}">
     </div>
-    <div class="col-auto">
+    <div>
         <button type="submit" class="btn btn-outline-primary">Buscar</button>
     </div>
 </form>
 
-<table class="table table-striped bg-white">
-    <thead>
+<div class="table-responsive pacientes-tabla-contenedor">
+<table class="table pacientes-tabla mb-0">
+    <thead class="pacientes-tabla-encabezado">
         <tr>
             <th>Nombres y apellidos</th>
             <th>DNI</th>
@@ -28,27 +34,28 @@
     </thead>
     <tbody>
         {% for paciente in pagina %}
-        <tr>
-            <td>{{ paciente.nombres_apellidos }}</td>
+        <tr class="pacientes-tabla-fila">
+            <td class="pacientes-nombre">{{ paciente.nombres_apellidos }}</td>
             <td>{{ paciente.dni }}</td>
             <td>{{ paciente.celular }}</td>
             <td>{{ paciente.edad }}</td>
             <td>{{ paciente.get_sexo_display }}</td>
-            <td>
+            <td class="pacientes-acciones text-nowrap">
                 <a href="{% url 'detalle_paciente' paciente.pk %}" class="btn btn-sm btn-outline-secondary">Ver</a>
                 <a href="{% url 'editar_paciente' paciente.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
                 <a href="{% url 'crear_cita' %}?paciente={{ paciente.pk }}" class="btn btn-sm btn-primary">+ Cita</a>
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-center text-muted">No se encontraron pacientes.</td></tr>
+        <tr><td colspan="6" class="pacientes-vacio text-center">No se encontraron pacientes.</td></tr>
         {% endfor %}
     </tbody>
 </table>
+</div>
 
 {% if pagina.has_other_pages %}
-<nav>
-    <ul class="pagination">
+<nav class="pacientes-paginacion">
+    <ul class="pagination mb-0">
         {% if pagina.has_previous %}
         <li class="page-item"><a class="page-link" href="?q={{ consulta }}&page={{ pagina.previous_page_number }}">Anterior</a></li>
         {% endif %}

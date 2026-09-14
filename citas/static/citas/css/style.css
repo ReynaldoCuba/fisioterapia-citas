@@ -6,6 +6,15 @@
 
 body {
     background-color: #f4f6f9;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding-bottom: 3rem;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
 }
 
 .card {
@@ -101,6 +110,634 @@ a {
 
 .badge {
     border-radius: 8px;
+}
+
+/* --- Lista diaria de citas --- */
+.citas-lista-encabezado {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.citas-lista-encabezado h2 {
+    color: #26373e;
+    font-weight: 700;
+}
+
+.citas-lista-etiqueta {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--fisana-teal);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.citas-lista-encabezado p {
+    color: #71808a;
+}
+
+.citas-lista-controles {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding: 1rem;
+    background-color: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(21, 67, 78, 0.05);
+}
+
+.citas-lista-navegacion {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+}
+
+.citas-lista-fecha {
+    display: flex;
+    align-items: center;
+}
+
+.citas-lista-fecha .form-control {
+    min-width: 182px;
+    border-color: #cfe3e1;
+}
+
+.citas-lista-nueva {
+    white-space: nowrap;
+}
+
+.citas-tabla-contenedor {
+    overflow: hidden;
+    background-color: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(21, 67, 78, 0.06);
+}
+
+.citas-tabla {
+    min-width: 940px;
+}
+
+.citas-tabla th {
+    padding: 0.9rem 0.75rem;
+    color: #52656c;
+    background-color: #eef8f7;
+    border-bottom: 2px solid #d6eeeb;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.citas-tabla td {
+    padding: 0.85rem 0.75rem;
+    color: #26373e;
+    vertical-align: middle;
+    border-color: #edf2f2;
+}
+
+.citas-tabla-fila:hover td {
+    background-color: #f6fcfb;
+}
+
+.citas-horario {
+    color: #52656c;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.citas-horario span {
+    color: #9aafb2;
+}
+
+.citas-paciente {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.citas-paciente:hover {
+    text-decoration: underline;
+}
+
+.citas-servicio {
+    color: #52656c;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.citas-pago {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-right: 0.3rem;
+}
+
+.citas-acciones {
+    min-width: 225px;
+}
+
+.citas-vacio {
+    height: 100px;
+    color: #71808a !important;
+}
+
+/* --- Lista de pacientes --- */
+.pacientes-encabezado {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.pacientes-encabezado h2 {
+    color: #26373e;
+    font-weight: 700;
+}
+
+.pacientes-etiqueta {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--fisana-teal);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.pacientes-encabezado p {
+    color: #71808a;
+}
+
+.pacientes-buscador {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(21, 67, 78, 0.05);
+}
+
+.pacientes-buscador-campo {
+    width: min(100%, 520px);
+}
+
+.pacientes-buscador label {
+    display: block;
+    margin: 0 0 0.3rem 0.15rem;
+    color: #71808a;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pacientes-buscador .form-control {
+    min-height: 44px;
+    border-color: #cfe3e1;
+}
+
+.pacientes-tabla-contenedor {
+    overflow: hidden;
+    background: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(21, 67, 78, 0.06);
+}
+
+.pacientes-tabla {
+    min-width: 850px;
+}
+
+.pacientes-tabla th {
+    padding: 0.9rem 0.75rem;
+    color: #52656c;
+    background-color: #eef8f7;
+    border-bottom: 2px solid #d6eeeb;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pacientes-tabla td {
+    padding: 0.85rem 0.75rem;
+    color: #26373e;
+    vertical-align: middle;
+    border-color: #edf2f2;
+}
+
+.pacientes-tabla-fila:hover td {
+    background-color: #f6fcfb;
+}
+
+.pacientes-nombre {
+    font-weight: 600;
+}
+
+.pacientes-acciones {
+    min-width: 215px;
+}
+
+.pacientes-vacio {
+    height: 100px;
+    color: #71808a !important;
+}
+
+.pacientes-paginacion {
+    margin-top: 1rem;
+}
+
+.pacientes-paginacion .page-link {
+    color: var(--fisana-teal);
+    border-color: #d6eeeb;
+}
+
+.pacientes-paginacion .page-item.active .page-link,
+.pacientes-paginacion .page-link:hover {
+    color: white;
+    background-color: var(--fisana-teal);
+    border-color: var(--fisana-teal);
+}
+
+/* --- Lista de especialistas --- */
+.especialistas-encabezado {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.especialistas-encabezado h2 {
+    color: #26373e;
+    font-weight: 700;
+}
+
+.especialistas-etiqueta {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--fisana-teal);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.especialistas-encabezado p {
+    color: #71808a;
+}
+
+.especialistas-tabla-contenedor {
+    overflow: hidden;
+    background: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(21, 67, 78, 0.06);
+}
+
+.especialistas-tabla {
+    min-width: 780px;
+}
+
+.especialistas-tabla th {
+    padding: 0.9rem 0.75rem;
+    color: #52656c;
+    background-color: #eef8f7;
+    border-bottom: 2px solid #d6eeeb;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.especialistas-tabla td {
+    padding: 0.85rem 0.75rem;
+    color: #26373e;
+    vertical-align: middle;
+    border-color: #edf2f2;
+}
+
+.especialistas-tabla-fila:hover td {
+    background-color: #f6fcfb;
+}
+
+.especialistas-nombre {
+    font-weight: 600;
+}
+
+.especialistas-estado-activo {
+    color: #087f69;
+    background-color: #dff6ee;
+    border: 1px solid #bcebdc;
+}
+
+.especialistas-acciones {
+    min-width: 100px;
+}
+
+.especialistas-vacio {
+    height: 100px;
+    color: #71808a !important;
+}
+
+/* --- Vista semanal --- */
+.semana-encabezado {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.semana-encabezado h2 {
+    color: #26373e;
+    font-weight: 700;
+}
+
+.semana-etiqueta {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--fisana-teal);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.semana-encabezado p {
+    color: #71808a;
+}
+
+.semana-controles {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding: 1rem;
+    background-color: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(21, 67, 78, 0.05);
+}
+
+.semana-navegacion {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.semana-filtro {
+    min-width: 265px;
+}
+
+.semana-dia-card {
+    overflow: hidden;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(21, 67, 78, 0.06);
+}
+
+.semana-dia-encabezado {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.9rem 0.5rem;
+    color: #26373e;
+    background-color: #eef8f7;
+    border-bottom: 2px solid #d6eeeb;
+    font-size: 1rem;
+}
+
+.semana-dia-encabezado small {
+    color: #71808a;
+    font-size: 0.85rem;
+}
+
+.semana-domingo .semana-dia-encabezado {
+    color: #c74743;
+    background-color: #fff3f2;
+    border-bottom-color: #f6d7d5;
+}
+
+.semana-domingo .semana-dia-encabezado small {
+    color: #d9534f;
+}
+
+.semana-dia-cuerpo {
+    padding: 0.6rem !important;
+    background-color: white;
+}
+
+.semana-cita {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-height: 108px;
+    padding: 0.55rem;
+    margin-bottom: 0.45rem;
+    color: #26373e;
+    text-decoration: none;
+    background-color: #fbfdfd;
+    border: 1px solid #dce9e8;
+    border-radius: 9px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.semana-cita:hover {
+    color: #26373e;
+    border-color: var(--fisana-teal);
+    box-shadow: 0 3px 9px rgba(0, 164, 155, 0.14);
+    transform: translateY(-1px);
+}
+
+.semana-cita-hora {
+    color: var(--fisana-teal);
+    font-size: 0.95rem;
+}
+
+.semana-cita-paciente {
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.semana-cita-especialista {
+    overflow: hidden;
+    color: #71808a;
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.semana-cita .badge {
+    align-self: flex-start;
+    margin-top: auto;
+    font-size: 0.68rem;
+}
+
+.semana-sin-citas {
+    margin: 1.5rem 0;
+    color: #9aafb2;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+/* --- Panel principal --- */
+.inicio-encabezado {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.inicio-encabezado h2 {
+    color: #26373e;
+    font-weight: 700;
+}
+
+.inicio-encabezado p {
+    color: #71808a;
+    font-weight: 600;
+}
+
+.inicio-metrica {
+    min-height: 124px;
+    border: 1px solid #e1eceb;
+    box-shadow: 0 5px 18px rgba(21, 67, 78, 0.07);
+}
+
+.inicio-metrica .card-body {
+    padding: 1.25rem;
+}
+
+.inicio-metrica .metrica-numero {
+    color: var(--fisana-teal);
+}
+
+.inicio-controles {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(21, 67, 78, 0.05);
+}
+
+.inicio-navegacion {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+}
+
+.inicio-navegacion form {
+    min-width: 182px;
+}
+
+.inicio-vistas {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.inicio-tabla-contenedor {
+    overflow: hidden;
+    border: 1px solid #dce9e8;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(21, 67, 78, 0.06);
+}
+
+.inicio-tabla {
+    min-width: 1050px;
+    margin-bottom: 0 !important;
+    border-color: #dce9e8 !important;
+}
+
+.inicio-tabla thead th {
+    padding: 0.85rem 0.5rem;
+    color: #52656c;
+    background-color: #eef8f7;
+    border-color: #dce9e8;
+    font-size: 0.78rem;
+    letter-spacing: 0.03em;
+}
+
+.inicio-tabla tbody td {
+    border-color: #dce9e8;
+}
+
+.inicio-tabla tbody tr:hover td {
+    filter: brightness(0.98);
+}
+
+.inicio-tabla .btn-sm {
+    min-width: 118px;
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .citas-lista-encabezado,
+    .citas-lista-controles {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .citas-lista-navegacion {
+        flex-wrap: wrap;
+    }
+
+    .citas-lista-nueva {
+        width: 100%;
+    }
+
+    .inicio-encabezado,
+    .inicio-controles {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .inicio-vistas {
+        flex-wrap: wrap;
+    }
+
+    .pacientes-encabezado {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .pacientes-buscador {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .pacientes-buscador-campo {
+        width: 100%;
+    }
+
+    .especialistas-encabezado {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .semana-encabezado,
+    .semana-controles {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .semana-navegacion {
+        flex-wrap: wrap;
+    }
+
+    .semana-filtro {
+        min-width: 100%;
+    }
 }
 
 /* --- citas de hoy / citas pendientes --- */
@@ -461,6 +1098,234 @@ a {
     margin-bottom: 0.45rem;
 }
 
+/* --- Lista de recepcionistas --- */
+.recepcionistas-encabezado {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.recepcionistas-encabezado h2 {
+    color: #26373e;
+    font-weight: 700;
+}
+
+.recepcionistas-etiqueta {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--fisana-teal);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.recepcionistas-encabezado p {
+    color: #71808a;
+}
+
+.recepcionistas-tabla-contenedor {
+    overflow: hidden;
+    background: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(21, 67, 78, 0.06);
+}
+
+.recepcionistas-tabla {
+    min-width: 850px;
+}
+
+.recepcionistas-tabla th {
+    padding: 0.9rem 0.75rem;
+    color: #52656c;
+    background-color: #eef8f7;
+    border-bottom: 2px solid #d6eeeb;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.recepcionistas-tabla td {
+    padding: 0.85rem 0.75rem;
+    color: #26373e;
+    vertical-align: middle;
+    border-color: #edf2f2;
+}
+
+.recepcionistas-tabla-fila:hover td {
+    background-color: #f6fcfb;
+}
+
+.recepcionistas-usuario,
+.recepcionistas-nombre {
+    font-weight: 600;
+}
+
+.recepcionistas-estado-activo {
+    color: #087f69;
+    background-color: #dff6ee;
+    border: 1px solid #bcebdc;
+}
+
+.recepcionistas-estado-inactivo {
+    color: #6c757d;
+    background-color: #eef1f2;
+    border: 1px solid #d9e0e2;
+}
+
+.recepcionistas-acciones {
+    min-width: 300px;
+}
+
+.recepcionistas-vacio {
+    height: 100px;
+    color: #71808a !important;
+}
+
+/* --- Detalle del paciente --- */
+.paciente-detalle-encabezado {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.paciente-detalle-identidad {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.paciente-detalle-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    color: white;
+    background: linear-gradient(135deg, var(--fisana-teal), var(--fisana-azul-verdoso));
+    border-radius: 50%;
+    font-size: 1.5rem;
+}
+
+.paciente-detalle-encabezado h2 {
+    color: #26373e;
+    font-weight: 700;
+}
+
+.paciente-detalle-etiqueta {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--fisana-teal);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.paciente-detalle-encabezado p {
+    color: #71808a;
+}
+
+.paciente-detalle-acciones {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.paciente-detalle-datos {
+    padding: 1.25rem;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(21, 67, 78, 0.06);
+}
+
+.paciente-detalle-seccion-titulo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.paciente-detalle-seccion-titulo h5 {
+    color: #26373e;
+    font-weight: 700;
+}
+
+.paciente-detalle-seccion-titulo small {
+    color: #71808a;
+}
+
+.paciente-detalle-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 100%;
+    padding: 0.75rem;
+    background-color: #f8fafb;
+    border: 1px solid #e3eeed;
+    border-radius: 10px;
+}
+
+.paciente-detalle-campo span {
+    color: #71808a;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+
+.paciente-detalle-campo strong {
+    color: #26373e;
+    font-weight: 600;
+}
+
+.paciente-historial-encabezado {
+    margin-bottom: 0.75rem;
+}
+
+.paciente-historial-encabezado h4 {
+    color: #26373e;
+    font-weight: 700;
+}
+
+.paciente-historial-contenedor {
+    overflow: hidden;
+    background: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(21, 67, 78, 0.06);
+}
+
+.paciente-historial-tabla {
+    min-width: 900px;
+}
+
+.paciente-historial-tabla th {
+    padding: 0.9rem 0.75rem;
+    color: #52656c;
+    background-color: #eef8f7;
+    border-bottom: 2px solid #d6eeeb;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.paciente-historial-tabla td {
+    padding: 0.85rem 0.75rem;
+    color: #26373e;
+    vertical-align: middle;
+    border-color: #edf2f2;
+}
+
+.paciente-historial-fila:hover td {
+    background-color: #f6fcfb;
+}
+
+.paciente-historial-vacio {
+    height: 100px;
+    color: #71808a !important;
+}
+
 @media (max-width: 576px) {
     .cita-form-encabezado {
         padding: 1.15rem;
@@ -474,6 +1339,20 @@ a {
 
     .cita-form-card {
         padding: 1rem;
+    }
+
+    .recepcionistas-encabezado {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .paciente-detalle-encabezado {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .paciente-detalle-acciones {
+        flex-wrap: wrap;
     }
 }
 
