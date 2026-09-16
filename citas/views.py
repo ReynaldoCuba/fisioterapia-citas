@@ -9,11 +9,16 @@ from django.contrib.auth.models import Group, User
 
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from .decorators import es_administrador, solo_administrador
-from .forms import CambiarPasswordForm, CitaForm, PacienteForm, RecepcionistaForm, EspecialistaForm
+from .forms import (
+    CambiarPasswordForm, CitaForm, PacienteForm, RecepcionistaForm,
+    EspecialistaForm, ReprogramarCitaForm,
+)
 from .models import CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES, Cita, Paciente, Especialista
 
 import calendar
@@ -423,13 +428,83 @@ def editar_cita(request, pk):
 def cambiar_estado_cita(request, pk, nuevo_estado):
     cita = get_object_or_404(Cita, pk=pk)
     estados_validos = dict(Cita.ESTADO_CHOICES)
-    if nuevo_estado not in estados_validos:
+    if request.method not in ('GET', 'POST'):
+        messages.error(request, 'Método no permitido.')
+    elif nuevo_estado not in estados_validos:
         messages.error(request, 'Estado no válido.')
+    elif nuevo_estado == 'CANCELADA' and not request.POST.get('motivo_cancelacion', '').strip():
+        messages.error(request, 'Indica el motivo de la cancelación.')
     else:
         cita.estado = nuevo_estado
-        cita.save(update_fields=['estado', 'actualizado_en'])
+        update_fields = ['estado', 'actualizado_en']
+        if nuevo_estado == 'CANCELADA':
+            cita.motivo_cancelacion = request.POST.get('motivo_cancelacion', '').strip()
+            cita.cancelada_en = timezone.now()
+            cita.cancelada_por = request.user
+            update_fields += ['motivo_cancelacion', 'cancelada_en', 'cancelada_por']
+        cita.save(update_fields=update_fields)
         messages.success(request, f'Cita marcada como "{estados_validos[nuevo_estado]}".')
     return redirect(request.META.get('HTTP_REFERER', 'lista_citas'))
+
+
+@login_required
+def reprogramar_cita(request, pk):
+    cita = get_object_or_404(Cita, pk=pk)
+    if cita.estado not in ('PENDIENTE', 'CONFIRMADA'):
+        messages.error(request, 'Solo se pueden reprogramar citas pendientes o confirmadas.')
+        return redirect(request.META.get('HTTP_REFERER', 'lista_citas'))
+
+    if request.method == 'POST':
+        formulario = ReprogramarCitaForm(request.POST)
+        if formulario.is_valid():
+            datos = formulario.cleaned_data
+            nueva_cita = Cita(
+                paciente=cita.paciente,
+                especialista=cita.especialista,
+                fecha=datos['fecha'],
+                hora_inicio=datos['hora_inicio'],
+                hora_fin=datos['hora_fin'],
+                estado='PENDIENTE',
+                motivo=cita.motivo,
+                observaciones=datos['observaciones'] or cita.observaciones,
+                monto_total=cita.monto_total,
+                monto_pagado=cita.monto_pagado,
+                creado_por=request.user,
+                reprogramada_desde=cita,
+            )
+            try:
+                with transaction.atomic():
+                    nueva_cita.full_clean()
+                    nueva_cita.save()
+                    cita.estado = 'CANCELADA'
+                    cita.motivo_cancelacion = (
+                        f'Reprogramada para {nueva_cita.fecha:%d/%m/%Y} '
+                        f'a las {nueva_cita.hora_inicio:%H:%M}.'
+                    )
+                    cita.cancelada_en = timezone.now()
+                    cita.cancelada_por = request.user
+                    cita.save(update_fields=[
+                        'estado', 'motivo_cancelacion', 'cancelada_en',
+                        'cancelada_por', 'actualizado_en',
+                    ])
+            except ValidationError as error:
+                for campo, lista_errores in error.message_dict.items():
+                    for texto in lista_errores:
+                        formulario.add_error(None if campo == '__all__' else campo, texto)
+            else:
+                messages.success(request, 'Cita reprogramada correctamente.')
+                return redirect('lista_citas')
+    else:
+        formulario = ReprogramarCitaForm(initial={
+            'fecha': cita.fecha,
+            'hora_inicio': cita.hora_inicio,
+            'hora_fin': cita.hora_fin,
+        })
+
+    return render(request, 'citas/reprogramar_cita.html', {
+        'formulario': formulario,
+        'cita': cita,
+    })
 
 @login_required
 def actualizar_pago(request, pk):

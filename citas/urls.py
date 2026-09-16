@@ -24,6 +24,7 @@ urlpatterns = [
     path('citas/nueva/', views.crear_cita, name='crear_cita'),
     path('citas/<int:pk>/editar/', views.editar_cita, name='editar_cita'),
     path('citas/<int:pk>/estado/<str:nuevo_estado>/', views.cambiar_estado_cita, name='cambiar_estado_cita'),
+    path('citas/<int:pk>/reprogramar/', views.reprogramar_cita, name='reprogramar_cita'),
     path('citas/<int:pk>/pago/', views.actualizar_pago, name='actualizar_pago'),
     
     # Especialistas (solo admin)

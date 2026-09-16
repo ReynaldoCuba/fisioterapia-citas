@@ -51,6 +51,37 @@ textarea {
     border-bottom-color: var(--fisana-teal);
 }
 
+.nav-calendario {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid #bfe8e3 !important;
+    border-radius: 999px !important;
+    padding: 0.45rem 0.8rem !important;
+    color: var(--fisana-teal) !important;
+    background-color: #eefaf8;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.nav-calendario:hover {
+    color: white !important;
+    background-color: var(--fisana-teal);
+    border-color: var(--fisana-teal) !important;
+}
+
+.nav-calendario-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    line-height: 1;
+}
+
 /* --- Botones y colores principales, sobreescribiendo el azul de Bootstrap --- */
 .btn-primary {
     background-color: var(--fisana-teal) !important;
@@ -905,6 +936,192 @@ a {
     border-top: 0;
 }
 
+/* --- Modal de pago --- */
+.modal-pago {
+    overflow: hidden;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(21, 67, 78, 0.2);
+}
+
+.modal-pago-header {
+    padding: 1.25rem 1.5rem;
+    color: white;
+    background: linear-gradient(135deg, var(--fisana-teal), var(--fisana-azul-verdoso));
+    border-bottom: 0;
+}
+
+.modal-pago-header .btn-close {
+    filter: brightness(0) invert(1);
+    opacity: 0.9;
+}
+
+.modal-pago-etiqueta {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.modal-pago-body {
+    padding: 1.5rem;
+}
+
+.modal-pago-paciente {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem;
+    background-color: #eefaf8;
+    border: 1px solid #d5f0ec;
+    border-radius: 12px;
+}
+
+.modal-pago-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: white;
+    background-color: var(--fisana-teal);
+    border-radius: 50%;
+    font-size: 1.35rem;
+}
+
+.modal-pago-campo-etiqueta {
+    display: block;
+    color: #71808a;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.modal-pago-paciente-nombre {
+    color: #24343b;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.modal-pago-estado {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
+}
+
+.modal-pago-estado-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    color: white;
+    border-radius: 50%;
+    font-weight: 800;
+}
+
+.modal-pago-estado strong {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 1rem;
+}
+
+.modal-pago-estado-pagado {
+    color: #126b45;
+    background-color: #e8f8ef;
+    border-color: #c9ecd9;
+}
+
+.modal-pago-estado-pagado .modal-pago-estado-icono {
+    background-color: #168653;
+}
+
+.modal-pago-estado-parcial {
+    color: #8a5b00;
+    background-color: #fff7df;
+    border-color: #f5e3a9;
+}
+
+.modal-pago-estado-parcial .modal-pago-estado-icono {
+    color: #5d4300;
+    background-color: #f5b800;
+}
+
+.modal-pago-estado-pendiente {
+    color: #a32937;
+    background-color: #fff0f1;
+    border-color: #f3cdd1;
+}
+
+.modal-pago-estado-pendiente .modal-pago-estado-icono {
+    background-color: #dc3545;
+}
+
+.modal-pago-resumen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.15rem;
+    padding: 0.9rem 1rem;
+    background-color: #f4f8f9;
+    border: 1px solid #e0eaec;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.modal-pago-resumen strong {
+    display: block;
+    margin-top: 0.15rem;
+    color: #24343b;
+    font-size: 1.15rem;
+}
+
+.modal-pago-resumen-separador {
+    color: var(--fisana-teal);
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.modal-pago-campo {
+    height: 100%;
+    padding: 1rem;
+    background-color: #f8fafb;
+    border: 1px solid #e7ecef;
+    border-radius: 12px;
+}
+
+.modal-pago-campo .input-group {
+    margin-top: 0.5rem;
+}
+
+.modal-pago-campo .input-group-text {
+    color: var(--fisana-teal);
+    background-color: #e1f5f2;
+    border-color: #d8e3e5;
+    font-weight: 700;
+}
+
+.modal-pago-campo .form-control {
+    min-height: 44px;
+    border-color: #d8e3e5;
+}
+
+.modal-pago-campo .form-control:focus {
+    border-color: var(--fisana-teal);
+    box-shadow: 0 0 0 0.2rem rgba(0, 164, 155, 0.14);
+}
+
+.modal-pago-footer {
+    padding: 0.85rem 1.5rem 1.25rem;
+    border-top: 0;
+}
+
 /* --- Formulario de cita --- */
 .cita-form-encabezado {
     display: flex;
@@ -1386,6 +1603,17 @@ a {
     padding: 1.25rem 1.5rem 1.5rem;
 }
 
+.calendario-cargando,
+.calendario-error {
+    padding: 3rem 1rem;
+    color: #71808a;
+    text-align: center;
+}
+
+.calendario-error {
+    color: #a32937;
+}
+
 .calendario-navegacion {
     display: flex;
     align-items: center;
@@ -1510,4 +1738,249 @@ a {
     flex: 1 1 0% !important;
     min-width: 0;
     overflow: hidden;
+}
+
+/* --- Ajustes responsive globales --- */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.navbar-usuario {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.semana-grid {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.75rem;
+    -webkit-overflow-scrolling: touch;
+}
+
+.semana-grid .semana-columna {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+    body {
+        padding-bottom: 2rem;
+    }
+
+    .container {
+        padding-right: 0.75rem;
+        padding-left: 0.75rem;
+    }
+
+    .navbar {
+        margin-bottom: 1rem !important;
+    }
+
+    .navbar .container-fluid {
+        align-items: center;
+        padding-right: 0.75rem;
+        padding-left: 0.75rem;
+    }
+
+    .navbar-brand img {
+        height: 42px !important;
+    }
+
+    .navbar-collapse {
+        padding-top: 0.75rem;
+    }
+
+    .navbar-nav {
+        gap: 0;
+    }
+
+    .nav-pill-fisana {
+        margin: 0;
+        padding: 0.75rem 0.25rem;
+    }
+
+    .navbar-usuario {
+        display: block;
+        max-width: none;
+        margin: 0.5rem 0 0.75rem !important;
+    }
+
+    .navbar-collapse > form {
+        width: 100%;
+    }
+
+    .navbar-collapse > form .btn {
+        width: 100%;
+    }
+
+    .citas-lista-navegacion,
+    .inicio-navegacion,
+    .semana-navegacion {
+        width: 100%;
+    }
+
+    .citas-lista-navegacion > .btn,
+    .inicio-navegacion > .btn,
+    .semana-navegacion > .btn {
+        flex: 1 1 auto;
+    }
+
+    .citas-lista-fecha,
+    .inicio-navegacion form {
+        flex: 1 1 100%;
+        min-width: 0 !important;
+    }
+
+    .citas-lista-fecha .form-control,
+    .inicio-navegacion form .form-control {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .inicio-vistas {
+        width: 100%;
+    }
+
+    .inicio-vistas .btn {
+        flex: 1 1 0;
+    }
+
+    .semana-grid .semana-columna {
+        flex: 0 0 260px;
+        max-width: 260px;
+    }
+
+    .cita-form-acciones,
+    .modal-pago-footer,
+    .modal-detalle-cita .modal-footer {
+        gap: 0.6rem;
+    }
+
+    .cita-form-acciones > *,
+    .modal-pago-footer > *,
+    .modal-detalle-cita .modal-footer > * {
+        flex: 1 1 0;
+    }
+
+    .pacientes-acciones,
+    .especialistas-acciones,
+    .recepcionistas-acciones {
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 576px) {
+    h2 {
+        font-size: 1.55rem;
+    }
+
+    .btn {
+        font-size: 0.88rem;
+    }
+
+    .citas-lista-encabezado,
+    .pacientes-encabezado,
+    .especialistas-encabezado,
+    .recepcionistas-encabezado,
+    .semana-encabezado,
+    .paciente-detalle-encabezado,
+    .inicio-encabezado {
+        gap: 0.75rem;
+    }
+
+    .citas-lista-encabezado .btn,
+    .pacientes-encabezado .btn,
+    .especialistas-encabezado .btn,
+    .recepcionistas-encabezado .btn,
+    .semana-encabezado > .btn,
+    .inicio-encabezado .btn {
+        width: 100%;
+    }
+
+    .citas-lista-navegacion,
+    .inicio-navegacion,
+    .semana-navegacion {
+        flex-wrap: wrap;
+    }
+
+    .citas-lista-navegacion > .btn,
+    .inicio-navegacion > .btn,
+    .semana-navegacion > .btn {
+        flex: 1 1 calc(50% - 0.3rem);
+    }
+
+    .citas-lista-fecha,
+    .inicio-navegacion form {
+        order: -1;
+        flex-basis: 100%;
+    }
+
+    .inicio-vistas {
+        flex-direction: column;
+    }
+
+    .inicio-vistas .btn {
+        width: 100%;
+    }
+
+    .modal-dialog {
+        margin: 0.5rem;
+    }
+
+    .modal-pago-header,
+    .modal-detalle-header {
+        padding: 1rem;
+    }
+
+    .modal-pago-body,
+    .modal-detalle-body {
+        padding: 1rem;
+    }
+
+    .modal-pago-footer,
+    .modal-detalle-cita .modal-footer {
+        padding: 0.75rem 1rem 1rem;
+    }
+
+    .calendario-body {
+        padding: 1rem 0.65rem;
+    }
+
+    .calendario-tabla {
+        border-spacing: 0.12rem;
+    }
+
+    .calendario-dias-semana th {
+        font-size: 0.58rem;
+    }
+
+    .calendario-dia {
+        height: 36px;
+        padding: 0.1rem;
+        font-size: 0.8rem;
+    }
+
+    .calendario-hoy span {
+        width: 28px;
+        height: 28px;
+    }
+
+    .cita-form-card {
+        border-radius: 12px;
+    }
+
+    .paciente-detalle-identidad {
+        align-items: flex-start;
+    }
+
+    .paciente-detalle-acciones {
+        flex-direction: column;
+    }
+
+    .paciente-detalle-acciones .btn {
+        width: 100%;
+    }
 }

@@ -56,7 +56,10 @@
             <td>{{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</td>
             <td>{{ cita.especialista }}</td>
             <td>{{ cita.get_motivo_display|default:"—" }}</td>
-            <td><span class="badge bg-secondary">{{ cita.get_estado_display }}</span></td>
+            <td>
+                <span class="badge bg-secondary">{{ cita.get_estado_display }}</span>
+                {% if cita.motivo_cancelacion %}<small class="d-block text-muted mt-1">{{ cita.motivo_cancelacion }}</small>{% endif %}
+            </td>
             <td><a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-primary">Ver / editar</a></td>
         </tr>
         {% empty %}

@@ -1,0 +1,70 @@
+{% extends 'citas/base.html' %}
+{% block titulo %}Reprogramar cita{% endblock %}
+{% block contenido %}
+<div class="cita-form-encabezado">
+    <div>
+        <span class="cita-form-etiqueta">GESTIÓN DE CITAS</span>
+        <h2 class="mb-1">Reprogramar cita</h2>
+        <p class="mb-0">Cambia la fecha u horario y conserva el registro de la cita original.</p>
+    </div>
+    <div class="cita-form-icono">↻</div>
+</div>
+
+<form method="post" class="card cita-form-card bg-white">
+    {% csrf_token %}
+    {% if formulario.non_field_errors %}
+        <div class="alert alert-danger">{{ formulario.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">♙</span>
+            <div>
+                <h5 class="mb-0">Cita actual</h5>
+                <small>{{ cita.paciente.nombres_apellidos }} · {{ cita.fecha|date:"d/m/Y" }} · {{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</small>
+            </div>
+        </div>
+        <div class="paciente-detalle-campo">
+            <span>ESPECIALISTA Y SERVICIO</span>
+            <strong>{{ cita.especialista }} · {{ cita.get_motivo_display|default:"Sin servicio" }}</strong>
+        </div>
+    </div>
+
+    <div class="cita-form-seccion">
+        <div class="cita-form-seccion-titulo">
+            <span class="cita-form-seccion-icono">◷</span>
+            <div>
+                <h5 class="mb-0">Nuevo horario</h5>
+                <small>El sistema comprobará la disponibilidad antes de guardar.</small>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label" for="{{ formulario.fecha.id_for_label }}">{{ formulario.fecha.label }}</label>
+                {{ formulario.fecha }}{{ formulario.fecha.errors }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label" for="{{ formulario.hora_inicio.id_for_label }}">{{ formulario.hora_inicio.label }}</label>
+                {{ formulario.hora_inicio }}{{ formulario.hora_inicio.errors }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label" for="{{ formulario.hora_fin.id_for_label }}">{{ formulario.hora_fin.label }}</label>
+                {{ formulario.hora_fin }}{{ formulario.hora_fin.errors }}
+            </div>
+        </div>
+        <div class="mb-1">
+            <label class="form-label" for="{{ formulario.observaciones.id_for_label }}">{{ formulario.observaciones.label }}</label>
+            {{ formulario.observaciones }}{{ formulario.observaciones.errors }}
+        </div>
+    </div>
+
+    <div class="alert alert-warning mb-0">
+        La cita actual quedará registrada como <strong>Cancelada</strong> con el motivo de reprogramación y se creará una nueva cita pendiente.
+    </div>
+
+    <div class="cita-form-acciones">
+        <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary px-4">Guardar reprogramación</button>
+    </div>
+</form>
+{% endblock %}

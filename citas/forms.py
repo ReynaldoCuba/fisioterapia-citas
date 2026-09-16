@@ -1,8 +1,11 @@
 from decimal import Decimal
+from datetime import date
 
 from django import forms
 from django.contrib.auth.models import User
 from .models import Cita, Paciente, Especialista
+
+FECHA_NACIMIENTO_MINIMA = date(1920, 1, 1)
 
 
 class PacienteForm(forms.ModelForm):
@@ -17,7 +20,13 @@ class PacienteForm(forms.ModelForm):
             'dni': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 8}),
             'celular': forms.TextInput(attrs={'class': 'form-control'}),
             'fecha_nacimiento': forms.DateInput(
-                attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
+                attrs={
+                    'class': 'form-control',
+                    'type': 'date',
+                    'min': FECHA_NACIMIENTO_MINIMA.isoformat(),
+                    'max': date.today().isoformat(),
+                },
+                format='%Y-%m-%d'),
             'sexo': forms.Select(attrs={'class': 'form-select'}),
             'estado_civil': forms.Select(attrs={'class': 'form-select'}),
             'nacionalidad': forms.TextInput(attrs={'class': 'form-control'}),
@@ -33,6 +42,20 @@ class PacienteForm(forms.ModelForm):
         if not dni.isdigit() or len(dni) != 8:
             raise forms.ValidationError('El DNI debe tener 8 dígitos numéricos.')
         return dni
+
+    def clean_fecha_nacimiento(self):
+        fecha = self.cleaned_data['fecha_nacimiento']
+        if not fecha:
+            return fecha
+        if fecha < FECHA_NACIMIENTO_MINIMA:
+            raise forms.ValidationError(
+                'La fecha de nacimiento no puede ser anterior al 01/01/1920.'
+            )
+        if fecha > date.today():
+            raise forms.ValidationError(
+                'La fecha de nacimiento no puede ser futura.'
+            )
+        return fecha
 
 
 class EspecialistaForm(forms.ModelForm):
@@ -96,6 +119,35 @@ class CitaForm(forms.ModelForm):
 
     def clean_monto_pagado(self):
         return self.cleaned_data.get('monto_pagado') or Decimal('0')
+
+
+class ReprogramarCitaForm(forms.Form):
+    fecha = forms.DateField(
+        label='Nueva fecha',
+        input_formats=['%Y-%m-%d'],
+        widget=forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+    )
+    hora_inicio = forms.TimeField(
+        label='Hora de inicio',
+        input_formats=['%H:%M'],
+        widget=forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+    )
+    hora_fin = forms.TimeField(
+        label='Hora de fin',
+        input_formats=['%H:%M'],
+        widget=forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+    )
+    observaciones = forms.CharField(
+        label='Motivo o nota',
+        required=False,
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+    )
+
+    def clean(self):
+        limpio = super().clean()
+        if limpio.get('hora_inicio') and limpio.get('hora_fin') and limpio['hora_fin'] <= limpio['hora_inicio']:
+            self.add_error('hora_fin', 'La hora de fin debe ser posterior a la hora de inicio.')
+        return limpio
 
 
 class RecepcionistaForm(forms.ModelForm):

@@ -64,8 +64,10 @@
             <td class="text-nowrap citas-acciones">
                 <a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
                 {% if cita.estado == 'PENDIENTE' or cita.estado == 'CONFIRMADA' %}
+                <a href="{% url 'reprogramar_cita' cita.pk %}" class="btn btn-sm btn-outline-secondary">Reprogramar</a>
                 <a href="{% url 'cambiar_estado_cita' cita.pk 'ATENDIDA' %}" class="btn btn-sm btn-success">Atendida</a>
                 <a href="#" class="btn btn-sm btn-danger btn-cancelar-cita" data-url="{% url 'cambiar_estado_cita' cita.pk 'CANCELADA' %}" data-paciente="{{ cita.paciente.nombres_apellidos }}" data-fecha="{{ cita.fecha|date:'d/m/Y' }}" data-hora="{{ cita.hora_inicio|time:'H:i' }}">Cancelar</a>
+                <a href="{% url 'cambiar_estado_cita' cita.pk 'NO_ASISTIO' %}" class="btn btn-sm btn-warning">No asistió</a>
                 {% endif %}
             </td>
         </tr>
@@ -78,43 +80,86 @@
 
 <div class="modal fade" id="modalCancelarCita" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+        <form method="post" id="formCancelarCita" class="modal-content">
+            {% csrf_token %}
             <div class="modal-header">
                 <h5 class="modal-title">Cancelar cita</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <p id="textoConfirmacionCancelar"></p>
+                <label for="motivoCancelacion" class="form-label">Motivo de cancelación</label>
+                <textarea name="motivo_cancelacion" id="motivoCancelacion" class="form-control" rows="3" required placeholder="Indica por qué se cancela la cita..."></textarea>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, volver</button>
-                <a href="#" id="botonConfirmarCancelacion" class="btn btn-danger">Sí, cancelar cita</a>
+                <button type="submit" class="btn btn-danger">Sí, cancelar cita</button>
             </div>
-        </div>
+        </form>
     </div>
 </div>
 
 <div class="modal fade" id="modalEditarPago" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <form method="post" id="formEditarPago" class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form method="post" id="formEditarPago" class="modal-content modal-pago">
             {% csrf_token %}
-            <div class="modal-header">
-                <h5 class="modal-title">Registrar pago — <span id="pacientePago"></span></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="mb-3">
-                    <label class="form-label">Monto total (S/)</label>
-                    <input type="number" step="0.01" min="0" name="monto_total" id="inputMontoTotal" class="form-control" required>
+            <div class="modal-header modal-pago-header">
+                <div>
+                    <span class="modal-pago-etiqueta">CONTROL DE PAGO</span>
+                    <h5 class="modal-title mb-0">Registrar pago</h5>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Monto pagado (S/)</label>
-                    <input type="number" step="0.01" min="0" name="monto_pagado" id="inputMontoPagado" class="form-control" required>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body modal-pago-body">
+                <div class="modal-pago-paciente">
+                    <div class="modal-pago-avatar">♙</div>
+                    <div>
+                        <span class="modal-pago-campo-etiqueta">PACIENTE</span>
+                        <p id="pacientePago" class="modal-pago-paciente-nombre mb-0"></p>
+                    </div>
+                </div>
+                <div id="estadoPagoModal" class="modal-pago-estado mt-3" role="status">
+                    <span id="estadoPagoIcono" class="modal-pago-estado-icono"></span>
+                    <div>
+                        <span class="modal-pago-campo-etiqueta">SITUACIÓN DEL PAGO</span>
+                        <strong id="estadoPagoTexto"></strong>
+                    </div>
+                </div>
+                <div class="modal-pago-resumen mt-3">
+                    <div>
+                        <span class="modal-pago-campo-etiqueta">PAGADO</span>
+                        <strong id="resumenMontoPagado">S/ 0.00</strong>
+                    </div>
+                    <span class="modal-pago-resumen-separador">/</span>
+                    <div>
+                        <span class="modal-pago-campo-etiqueta">TOTAL</span>
+                        <strong id="resumenMontoTotal">S/ 0.00</strong>
+                    </div>
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-sm-6">
+                        <div class="modal-pago-campo">
+                            <label class="modal-pago-campo-etiqueta" for="inputMontoTotal">MONTO TOTAL (S/)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">S/</span>
+                                <input type="number" step="0.01" min="0" name="monto_total" id="inputMontoTotal" class="form-control" placeholder="0.00" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="modal-pago-campo">
+                            <label class="modal-pago-campo-etiqueta" for="inputMontoPagado">MONTO PAGADO (S/)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">S/</span>
+                                <input type="number" step="0.01" min="0" name="monto_pagado" id="inputMontoPagado" class="form-control" placeholder="0.00" required>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer modal-pago-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">CANCELAR</button>
-                <button type="submit" class="btn btn-primary">GUARDAR</button>
+                <button type="submit" class="btn btn-primary px-4">GUARDAR</button>
             </div>
         </form>
     </div>
@@ -124,7 +169,8 @@
 document.addEventListener('DOMContentLoaded', function () {
     const modalCancelar = new bootstrap.Modal(document.getElementById('modalCancelarCita'));
     const textoConfirmacion = document.getElementById('textoConfirmacionCancelar');
-    const botonConfirmar = document.getElementById('botonConfirmarCancelacion');
+    const formCancelar = document.getElementById('formCancelarCita');
+    const motivoCancelacion = document.getElementById('motivoCancelacion');
 
     document.querySelectorAll('.btn-cancelar-cita').forEach(function (boton) {
         boton.addEventListener('click', function (evento) {
@@ -135,7 +181,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const url = boton.dataset.url;
 
             textoConfirmacion.textContent = '¿Seguro que quieres cancelar la cita de ' + paciente + ' del ' + fecha + ' a las ' + hora + '?';
-            botonConfirmar.setAttribute('href', url);
+            formCancelar.setAttribute('action', url);
+            motivoCancelacion.value = '';
             modalCancelar.show();
         });
     });
@@ -145,16 +192,55 @@ document.addEventListener('DOMContentLoaded', function () {
     const pacientePagoLabel = document.getElementById('pacientePago');
     const inputMontoTotal = document.getElementById('inputMontoTotal');
     const inputMontoPagado = document.getElementById('inputMontoPagado');
+    const estadoPagoModal = document.getElementById('estadoPagoModal');
+    const estadoPagoIcono = document.getElementById('estadoPagoIcono');
+    const estadoPagoTexto = document.getElementById('estadoPagoTexto');
+    const resumenMontoPagado = document.getElementById('resumenMontoPagado');
+    const resumenMontoTotal = document.getElementById('resumenMontoTotal');
+
+    function normalizarMonto(valor) {
+        return String(valor || '0').replace(',', '.');
+    }
+
+    function leerMonto(valor) {
+        const monto = Number.parseFloat(normalizarMonto(valor));
+        return Number.isFinite(monto) ? monto : 0;
+    }
+
+    function actualizarEstadoPago() {
+        const total = leerMonto(inputMontoTotal.value);
+        const pagado = leerMonto(inputMontoPagado.value);
+        let estado;
+
+        resumenMontoPagado.textContent = 'S/ ' + pagado.toFixed(2);
+        resumenMontoTotal.textContent = 'S/ ' + total.toFixed(2);
+
+        if (total > 0 && pagado >= total) {
+            estado = { clase: 'pagado', icono: '✓', texto: 'Pago total' };
+        } else if (pagado > 0) {
+            estado = { clase: 'parcial', icono: '◐', texto: 'Pago parcial' };
+        } else {
+            estado = { clase: 'pendiente', icono: '!', texto: 'Debe todo' };
+        }
+
+        estadoPagoModal.className = 'modal-pago-estado modal-pago-estado-' + estado.clase + ' mt-3';
+        estadoPagoIcono.textContent = estado.icono;
+        estadoPagoTexto.textContent = estado.texto;
+    }
 
     document.querySelectorAll('.btn-editar-pago').forEach(function (boton) {
         boton.addEventListener('click', function () {
             formPago.setAttribute('action', boton.dataset.url);
             pacientePagoLabel.textContent = boton.dataset.paciente;
-            inputMontoTotal.value = boton.dataset.total;
-            inputMontoPagado.value = boton.dataset.pagado;
+            inputMontoTotal.value = normalizarMonto(boton.dataset.total);
+            inputMontoPagado.value = normalizarMonto(boton.dataset.pagado);
+            actualizarEstadoPago();
             modalPago.show();
         });
     });
+
+    inputMontoTotal.addEventListener('input', actualizarEstadoPago);
+    inputMontoPagado.addEventListener('input', actualizarEstadoPago);
 });
 </script>
 

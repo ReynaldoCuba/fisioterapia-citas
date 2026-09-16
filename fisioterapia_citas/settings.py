@@ -3,6 +3,8 @@ Configuración del proyecto Sistema de Reservas - Fisioterapia.
 Pensado para uso local/escritorio (LAN interna de un consultorio),
 con un administrador y 1-2 recepcionistas.
 """
+import os
+
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -10,8 +12,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # ------------------------------------------------------------------
 # SEGURIDAD
 # ------------------------------------------------------------------
-# IMPORTANTE: cambia esta clave antes de usar en producción.
-SECRET_KEY = 'k#8x2m$p9qw@n4vl-c7yz!f3rt6bh1su5oe0jdg=wa'
+# Debe definirse en el entorno de ejecución; nunca la guardes en el código.
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    raise RuntimeError(
+        'DJANGO_SECRET_KEY no está configurada. '
+        'Define una clave secreta antes de iniciar Django.'
+    )
 
 DEBUG = False  # Cambiar a False si se expone fuera de la máquina local
 

@@ -168,6 +168,24 @@ class Cita(models.Model):
     )
     creado_en = models.DateTimeField('Creado el', auto_now_add=True)
     actualizado_en = models.DateTimeField('Actualizado el', auto_now=True)
+    motivo_cancelacion = models.TextField('Motivo de cancelación', blank=True)
+    cancelada_en = models.DateTimeField('Cancelada el', null=True, blank=True)
+    cancelada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name='Cancelada por',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='citas_canceladas',
+    )
+    reprogramada_desde = models.ForeignKey(
+        'self',
+        verbose_name='Reprogramada desde',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='cita_reprogramada',
+    )
 
     class Meta:
         verbose_name = 'Cita'

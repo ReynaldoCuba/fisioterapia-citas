@@ -5,13 +5,6 @@
   <div>
     <h2 class="mb-1">PANEL PRINCIPAL</h2>
   </div>
-  <div class="d-flex gap-2">
-        <button type="button" class="btn btn-success btn-lg d-flex align-items-center gap-2" 
-                data-bs-toggle="modal" data-bs-target="#modalCalendario">
-            <i class="bi bi-calendar3"></i>
-            <span>📅 CALENDARIO</span>
-        </button>
-    </div>
 </div>
 
 <div class="row inicio-metricas mb-4 g-3">
@@ -126,14 +119,6 @@
   </tbody>
 </table>
 </div>
-<div class="modal fade" id="modalCalendario" tabindex="-1" aria-labelledby="modalCalendarioLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content calendario-modal" id="contenidoCalendario">
-      {% include 'citas/_calendario_parcial.html' %}
-    </div>
-  </div>
-</div>
-
 <div class="modal fade" id="modalDetalleCita" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content modal-detalle-cita">
@@ -199,42 +184,6 @@
 </div>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
-    const contenedor = document.getElementById('contenidoCalendario');
-    const modalEl = document.getElementById('modalCalendario');
-
-    // Guardamos el HTML original (mes actual) apenas carga la página
-    const calendarioOriginal = contenedor.innerHTML;
-
-    function cargarMes(mes, anio) {
-      const url = "{% url 'calendario_parcial' %}?mes=" + mes + "&anio=" + anio;
-
-      contenedor.style.opacity = '0.3';
-
-      fetch(url)
-        .then(response => response.text())
-        .then(html => {
-          contenedor.innerHTML = html;
-          contenedor.style.opacity = '1';
-        })
-        .catch(err => {
-          contenedor.style.opacity = '1';
-          console.error('Error al cargar el calendario:', err);
-        });
-    }
-
-    contenedor.addEventListener('click', function (e) {
-      const btn = e.target.closest('.btn-nav-mes');
-      if (btn) {
-        cargarMes(btn.dataset.mes, btn.dataset.anio);
-      }
-    });
-
-    // Al cerrar el modal, lo reseteamos al mes actual
-    modalEl.addEventListener('hidden.bs.modal', function () {
-      contenedor.innerHTML = calendarioOriginal;
-      contenedor.style.opacity = '1';
-    });
-
     // --- Detalle de cita al hacer clic en "Reservado" / "Ocupado" ---
     const modalDetalle = new bootstrap.Modal(document.getElementById('modalDetalleCita'));
     document.querySelectorAll('.btn-ver-cita').forEach(function (elemento) {
