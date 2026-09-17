@@ -32,6 +32,9 @@
       </td>
       <td class="especialistas-acciones">
         <a href="{% url 'editar_especialista' t.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
+        <a href="{% url 'alternar_activo_especialista' t.pk %}" class="btn btn-sm {% if t.activo %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+          {% if t.activo %}Desactivar{% else %}Activar{% endif %}
+        </a>
       </td>
     </tr>
     {% empty %}

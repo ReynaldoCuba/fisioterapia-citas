@@ -16,7 +16,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .decorators import es_administrador, solo_administrador
+from .decorators import es_administrador, solo_administrador, solo_gestion_especialistas
 from .forms import (
     CambiarPasswordForm, CitaForm, PacienteForm, RecepcionistaForm,
     EspecialistaForm, ReprogramarCitaForm,
@@ -533,15 +533,15 @@ def actualizar_pago(request, pk):
             messages.success(request, 'Pago actualizado correctamente.')
     return redirect(request.META.get('HTTP_REFERER', 'lista_citas'))
 # ---------------------------------------------------------------------------
-# ESPECIALISTAS (solo administrador)
+# ESPECIALISTAS (administrador o recepcionista)
 # ---------------------------------------------------------------------------
 
-@solo_administrador
+@solo_gestion_especialistas
 def lista_especialistas(request):
     especialistas = Especialista.objects.all()
     return render(request, 'citas/especialista_list.html', {'especialistas': especialistas})
 
-@solo_administrador
+@solo_gestion_especialistas
 def crear_especialista(request):
     if request.method == 'POST':
         formulario = EspecialistaForm(request.POST)
@@ -553,7 +553,7 @@ def crear_especialista(request):
         formulario = EspecialistaForm()
     return render(request, 'citas/especialista_form.html', {'formulario': formulario, 'modo': 'crear'})
 
-@solo_administrador
+@solo_gestion_especialistas
 def editar_especialista(request, pk):
     especialista = get_object_or_404(Especialista, pk=pk)
     if request.method == 'POST':
@@ -568,6 +568,17 @@ def editar_especialista(request, pk):
         request, 'citas/especialista_form.html',
         {'formulario': formulario, 'modo': 'editar', 'especialista': especialista},
     )
+
+
+@solo_gestion_especialistas
+def alternar_activo_especialista(request, pk):
+    especialista = get_object_or_404(Especialista, pk=pk)
+    especialista.activo = not especialista.activo
+    especialista.save(update_fields=['activo'])
+    estado = 'activado' if especialista.activo else 'desactivado'
+    messages.success(request, f'Especialista "{especialista}" {estado}.')
+    return redirect('lista_especialistas')
+
 
 # ---------------------------------------------------------------------------
 # RECEPCIONISTAS (solo administrador)

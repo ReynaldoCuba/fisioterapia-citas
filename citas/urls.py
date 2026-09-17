@@ -27,10 +27,11 @@ urlpatterns = [
     path('citas/<int:pk>/reprogramar/', views.reprogramar_cita, name='reprogramar_cita'),
     path('citas/<int:pk>/pago/', views.actualizar_pago, name='actualizar_pago'),
     
-    # Especialistas (solo admin)
+    # Especialistas (administrador o recepcionista)
     path('especialistas/', views.lista_especialistas, name='lista_especialistas'),
     path('especialistas/nuevo/', views.crear_especialista, name='crear_especialista'),
     path('especialistas/<int:pk>/editar/', views.editar_especialista, name='editar_especialista'),
+    path('especialistas/<int:pk>/alternar-activo/', views.alternar_activo_especialista, name='alternar_activo_especialista'),
 
     # Recepcionistas (solo admin)
     path('recepcionistas/', views.lista_recepcionistas, name='lista_recepcionistas'),
