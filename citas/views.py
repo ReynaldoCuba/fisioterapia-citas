@@ -3,6 +3,8 @@ from datetime import date, datetime, time, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.cache import never_cache
+from django.utils.decorators import method_decorator
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
@@ -82,6 +84,7 @@ def _generar_datos_calendario(mes_actual, anio_actual):
 # ---------------------------------------------------------------------------
 # DASHBOARD
 # ---------------------------------------------------------------------------
+@never_cache
 @login_required
 def dashboard(request):
     hoy = date.today()
@@ -180,7 +183,7 @@ def dashboard(request):
     }
     return render(request, 'citas/dashboard.html', contexto)
 
-
+@never_cache
 @login_required
 def calendario_parcial(request):
     """Endpoint AJAX: devuelve solo el HTML interno del calendario."""
@@ -194,6 +197,7 @@ def calendario_parcial(request):
 # ---------------------------------------------------------------------------
 # PACIENTES
 # ---------------------------------------------------------------------------
+@never_cache
 @login_required
 def lista_pacientes(request):
     consulta = request.GET.get('q', '').strip()
@@ -210,7 +214,7 @@ def lista_pacientes(request):
         request, 'citas/paciente_list.html', {'pagina': pagina, 'consulta': consulta}
     )
 
-
+@never_cache
 @login_required
 def crear_paciente(request):
     if request.method == 'POST':
@@ -226,7 +230,7 @@ def crear_paciente(request):
 
     return render(request, 'citas/paciente_form.html', {'formulario': formulario, 'modo': 'crear'})
 
-
+@never_cache
 @login_required
 def editar_paciente(request, pk):
     paciente = get_object_or_404(Paciente, pk=pk)
@@ -244,7 +248,7 @@ def editar_paciente(request, pk):
         {'formulario': formulario, 'modo': 'editar', 'paciente': paciente},
     )
 
-
+@never_cache
 @login_required
 def detalle_paciente(request, pk):
     paciente = get_object_or_404(Paciente, pk=pk)
@@ -260,6 +264,7 @@ def detalle_paciente(request, pk):
 # ---------------------------------------------------------------------------
 # CITAS
 # ---------------------------------------------------------------------------
+@never_cache
 @login_required
 def lista_citas(request):
     fecha_str = request.GET.get('fecha')
@@ -282,6 +287,7 @@ def lista_citas(request):
     }
     return render(request, 'citas/cita_list.html', contexto)
 
+@never_cache
 @login_required
 def lista_citas_semana(request):
     fecha_str = request.GET.get('fecha')
@@ -337,6 +343,7 @@ def lista_citas_semana(request):
     }
     return render(request, 'citas/cita_semana.html', contexto)
 
+@never_cache
 @login_required
 def crear_cita(request):
     if request.method == 'POST':
@@ -392,6 +399,7 @@ def crear_cita(request):
     )
 
 
+@never_cache
 @login_required
 def editar_cita(request, pk):
     cita = get_object_or_404(Cita, pk=pk)
@@ -424,6 +432,7 @@ def editar_cita(request, pk):
     )
 
 
+@never_cache
 @login_required
 def cambiar_estado_cita(request, pk, nuevo_estado):
     cita = get_object_or_404(Cita, pk=pk)
@@ -446,7 +455,7 @@ def cambiar_estado_cita(request, pk, nuevo_estado):
         messages.success(request, f'Cita marcada como "{estados_validos[nuevo_estado]}".')
     return redirect(request.META.get('HTTP_REFERER', 'lista_citas'))
 
-
+@never_cache
 @login_required
 def reprogramar_cita(request, pk):
     cita = get_object_or_404(Cita, pk=pk)
@@ -506,6 +515,7 @@ def reprogramar_cita(request, pk):
         'cita': cita,
     })
 
+@never_cache
 @login_required
 def actualizar_pago(request, pk):
     cita = get_object_or_404(Cita, pk=pk)
@@ -525,6 +535,7 @@ def actualizar_pago(request, pk):
 # ---------------------------------------------------------------------------
 # ESPECIALISTAS (solo administrador)
 # ---------------------------------------------------------------------------
+
 @solo_administrador
 def lista_especialistas(request):
     especialistas = Especialista.objects.all()
