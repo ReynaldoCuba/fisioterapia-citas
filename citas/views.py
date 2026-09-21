@@ -394,7 +394,7 @@ def crear_cita(request):
         request, 'citas/cita_form.html',
         {
             'formulario': formulario, 'modo': 'crear',
-            'especialidad_por_especialista': json.dumps(especialidad_por_especialista),
+            'especialidad_por_especialista': especialidad_por_especialista,
         },
     )
 
@@ -427,7 +427,7 @@ def editar_cita(request, pk):
         request, 'citas/cita_form.html',
         {
             'formulario': formulario, 'modo': 'editar', 'cita': cita,
-            'especialidad_por_especialista': json.dumps(especialidad_por_especialista),
+            'especialidad_por_especialista': especialidad_por_especialista,
         },
     )
 
