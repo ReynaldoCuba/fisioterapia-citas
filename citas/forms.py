@@ -120,6 +120,17 @@ class CitaForm(forms.ModelForm):
     def clean_monto_pagado(self):
         return self.cleaned_data.get('monto_pagado') or Decimal('0')
 
+    def clean(self):
+        limpio = super().clean()
+        especialista = limpio.get('especialista')
+        motivo = limpio.get('motivo')
+        if especialista and motivo and especialista.especialidad != motivo:
+            self.add_error(
+                'especialista',
+                'El especialista seleccionado no atiende el servicio elegido.',
+            )
+        return limpio
+
 
 class ReprogramarCitaForm(forms.Form):
     fecha = forms.DateField(

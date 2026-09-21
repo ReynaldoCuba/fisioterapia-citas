@@ -1,4 +1,3 @@
-import json
 from datetime import date, datetime, time, timedelta
 
 from django.contrib import messages
@@ -388,13 +387,14 @@ def crear_cita(request):
         formulario = CitaForm(initial=inicial)
 
     especialidad_por_especialista = {
-        str(e.pk): e.especialidad for e in Especialista.objects.filter(activo=True)
+        str(e.pk): e.especialidad
+        for e in Especialista.objects.filter(activo=True)
     }
     return render(
         request, 'citas/cita_form.html',
         {
             'formulario': formulario, 'modo': 'crear',
-            'especialidad_por_especialista': json.dumps(especialidad_por_especialista),
+            'especialidad_por_especialista': especialidad_por_especialista,
         },
     )
 
@@ -421,13 +421,14 @@ def editar_cita(request, pk):
         formulario = CitaForm(instance=cita)
 
     especialidad_por_especialista = {
-        str(e.pk): e.especialidad for e in Especialista.objects.filter(activo=True)
+        str(e.pk): e.especialidad
+        for e in Especialista.objects.filter(activo=True)
     }
     return render(
         request, 'citas/cita_form.html',
         {
             'formulario': formulario, 'modo': 'editar', 'cita': cita,
-            'especialidad_por_especialista': json.dumps(especialidad_por_especialista),
+            'especialidad_por_especialista': especialidad_por_especialista,
         },
     )
 
