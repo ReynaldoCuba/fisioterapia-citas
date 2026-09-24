@@ -14,6 +14,7 @@ class PacienteForm(forms.ModelForm):
         fields = [
             'nombres_apellidos', 'dni', 'celular', 'fecha_nacimiento',
             'sexo', 'estado_civil', 'nacionalidad', 'ocupacion', 'domicilio',
+            'departamento', 'provincia', 'distrito',
         ]
         widgets = {
             'nombres_apellidos': forms.TextInput(attrs={'class': 'form-control', 'autofocus': True}),
@@ -32,6 +33,9 @@ class PacienteForm(forms.ModelForm):
             'nacionalidad': forms.TextInput(attrs={'class': 'form-control'}),
             'ocupacion': forms.TextInput(attrs={'class': 'form-control'}),
             'domicilio': forms.TextInput(attrs={'class': 'form-control'}),
+            'departamento': forms.Select(attrs={'class': 'form-select', 'id': 'id_departamento'}),
+            'provincia': forms.Select(attrs={'class': 'form-select', 'id': 'id_provincia'}),
+            'distrito': forms.Select(attrs={'class': 'form-select', 'id': 'id_distrito'}),
         }
         input_formats = {
             'fecha_nacimiento': ['%Y-%m-%d'],
@@ -125,28 +129,65 @@ class ReprogramarCitaForm(forms.Form):
     fecha = forms.DateField(
         label='Nueva fecha',
         input_formats=['%Y-%m-%d'],
-        widget=forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+        widget=forms.DateInput(
+            format='%Y-%m-%d',
+            attrs={
+                'class': 'form-control',
+                'type': 'date',
+            }
+        ),
     )
+
     hora_inicio = forms.TimeField(
         label='Hora de inicio',
         input_formats=['%H:%M'],
-        widget=forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+        widget=forms.TimeInput(
+            format='%H:%M',
+            attrs={
+                'class': 'form-control',
+                'type': 'time',
+                'step': '60',
+            }
+        ),
     )
+
     hora_fin = forms.TimeField(
         label='Hora de fin',
         input_formats=['%H:%M'],
-        widget=forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+        widget=forms.TimeInput(
+            format='%H:%M',
+            attrs={
+                'class': 'form-control',
+                'type': 'time',
+                'step': '60',
+            }
+        ),
     )
+
     observaciones = forms.CharField(
         label='Motivo o nota',
         required=False,
-        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        widget=forms.Textarea(
+            attrs={
+                'class': 'form-control',
+                'rows': 3,
+            }
+        ),
     )
 
     def clean(self):
         limpio = super().clean()
-        if limpio.get('hora_inicio') and limpio.get('hora_fin') and limpio['hora_fin'] <= limpio['hora_inicio']:
-            self.add_error('hora_fin', 'La hora de fin debe ser posterior a la hora de inicio.')
+
+        if (
+            limpio.get('hora_inicio')
+            and limpio.get('hora_fin')
+            and limpio['hora_fin'] <= limpio['hora_inicio']
+        ):
+            self.add_error(
+                'hora_fin',
+                'La hora de fin debe ser posterior a la hora de inicio.'
+            )
+
         return limpio
 
 

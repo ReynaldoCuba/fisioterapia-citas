@@ -72,6 +72,10 @@ class Paciente(models.Model):
     ocupacion = models.CharField('Ocupación', max_length=100, blank=True)
     domicilio = models.CharField('Domicilio', max_length=255, blank=True)
 
+    departamento = models.CharField('Departamento', max_length=100, blank=True) 
+    provincia = models.CharField('Provincia', max_length=100, blank=True) 
+    distrito = models.CharField('Distrito', max_length=100, blank=True)
+
     fecha_registro = models.DateField('Fecha de registro', auto_now_add=True)
     creado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL,
