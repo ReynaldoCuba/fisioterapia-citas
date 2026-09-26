@@ -90,7 +90,7 @@ def dashboard(request):
     hoy = date.today()
     citas_hoy = (
         Cita.objects.filter(fecha=hoy)
-        .exclude(estado='CANCELADA')
+        .exclude(estado__in=['CANCELADA', 'REPROGRAMADA'])
         .select_related('paciente', 'especialista')
         .order_by('hora_inicio')
     )
@@ -108,7 +108,7 @@ def dashboard(request):
 
     citas_del_dia = list(
         Cita.objects.filter(fecha=fecha)
-        .exclude(estado='CANCELADA')
+        .exclude(estado__in=['CANCELADA', 'REPROGRAMADA'])
         .select_related('paciente', 'especialista')
     )
 
@@ -258,8 +258,14 @@ def detalle_paciente(request, pk):
     for indice, cita in enumerate(citas):
         cita.numero = total_citas - indice
 
-    return render(request, 'citas/paciente_detalle.html', {'paciente': paciente, 'citas': citas})
-
+    return render(request, 'citas/paciente_detalle.html', {
+        'paciente': paciente,
+        'citas': citas,
+        'total_atendidas': sum(1 for c in citas if c.estado == 'ATENDIDA'),
+        'total_canceladas': sum(1 for c in citas if c.estado == 'CANCELADA'),
+        'total_no_asistio': sum(1 for c in citas if c.estado == 'NO_ASISTIO'),
+        'total_reprogramadas': sum(1 for c in citas if c.estado == 'REPROGRAMADA'),
+    })
 
 # ---------------------------------------------------------------------------
 # CITAS
@@ -301,7 +307,7 @@ def lista_citas_semana(request):
 
     citas = (
         Cita.objects.filter(fecha__range=[inicio_semana, fin_semana])
-        .exclude(estado='CANCELADA')
+        .exclude(estado__in=['CANCELADA', 'REPROGRAMADA'])
         .select_related('paciente', 'especialista')
         .order_by('fecha', 'hora_inicio')
     )
@@ -403,10 +409,27 @@ def crear_cita(request):
 @login_required
 def editar_cita(request, pk):
     cita = get_object_or_404(Cita, pk=pk)
+    fecha_original = cita.fecha
+    hora_inicio_original = cita.hora_inicio
+    hora_fin_original = cita.hora_fin
+    estado_original = cita.estado
+
     if request.method == 'POST':
         formulario = CitaForm(request.POST, instance=cita)
         if formulario.is_valid():
             cita_actualizada = formulario.save(commit=False)
+
+            cambio_de_horario = (
+                cita_actualizada.fecha != fecha_original
+                or cita_actualizada.hora_inicio != hora_inicio_original
+                or cita_actualizada.hora_fin != hora_fin_original
+            )
+            # Solo marcamos "Reprogramada" automáticamente si cambió fecha/hora
+            # y la recepcionista no eligió a propósito otro estado distinto
+            # (por ejemplo, si además la marcó como "Cancelada", respetamos eso).
+            if cambio_de_horario and cita_actualizada.estado == estado_original:
+                cita_actualizada.estado = 'REPROGRAMADA'
+
             try:
                 cita_actualizada.full_clean()
             except ValidationError as error:
@@ -443,6 +466,8 @@ def cambiar_estado_cita(request, pk, nuevo_estado):
         messages.error(request, 'Estado no válido.')
     elif nuevo_estado == 'CANCELADA' and not request.POST.get('motivo_cancelacion', '').strip():
         messages.error(request, 'Indica el motivo de la cancelación.')
+    elif nuevo_estado == 'REPROGRAMADA':
+        messages.error(request, 'Usa el botón "Reprogramar" para cambiar la fecha de la cita.')
     else:
         cita.estado = nuevo_estado
         update_fields = ['estado', 'actualizado_en']
@@ -485,7 +510,7 @@ def reprogramar_cita(request, pk):
                 with transaction.atomic():
                     nueva_cita.full_clean()
                     nueva_cita.save()
-                    cita.estado = 'CANCELADA'
+                    cita.estado = 'REPROGRAMADA'
                     cita.motivo_cancelacion = (
                         f'Reprogramada para {nueva_cita.fecha:%d/%m/%Y} '
                         f'a las {nueva_cita.hora_inicio:%H:%M}.'

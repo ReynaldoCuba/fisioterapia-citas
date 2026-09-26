@@ -43,6 +43,56 @@
         <h4 class="mb-0">HISTORIAL DE CITAS</h4>
     </div>
 </div>
+
+<!-- tarjetas-->
+<div class="row paciente-historial-metricas mb-3 g-3">
+    <div class="col-6 col-md-3">
+        <div class="card card-metrica inicio-metrica">
+            <div class="card-body d-flex justify-content-between align-items-start">
+                <div>
+                    <p class="metrica-titulo mb-2">Atendidas</p>
+                    <p class="metrica-numero mb-0">{{ total_atendidas }}</p>
+                </div>
+                <span class="metrica-icono metrica-icono-exito">✓</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-metrica inicio-metrica">
+            <div class="card-body d-flex justify-content-between align-items-start">
+                <div>
+                    <p class="metrica-titulo mb-2">Canceladas</p>
+                    <p class="metrica-numero mb-0">{{ total_canceladas }}</p>
+                </div>
+                <span class="metrica-icono metrica-icono-peligro">✕</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-metrica inicio-metrica">
+            <div class="card-body d-flex justify-content-between align-items-start">
+                <div>
+                    <p class="metrica-titulo mb-2">No asistió</p>
+                    <p class="metrica-numero mb-0">{{ total_no_asistio }}</p>
+                </div>
+                <span class="metrica-icono metrica-icono-alerta">!</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-metrica inicio-metrica">
+            <div class="card-body d-flex justify-content-between align-items-start">
+                <div>
+                    <p class="metrica-titulo mb-2">Reprogramadas</p>
+                    <p class="metrica-numero mb-0">{{ total_reprogramadas }}</p>
+                </div>
+                <span class="metrica-icono metrica-icono-info">↻</span>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- fin tarjetas-->
+
 <div class="table-responsive paciente-historial-contenedor">
 <table class="table paciente-historial-tabla mb-0">
     <thead>

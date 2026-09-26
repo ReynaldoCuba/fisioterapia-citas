@@ -124,6 +124,7 @@ class Cita(models.Model):
     ESTADO_CHOICES = [
         ('PENDIENTE', 'Pendiente'),
         ('CONFIRMADA', 'Confirmada'),
+        ('REPROGRAMADA', 'Reprogramada'),
         ('ATENDIDA', 'Atendida'),
         ('CANCELADA', 'Cancelada'),
         ('NO_ASISTIO', 'No asistió'),

@@ -798,6 +798,28 @@ a {
     flex-shrink: 0;
 }
 
+/* tarjetas */
+.metrica-icono-exito {
+    color: #198754;
+    background-color: rgba(25, 135, 84, 0.12);
+}
+
+.metrica-icono-peligro {
+    color: #dc3545;
+    background-color: rgba(220, 53, 69, 0.12);
+}
+
+.metrica-icono-alerta {
+    color: #b8860b;
+    background-color: rgba(255, 193, 7, 0.18);
+}
+
+.metrica-icono-info {
+    color: var(--fisana-azul-verdoso);
+    background-color: rgba(30, 134, 158, 0.12);
+}
+/* fin tarjetas */
+
 .btn-ocupado-pill {
     display: flex;
     align-items: center;
