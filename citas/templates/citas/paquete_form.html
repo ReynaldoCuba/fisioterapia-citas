@@ -1,0 +1,117 @@
+{% extends "citas/base.html" %}
+{% block titulo %}{% if modo == 'crear' %}Nuevo Paquete{% else %}Editar Paquete #{{ paquete.pk }}{% endif %}{% endblock %}
+
+{% block contenido %}
+<div class="mb-4">
+  <a href="{% url 'lista_paquetes' %}" class="text-decoration-none text-muted small">← Paquetes</a>
+  <h2 class="mt-1">
+    {% if modo == 'crear' %}📦 Nuevo paquete de sesiones{% else %}✏️ Editar paquete #{{ paquete.pk }}{% endif %}
+  </h2>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="card border-0 shadow-sm p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {# --- errores no de campo --- #}
+        {% if formulario.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for error in formulario.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+        {% endif %}
+
+        {# --- Paciente y Especialista --- #}
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Paciente <span class="text-danger">*</span></label>
+            {{ formulario.paciente }}
+            {% if formulario.paciente.errors %}
+              <div class="text-danger small mt-1">{{ formulario.paciente.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Especialista</label>
+            {{ formulario.especialista }}
+            {% if formulario.especialista.errors %}
+              <div class="text-danger small mt-1">{{ formulario.especialista.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {# --- Servicio y sesiones --- #}
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Servicio</label>
+            {{ formulario.servicio }}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">
+              Número de sesiones <span class="text-danger">*</span>
+            </label>
+            {{ formulario.sesiones_total }}
+            {% if formulario.sesiones_total.errors %}
+              <div class="text-danger small mt-1">{{ formulario.sesiones_total.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {# --- Precios --- #}
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Precio del paquete (S/)</label>
+            {{ formulario.precio_paquete }}
+            {% if formulario.precio_paquete.errors %}
+              <div class="text-danger small mt-1">{{ formulario.precio_paquete.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Monto pagado (S/)</label>
+            {{ formulario.monto_pagado }}
+            {% if formulario.monto_pagado.errors %}
+              <div class="text-danger small mt-1">{{ formulario.monto_pagado.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {# --- Fechas --- #}
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Fecha de inicio <span class="text-danger">*</span></label>
+            {{ formulario.fecha_inicio }}
+            {% if formulario.fecha_inicio.errors %}
+              <div class="text-danger small mt-1">{{ formulario.fecha_inicio.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">
+              Fecha de vencimiento
+              <span class="text-muted fw-normal small">(opcional)</span>
+            </label>
+            {{ formulario.fecha_vencimiento }}
+            {% if formulario.fecha_vencimiento.errors %}
+              <div class="text-danger small mt-1">{{ formulario.fecha_vencimiento.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {# --- Observaciones --- #}
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Observaciones</label>
+          {{ formulario.observaciones }}
+        </div>
+
+        {# --- Botones --- #}
+        <div class="d-flex gap-2 justify-content-end">
+          <a href="{% url 'lista_paquetes' %}" class="btn btn-outline-secondary rounded-pill px-4">Cancelar</a>
+          <button type="submit" class="btn btn-primary rounded-pill px-4">
+            {% if modo == 'crear' %}Crear paquete{% else %}Guardar cambios{% endif %}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

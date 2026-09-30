@@ -39,5 +39,11 @@ urlpatterns = [
     path('recepcionistas/<int:pk>/password/', views.cambiar_password_recepcionista, name='cambiar_password_recepcionista'),
     path('recepcionistas/<int:pk>/alternar-activo/', views.alternar_activo_recepcionista, name='alternar_activo_recepcionista'),
 
+    # Paquetes de sesiones
+    path('paquetes/', views.lista_paquetes, name='lista_paquetes'),
+    path('paquetes/nuevo/', views.crear_paquete, name='crear_paquete'),
+    path('paquetes/<int:pk>/', views.detalle_paquete, name='detalle_paquete'),
+    path('paquetes/<int:pk>/editar/', views.editar_paquete, name='editar_paquete'),
+    path('paquetes/<int:pk>/accion/<str:accion>/', views.accion_paquete, name='accion_paquete'),
 
 ]

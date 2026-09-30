@@ -1,0 +1,154 @@
+{% extends "citas/base.html" %}
+{% block titulo %}Paquete #{{ paquete.pk }}{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <a href="{% url 'lista_paquetes' %}" class="text-decoration-none text-muted small">← Paquetes</a>
+    <h2 class="mb-0 mt-1">📦 Paquete #{{ paquete.pk }}</h2>
+    <span class="text-muted">{{ paquete.paciente.nombres_apellidos }}</span>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'editar_paquete' paquete.pk %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+      ✏️ Editar
+    </a>
+    {% if paquete.estado == 'ACTIVO' %}
+    <form method="post" action="{% url 'accion_paquete' paquete.pk 'cancelar' %}"
+          onsubmit="return confirm('¿Cancelar este paquete?')">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">Cancelar paquete</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+
+  {# ---- columna izquierda: info + progreso ---- #}
+  <div class="col-12 col-md-5">
+
+    {# Barra de progreso grande #}
+    <div class="card border-0 shadow-sm mb-4 p-4 text-center">
+      <div class="mb-2">
+        {% if paquete.estado == 'ACTIVO' %}
+          <span class="badge bg-primary fs-6 px-3 py-2">Activo</span>
+        {% elif paquete.estado == 'COMPLETADO' %}
+          <span class="badge bg-success fs-6 px-3 py-2">✅ Completado</span>
+        {% else %}
+          <span class="badge bg-secondary fs-6 px-3 py-2">Cancelado</span>
+        {% endif %}
+      </div>
+
+      <div class="display-4 fw-bold text-primary">{{ paquete.sesiones_restantes }}</div>
+      <div class="text-muted">sesión(es) restantes</div>
+
+      <div class="progress my-3" style="height: 14px; border-radius: 8px;">
+        <div class="progress-bar
+          {% if paquete.porcentaje_uso == 100 %}bg-success
+          {% elif paquete.porcentaje_uso >= 70 %}bg-warning
+          {% else %}bg-primary{% endif %} progress-bar-striped"
+          style="width: {{ paquete.porcentaje_uso }}%">
+        </div>
+      </div>
+      <div class="text-muted small">
+        {{ paquete.sesiones_usadas }} usadas de {{ paquete.sesiones_total }} contratadas
+      </div>
+
+      {# botones registrar / revertir #}
+      {% if paquete.estado == 'ACTIVO' %}
+      <div class="d-flex gap-2 justify-content-center mt-3">
+        <form method="post" action="{% url 'accion_paquete' paquete.pk 'registrar' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-success rounded-pill px-4">
+            ✔ Registrar sesión
+          </button>
+        </form>
+        {% if paquete.sesiones_usadas > 0 %}
+        <form method="post" action="{% url 'accion_paquete' paquete.pk 'revertir' %}"
+              onsubmit="return confirm('¿Revertir la última sesión registrada?')">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-warning rounded-pill px-3">↩ Revertir</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    {# Pago #}
+    <div class="card border-0 shadow-sm p-4">
+      <h6 class="text-muted mb-3">💰 Estado de pago</h6>
+      <div class="d-flex justify-content-between mb-1">
+        <span>Precio del paquete</span>
+        <strong>S/ {{ paquete.precio_paquete|floatformat:2 }}</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-1">
+        <span>Monto pagado</span>
+        <strong class="text-success">S/ {{ paquete.monto_pagado|floatformat:2 }}</strong>
+      </div>
+      <hr>
+      <div class="d-flex justify-content-between">
+        <span>Saldo pendiente</span>
+        <strong class="{% if paquete.saldo_pendiente > 0 %}text-danger{% else %}text-success{% endif %}">
+          S/ {{ paquete.saldo_pendiente|floatformat:2 }}
+        </strong>
+      </div>
+      <div class="mt-2">
+        {% if paquete.estado_pago == 'PAGADO' %}
+          <span class="badge bg-success">Pagado</span>
+        {% elif paquete.estado_pago == 'PARCIAL' %}
+          <span class="badge bg-warning text-dark">Pago parcial</span>
+        {% else %}
+          <span class="badge bg-danger">Sin pago</span>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  {# ---- columna derecha: datos del paquete ---- #}
+  <div class="col-12 col-md-7">
+    <div class="card border-0 shadow-sm p-4 h-100">
+      <h6 class="text-muted mb-3">ℹ️ Información del paquete</h6>
+      <dl class="row mb-0">
+        <dt class="col-5">Paciente</dt>
+        <dd class="col-7">
+          <a href="{% url 'detalle_paciente' paquete.paciente.pk %}">
+            {{ paquete.paciente.nombres_apellidos }}
+          </a>
+          <div class="text-muted small">DNI {{ paquete.paciente.dni }}</div>
+        </dd>
+
+        <dt class="col-5">Especialista</dt>
+        <dd class="col-7">{{ paquete.especialista|default:"—" }}</dd>
+
+        <dt class="col-5">Servicio</dt>
+        <dd class="col-7">{{ paquete.get_servicio_display|default:"—" }}</dd>
+
+        <dt class="col-5">Fecha inicio</dt>
+        <dd class="col-7">{{ paquete.fecha_inicio|date:"d/m/Y" }}</dd>
+
+        <dt class="col-5">Fecha vencimiento</dt>
+        <dd class="col-7">
+          {% if paquete.fecha_vencimiento %}
+            {{ paquete.fecha_vencimiento|date:"d/m/Y" }}
+          {% else %}
+            <span class="text-muted">Sin vencimiento</span>
+          {% endif %}
+        </dd>
+
+        <dt class="col-5">Registrado por</dt>
+        <dd class="col-7">{{ paquete.creado_por.get_full_name|default:paquete.creado_por.username|default:"—" }}</dd>
+
+        <dt class="col-5">Creado el</dt>
+        <dd class="col-7">{{ paquete.creado_en|date:"d/m/Y H:i" }}</dd>
+
+        {% if paquete.observaciones %}
+        <dt class="col-5">Observaciones</dt>
+        <dd class="col-7">{{ paquete.observaciones }}</dd>
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

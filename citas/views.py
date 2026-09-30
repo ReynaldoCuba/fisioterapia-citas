@@ -19,9 +19,9 @@ from django.utils import timezone
 from .decorators import es_administrador, solo_administrador, solo_gestion_especialistas
 from .forms import (
     CambiarPasswordForm, CitaForm, PacienteForm, RecepcionistaForm,
-    EspecialistaForm, ReprogramarCitaForm,
+    EspecialistaForm, ReprogramarCitaForm, PaqueteForm,
 )
-from .models import CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES, Cita, Paciente, Especialista
+from .models import CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES, Cita, Paciente, Especialista, PaqueteSesiones
 
 import calendar
 
@@ -656,3 +656,149 @@ def alternar_activo_recepcionista(request, pk):
     estado = 'activado' if usuario.is_active else 'desactivado'
     messages.success(request, f'Usuario "{usuario.username}" {estado}.')
     return redirect('lista_recepcionistas')
+
+
+# ---------------------------------------------------------------------------
+# PAQUETES DE SESIONES
+# ---------------------------------------------------------------------------
+
+@never_cache
+@login_required
+def lista_paquetes(request):
+    """Lista todos los paquetes con filtros por estado y búsqueda por paciente."""
+    estado_filtro = request.GET.get('estado', '')
+    consulta = request.GET.get('q', '').strip()
+
+    paquetes = PaqueteSesiones.objects.select_related('paciente', 'especialista')
+
+    if estado_filtro:
+        paquetes = paquetes.filter(estado=estado_filtro)
+    if consulta:
+        paquetes = paquetes.filter(
+            Q(paciente__nombres_apellidos__icontains=consulta) |
+            Q(paciente__dni__icontains=consulta)
+        )
+
+    paginador = Paginator(paquetes, 15)
+    pagina = paginador.get_page(request.GET.get('page'))
+
+    return render(request, 'citas/paquete_list.html', {
+        'pagina': pagina,
+        'consulta': consulta,
+        'estado_filtro': estado_filtro,
+        'estados': PaqueteSesiones.ESTADO_CHOICES,
+        'total_activos': PaqueteSesiones.objects.filter(estado='ACTIVO').count(),
+        'total_completados': PaqueteSesiones.objects.filter(estado='COMPLETADO').count(),
+    })
+
+
+@never_cache
+@login_required
+def crear_paquete(request):
+    """Crea un nuevo paquete de sesiones."""
+    paciente_id = request.GET.get('paciente')
+    inicial = {}
+    if paciente_id:
+        inicial['paciente'] = paciente_id
+
+    if request.method == 'POST':
+        formulario = PaqueteForm(request.POST)
+        if formulario.is_valid():
+            paquete = formulario.save(commit=False)
+            paquete.creado_por = request.user
+            try:
+                paquete.full_clean()
+            except Exception as error:
+                for campo, lista_errores in error.message_dict.items():
+                    for texto in lista_errores:
+                        formulario.add_error(None if campo == '__all__' else campo, texto)
+            else:
+                paquete.save()
+                messages.success(
+                    request,
+                    f'Paquete de {paquete.sesiones_total} sesiones creado para '
+                    f'"{paquete.paciente.nombres_apellidos}".'
+                )
+                return redirect('detalle_paquete', pk=paquete.pk)
+    else:
+        formulario = PaqueteForm(initial=inicial)
+
+    return render(request, 'citas/paquete_form.html', {
+        'formulario': formulario,
+        'modo': 'crear',
+    })
+
+
+@never_cache
+@login_required
+def detalle_paquete(request, pk):
+    """Muestra el detalle de un paquete y permite registrar/revertir sesiones."""
+    paquete = get_object_or_404(
+        PaqueteSesiones.objects.select_related('paciente', 'especialista', 'creado_por'),
+        pk=pk,
+    )
+    return render(request, 'citas/paquete_detalle.html', {'paquete': paquete})
+
+
+@never_cache
+@login_required
+def editar_paquete(request, pk):
+    """Edita los datos de un paquete existente."""
+    paquete = get_object_or_404(PaqueteSesiones, pk=pk)
+    if request.method == 'POST':
+        formulario = PaqueteForm(request.POST, instance=paquete)
+        if formulario.is_valid():
+            try:
+                formulario.instance.full_clean()
+            except Exception as error:
+                for campo, lista_errores in error.message_dict.items():
+                    for texto in lista_errores:
+                        formulario.add_error(None if campo == '__all__' else campo, texto)
+            else:
+                formulario.save()
+                messages.success(request, 'Paquete actualizado correctamente.')
+                return redirect('detalle_paquete', pk=paquete.pk)
+    else:
+        formulario = PaqueteForm(instance=paquete)
+
+    return render(request, 'citas/paquete_form.html', {
+        'formulario': formulario,
+        'modo': 'editar',
+        'paquete': paquete,
+    })
+
+
+@never_cache
+@login_required
+def accion_paquete(request, pk, accion):
+    """
+    Registra (+1) o revierte (-1) una sesión en el paquete.
+    accion: 'registrar' | 'revertir' | 'cancelar'
+    """
+    paquete = get_object_or_404(PaqueteSesiones, pk=pk)
+    if request.method != 'POST':
+        return redirect('detalle_paquete', pk=pk)
+
+    try:
+        if accion == 'registrar':
+            paquete.registrar_sesion()
+            messages.success(
+                request,
+                f'Sesión registrada. Quedan {paquete.sesiones_restantes} sesión(es).'
+            )
+        elif accion == 'revertir':
+            paquete.revertir_sesion()
+            messages.success(request, 'Última sesión revertida correctamente.')
+        elif accion == 'cancelar':
+            if paquete.estado == 'CANCELADO':
+                messages.warning(request, 'El paquete ya estaba cancelado.')
+            else:
+                paquete.estado = 'CANCELADO'
+                paquete.save(update_fields=['estado', 'actualizado_en'])
+                messages.success(request, 'Paquete cancelado.')
+        else:
+            messages.error(request, 'Acción no reconocida.')
+    except Exception as e:
+        messages.error(request, str(e))
+
+    return redirect('detalle_paquete', pk=pk)

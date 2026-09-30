@@ -283,3 +283,211 @@ class Cita(models.Model):
         else:
             self.estado_pago = 'NO_PAGO'
         super().save(*args, **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# PAQUETE DE SESIONES
+# ---------------------------------------------------------------------------
+
+class PaqueteSesiones(models.Model):
+    """Bloque de sesiones prepagadas para un paciente."""
+
+    ESTADO_CHOICES = [
+        ('ACTIVO',     'Activo'),
+        ('COMPLETADO', 'Completado'),
+        ('CANCELADO',  'Cancelado'),
+    ]
+
+    paciente = models.ForeignKey(
+        Paciente,
+        verbose_name='Paciente',
+        on_delete=models.PROTECT,
+        related_name='paquetes',
+    )
+    especialista = models.ForeignKey(
+        Especialista,
+        verbose_name='Especialista',
+        on_delete=models.PROTECT,
+        related_name='paquetes',
+        null=True,
+        blank=True,
+        help_text='Opcional. Si el paquete es para un especialista específico.',
+    )
+    servicio = models.CharField(
+        'Servicio',
+        max_length=30,
+        choices=MOTIVO_CHOICES,
+        blank=True,
+    )
+    sesiones_total = models.PositiveSmallIntegerField(
+        'Sesiones contratadas',
+        default=10,
+    )
+    sesiones_usadas = models.PositiveSmallIntegerField(
+        'Sesiones usadas',
+        default=0,
+    )
+    precio_paquete = models.DecimalField(
+        'Precio del paquete (S/)',
+        max_digits=8,
+        decimal_places=2,
+        default=0,
+    )
+    monto_pagado = models.DecimalField(
+        'Monto pagado (S/)',
+        max_digits=8,
+        decimal_places=2,
+        default=0,
+    )
+    estado = models.CharField(
+        'Estado',
+        max_length=12,
+        choices=ESTADO_CHOICES,
+        default='ACTIVO',
+    )
+    observaciones = models.TextField('Observaciones', blank=True)
+    fecha_inicio = models.DateField('Fecha de inicio', default=date.today)
+    fecha_vencimiento = models.DateField(
+        'Fecha de vencimiento',
+        null=True,
+        blank=True,
+        help_text='Opcional. Fecha límite para usar las sesiones.',
+    )
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name='Registrado por',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paquetes_registrados',
+    )
+    creado_en = models.DateTimeField('Creado el', auto_now_add=True)
+    actualizado_en = models.DateTimeField('Actualizado el', auto_now=True)
+
+    class Meta:
+        verbose_name = 'Paquete de Sesiones'
+        verbose_name_plural = 'Paquetes de Sesiones'
+        ordering = ['-creado_en']
+
+    def __str__(self):
+        return f'Paquete #{self.pk} – {self.paciente} ({self.sesiones_usadas}/{self.sesiones_total})'
+
+    # ---- propiedades calculadas ----
+
+    @property
+    def sesiones_restantes(self):
+        return max(self.sesiones_total - self.sesiones_usadas, 0)
+
+    @property
+    def porcentaje_uso(self):
+        if self.sesiones_total == 0:
+            return 0
+        return int((self.sesiones_usadas / self.sesiones_total) * 100)
+
+    @property
+    def saldo_pendiente(self):
+        return max(self.precio_paquete - self.monto_pagado, 0)
+
+    @property
+    def estado_pago(self):
+        if self.monto_pagado >= self.precio_paquete and self.precio_paquete > 0:
+            return 'PAGADO'
+        elif self.monto_pagado > 0:
+            return 'PARCIAL'
+        return 'NO_PAGO'
+
+    # ---- lógica de negocio ----
+
+    def recalcular_contador(self):
+        """Recalcula sesiones_usadas contando las sesiones con estado ATENDIDA.
+        Llama a esto siempre que una SesionPaquete cambie de estado."""
+        atendidas = self.sesiones.filter(estado='ATENDIDA').count()
+        self.sesiones_usadas = atendidas
+        if atendidas >= self.sesiones_total and self.estado == 'ACTIVO':
+            self.estado = 'COMPLETADO'
+        elif atendidas < self.sesiones_total and self.estado == 'COMPLETADO':
+            self.estado = 'ACTIVO'
+        self.save(update_fields=['sesiones_usadas', 'estado', 'actualizado_en'])
+
+    def clean(self):
+        errores = {}
+        if self.sesiones_total is not None and self.sesiones_total < 1:
+            errores['sesiones_total'] = 'El paquete debe tener al menos 1 sesión.'
+        if self.sesiones_usadas is not None and self.sesiones_total is not None:
+            if self.sesiones_usadas > self.sesiones_total:
+                errores['sesiones_usadas'] = 'Las sesiones usadas no pueden superar el total.'
+        if self.monto_pagado and self.precio_paquete:
+            if self.monto_pagado > self.precio_paquete:
+                errores['monto_pagado'] = 'El monto pagado no puede superar el precio del paquete.'
+        if self.fecha_vencimiento and self.fecha_inicio:
+            if self.fecha_vencimiento < self.fecha_inicio:
+                errores['fecha_vencimiento'] = 'La fecha de vencimiento no puede ser anterior a la de inicio.'
+        if errores:
+            raise ValidationError(errores)
+
+
+# ---------------------------------------------------------------------------
+# SESIÓN INDIVIDUAL DENTRO DE UN PAQUETE
+# ---------------------------------------------------------------------------
+
+class SesionPaquete(models.Model):
+    """Una sesión individual con fecha y hora dentro de un paquete prepagado."""
+
+    ESTADO_CHOICES = [
+        ('PROGRAMADA',  'Programada'),
+        ('ATENDIDA',    'Atendida'),
+        ('NO_ASISTIO',  'No asistió'),
+        ('CANCELADA',   'Cancelada'),
+    ]
+
+    paquete = models.ForeignKey(
+        PaqueteSesiones,
+        verbose_name='Paquete',
+        on_delete=models.CASCADE,
+        related_name='sesiones',
+    )
+    fecha = models.DateField('Fecha')
+    hora_inicio = models.TimeField('Hora de inicio', null=True, blank=True)
+    hora_fin = models.TimeField('Hora de fin', null=True, blank=True)
+    estado = models.CharField(
+        'Estado',
+        max_length=12,
+        choices=ESTADO_CHOICES,
+        default='PROGRAMADA',
+    )
+    observaciones = models.TextField('Observaciones / evolución', blank=True)
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name='Registrado por',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='sesiones_registradas',
+    )
+    creado_en = models.DateTimeField('Creado el', auto_now_add=True)
+    actualizado_en = models.DateTimeField('Actualizado el', auto_now=True)
+
+    class Meta:
+        verbose_name = 'Sesión de paquete'
+        verbose_name_plural = 'Sesiones de paquete'
+        ordering = ['fecha', 'hora_inicio', 'creado_en']
+
+    def __str__(self):
+        return f'Sesión {self.fecha} – {self.paquete}'
+
+    def clean(self):
+        errores = {}
+        if self.hora_inicio and self.hora_fin and self.hora_fin <= self.hora_inicio:
+            errores['hora_fin'] = 'La hora de fin debe ser posterior a la de inicio.'
+        if errores:
+            raise ValidationError(errores)
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # Mantiene el contador del paquete siempre sincronizado
+        self.paquete.recalcular_contador()
+
+    def delete(self, *args, **kwargs):
+        paquete = self.paquete
+        super().delete(*args, **kwargs)
+        paquete.recalcular_contador()

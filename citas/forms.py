@@ -3,7 +3,7 @@ from datetime import date
 
 from django import forms
 from django.contrib.auth.models import User
-from .models import Cita, Paciente, Especialista
+from .models import Cita, Paciente, Especialista, PaqueteSesiones, SesionPaquete
 
 FECHA_NACIMIENTO_MINIMA = date(1920, 1, 1)
 
@@ -242,4 +242,69 @@ class CambiarPasswordForm(forms.Form):
         limpio = super().clean()
         if limpio.get('password1') != limpio.get('password2'):
             self.add_error('password2', 'Las contraseñas no coinciden.')
+        return limpio
+
+
+class PaqueteForm(forms.ModelForm):
+    class Meta:
+        model = PaqueteSesiones
+        fields = [
+            'paciente', 'especialista', 'servicio',
+            'sesiones_total', 'precio_paquete', 'monto_pagado',
+            'fecha_inicio', 'fecha_vencimiento',
+            'observaciones',
+        ]
+        widgets = {
+            'paciente': forms.Select(attrs={'class': 'form-select'}),
+            'especialista': forms.Select(attrs={'class': 'form-select'}),
+            'servicio': forms.Select(attrs={'class': 'form-select'}),
+            'sesiones_total': forms.NumberInput(attrs={
+                'class': 'form-control', 'min': '1', 'max': '100',
+            }),
+            'precio_paquete': forms.NumberInput(attrs={
+                'class': 'form-control', 'step': '0.01', 'min': '0', 'placeholder': '0.00',
+            }),
+            'monto_pagado': forms.NumberInput(attrs={
+                'class': 'form-control', 'step': '0.01', 'min': '0', 'placeholder': '0.00',
+            }),
+            'fecha_inicio': forms.DateInput(
+                attrs={'class': 'form-control', 'type': 'date'},
+                format='%Y-%m-%d',
+            ),
+            'fecha_vencimiento': forms.DateInput(
+                attrs={'class': 'form-control', 'type': 'date'},
+                format='%Y-%m-%d',
+            ),
+            'observaciones': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
+        input_formats = {
+            'fecha_inicio': ['%Y-%m-%d'],
+            'fecha_vencimiento': ['%Y-%m-%d'],
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
+        self.fields['especialista'].required = False
+        self.fields['servicio'].required = False
+        self.fields['fecha_vencimiento'].required = False
+        self.fields['precio_paquete'].required = False
+        self.fields['monto_pagado'].required = False
+
+    def clean_precio_paquete(self):
+        return self.cleaned_data.get('precio_paquete') or Decimal('0')
+
+    def clean_monto_pagado(self):
+        return self.cleaned_data.get('monto_pagado') or Decimal('0')
+
+    def clean(self):
+        limpio = super().clean()
+        precio = limpio.get('precio_paquete') or Decimal('0')
+        pagado = limpio.get('monto_pagado') or Decimal('0')
+        if pagado > precio and precio > 0:
+            self.add_error('monto_pagado', 'El monto pagado no puede superar el precio del paquete.')
+        fecha_inicio = limpio.get('fecha_inicio')
+        fecha_venc = limpio.get('fecha_vencimiento')
+        if fecha_inicio and fecha_venc and fecha_venc < fecha_inicio:
+            self.add_error('fecha_vencimiento', 'La fecha de vencimiento no puede ser anterior a la de inicio.')
         return limpio
