@@ -54,24 +54,6 @@
         {{ paquete.sesiones_usadas }} usadas de {{ paquete.sesiones_total }} contratadas
       </div>
 
-      {# botones registrar / revertir #}
-      {% if paquete.estado == 'ACTIVO' %}
-      <div class="d-flex gap-2 justify-content-center mt-3">
-        <form method="post" action="{% url 'accion_paquete' paquete.pk 'registrar' %}">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-success rounded-pill px-4">
-            ✔ Registrar sesión
-          </button>
-        </form>
-        {% if paquete.sesiones_usadas > 0 %}
-        <form method="post" action="{% url 'accion_paquete' paquete.pk 'revertir' %}"
-              onsubmit="return confirm('¿Revertir la última sesión registrada?')">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-outline-warning rounded-pill px-3">↩ Revertir</button>
-        </form>
-        {% endif %}
-      </div>
-      {% endif %}
     </div>
 
     {# Pago #}
@@ -151,4 +133,33 @@
   </div>
 
 </div>
+
+<div class="row mt-4">
+  <div class="col-12">
+    <div class="card border-0 shadow-sm p-4">
+      <h6 class="text-muted mb-3">📅 Sesiones del paquete</h6>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr><th>N°</th><th>Fecha</th><th>Hora</th><th>Estado</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for cita in citas %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ cita.fecha|date:"d/m/Y" }}</td>
+              <td>{{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</td>
+              <td><span class="badge bg-secondary">{{ cita.get_estado_display }}</span></td>
+              <td><a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-outline-primary">Ver / editar</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted">Este paquete no tiene sesiones.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 {% endblock %}

@@ -75,15 +75,8 @@
           </div>
         </div>
 
-        {# --- Fechas --- #}
+        {# --- Fecha de vencimiento (la de inicio se toma sola de la 1ra sesión) --- #}
         <div class="row g-3 mb-3">
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">Fecha de inicio <span class="text-danger">*</span></label>
-            {{ formulario.fecha_inicio }}
-            {% if formulario.fecha_inicio.errors %}
-              <div class="text-danger small mt-1">{{ formulario.fecha_inicio.errors|join:", " }}</div>
-            {% endif %}
-          </div>
           <div class="col-12 col-md-6">
             <label class="form-label fw-semibold">
               Fecha de vencimiento
@@ -94,6 +87,20 @@
               <div class="text-danger small mt-1">{{ formulario.fecha_vencimiento.errors|join:", " }}</div>
             {% endif %}
           </div>
+        </div>
+
+        {# --- Fecha y hora de cada sesión --- #}
+        <div class="mb-3">
+          <label class="form-label fw-semibold d-block">
+            Fecha y hora de cada sesión <span class="text-danger">*</span>
+          </label>
+          <small class="text-muted d-block mb-2">
+            Los campos se generan solos según el "Número de sesiones" de arriba.
+          </small>
+          <div id="contenedor-sesiones"></div>
+          {% if error_sesiones %}
+            <div class="text-danger small mt-2">{{ error_sesiones }}</div>
+          {% endif %}
         </div>
 
         {# --- Observaciones --- #}
@@ -114,4 +121,40 @@
     </div>
   </div>
 </div>
+
+{{ sesiones_valores|json_script:"sesiones-previas" }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const inputTotal = document.getElementById('id_sesiones_total');
+    const contenedor = document.getElementById('contenedor-sesiones');
+    const previas = JSON.parse(document.getElementById('sesiones-previas').textContent || '[]');
+
+    function generarFilas() {
+        const total = parseInt(inputTotal.value, 10) || 0;
+        contenedor.innerHTML = '';
+        for (let i = 0; i < total; i++) {
+            const valores = previas[i] || {};
+            const fila = document.createElement('div');
+            fila.className = 'row g-2 mb-2 align-items-center';
+            fila.innerHTML = `
+                <div class="col-auto fw-semibold text-muted" style="width: 70px;">Sesión ${i + 1}</div>
+                <div class="col-12 col-md-4">
+                    <input type="date" class="form-control" name="sesion_fecha_${i}" value="${valores.fecha || ''}" required>
+                </div>
+                <div class="col-6 col-md-3">
+                    <input type="time" class="form-control" name="sesion_hora_inicio_${i}" value="${valores.hora_inicio || ''}" required>
+                </div>
+                <div class="col-6 col-md-3">
+                    <input type="time" class="form-control" name="sesion_hora_fin_${i}" value="${valores.hora_fin || ''}" required>
+                </div>
+            `;
+            contenedor.appendChild(fila);
+        }
+    }
+
+    inputTotal.addEventListener('input', generarFilas);
+    generarFilas();
+});
+</script>
+
 {% endblock %}

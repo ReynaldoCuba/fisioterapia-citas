@@ -192,6 +192,15 @@ class Cita(models.Model):
         related_name='cita_reprogramada',
     )
 
+    paquete = models.ForeignKey(
+        'PaqueteSesiones',
+        verbose_name='Paquete de sesiones',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='citas',
+    )
+
     class Meta:
         verbose_name = 'Cita'
         verbose_name_plural = 'Citas'
@@ -398,10 +407,10 @@ class PaqueteSesiones(models.Model):
 
     # ---- lógica de negocio ----
 
-    def recalcular_contador(self):
-        """Recalcula sesiones_usadas contando las sesiones con estado ATENDIDA.
-        Llama a esto siempre que una SesionPaquete cambie de estado."""
-        atendidas = self.sesiones.filter(estado='ATENDIDA').count()
+    def sincronizar_progreso(self):
+        """Recalcula sesiones_usadas y el estado a partir de las citas reales
+        vinculadas a este paquete. Se llama cada vez que se abre el detalle."""
+        atendidas = self.citas.filter(estado='ATENDIDA').count()
         self.sesiones_usadas = atendidas
         if atendidas >= self.sesiones_total and self.estado == 'ACTIVO':
             self.estado = 'COMPLETADO'
@@ -425,69 +434,3 @@ class PaqueteSesiones(models.Model):
         if errores:
             raise ValidationError(errores)
 
-
-# ---------------------------------------------------------------------------
-# SESIÓN INDIVIDUAL DENTRO DE UN PAQUETE
-# ---------------------------------------------------------------------------
-
-class SesionPaquete(models.Model):
-    """Una sesión individual con fecha y hora dentro de un paquete prepagado."""
-
-    ESTADO_CHOICES = [
-        ('PROGRAMADA',  'Programada'),
-        ('ATENDIDA',    'Atendida'),
-        ('NO_ASISTIO',  'No asistió'),
-        ('CANCELADA',   'Cancelada'),
-    ]
-
-    paquete = models.ForeignKey(
-        PaqueteSesiones,
-        verbose_name='Paquete',
-        on_delete=models.CASCADE,
-        related_name='sesiones',
-    )
-    fecha = models.DateField('Fecha')
-    hora_inicio = models.TimeField('Hora de inicio', null=True, blank=True)
-    hora_fin = models.TimeField('Hora de fin', null=True, blank=True)
-    estado = models.CharField(
-        'Estado',
-        max_length=12,
-        choices=ESTADO_CHOICES,
-        default='PROGRAMADA',
-    )
-    observaciones = models.TextField('Observaciones / evolución', blank=True)
-    registrado_por = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        verbose_name='Registrado por',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='sesiones_registradas',
-    )
-    creado_en = models.DateTimeField('Creado el', auto_now_add=True)
-    actualizado_en = models.DateTimeField('Actualizado el', auto_now=True)
-
-    class Meta:
-        verbose_name = 'Sesión de paquete'
-        verbose_name_plural = 'Sesiones de paquete'
-        ordering = ['fecha', 'hora_inicio', 'creado_en']
-
-    def __str__(self):
-        return f'Sesión {self.fecha} – {self.paquete}'
-
-    def clean(self):
-        errores = {}
-        if self.hora_inicio and self.hora_fin and self.hora_fin <= self.hora_inicio:
-            errores['hora_fin'] = 'La hora de fin debe ser posterior a la de inicio.'
-        if errores:
-            raise ValidationError(errores)
-
-    def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        # Mantiene el contador del paquete siempre sincronizado
-        self.paquete.recalcular_contador()
-
-    def delete(self, *args, **kwargs):
-        paquete = self.paquete
-        super().delete(*args, **kwargs)
-        paquete.recalcular_contador()

@@ -3,7 +3,7 @@ from datetime import date
 
 from django import forms
 from django.contrib.auth.models import User
-from .models import Cita, Paciente, Especialista, PaqueteSesiones, SesionPaquete
+from .models import Cita, Paciente, Especialista, PaqueteSesiones
 
 FECHA_NACIMIENTO_MINIMA = date(1920, 1, 1)
 
@@ -285,12 +285,12 @@ class PaqueteForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
-        self.fields['especialista'].required = False
+        self.fields['especialista'].required = True
         self.fields['servicio'].required = False
         self.fields['fecha_vencimiento'].required = False
         self.fields['precio_paquete'].required = False
         self.fields['monto_pagado'].required = False
-
+        self.fields['fecha_inicio'].required = False
     def clean_precio_paquete(self):
         return self.cleaned_data.get('precio_paquete') or Decimal('0')
 

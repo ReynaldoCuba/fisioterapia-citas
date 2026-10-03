@@ -695,49 +695,135 @@ def lista_paquetes(request):
 @never_cache
 @login_required
 def crear_paquete(request):
-    """Crea un nuevo paquete de sesiones."""
+    """Crea un nuevo paquete de sesiones, generando una cita real por cada sesión."""
     paciente_id = request.GET.get('paciente')
     inicial = {}
     if paciente_id:
         inicial['paciente'] = paciente_id
 
+    error_sesiones = ''
+    sesiones_valores = []
+
     if request.method == 'POST':
         formulario = PaqueteForm(request.POST)
+
+        try:
+            total_sesiones = int(request.POST.get('sesiones_total') or 0)
+        except ValueError:
+            total_sesiones = 0
+
+        for i in range(total_sesiones):
+            sesiones_valores.append({
+                'fecha': request.POST.get(f'sesion_fecha_{i}', ''),
+                'hora_inicio': request.POST.get(f'sesion_hora_inicio_{i}', ''),
+                'hora_fin': request.POST.get(f'sesion_hora_fin_{i}', ''),
+            })
+
         if formulario.is_valid():
-            paquete = formulario.save(commit=False)
-            paquete.creado_por = request.user
-            try:
-                paquete.full_clean()
-            except Exception as error:
-                for campo, lista_errores in error.message_dict.items():
-                    for texto in lista_errores:
-                        formulario.add_error(None if campo == '__all__' else campo, texto)
+            if total_sesiones < 1:
+                error_sesiones = 'Indica al menos 1 sesión y completa su fecha y hora.'
             else:
-                paquete.save()
-                messages.success(
-                    request,
-                    f'Paquete de {paquete.sesiones_total} sesiones creado para '
-                    f'"{paquete.paciente.nombres_apellidos}".'
-                )
-                return redirect('detalle_paquete', pk=paquete.pk)
+                paquete = formulario.save(commit=False)
+                paquete.creado_por = request.user
+
+                citas_construidas = []
+                for i, datos in enumerate(sesiones_valores):
+                    if not (datos['fecha'] and datos['hora_inicio'] and datos['hora_fin']):
+                        error_sesiones = f'Falta la fecha u hora de la sesión {i + 1}.'
+                        break
+                    try:
+                        fecha_sesion = date.fromisoformat(datos['fecha'])
+                        hora_inicio_sesion = datetime.strptime(datos['hora_inicio'], '%H:%M').time()
+                        hora_fin_sesion = datetime.strptime(datos['hora_fin'], '%H:%M').time()
+                    except ValueError:
+                        error_sesiones = f'La fecha u hora de la sesión {i + 1} no es válida.'
+                        break
+                    citas_construidas.append(Cita(
+                        paciente=formulario.cleaned_data['paciente'],
+                        especialista=formulario.cleaned_data['especialista'],
+                        fecha=fecha_sesion,
+                        hora_inicio=hora_inicio_sesion,
+                        hora_fin=hora_fin_sesion,
+                        motivo=formulario.cleaned_data['servicio'],
+                        creado_por=request.user,
+                    ))
+
+                if not error_sesiones:
+                    paquete.fecha_inicio = min(c.fecha for c in citas_construidas)
+                    try:
+                        with transaction.atomic():
+                            paquete.full_clean()
+                            paquete.save()
+                            for indice, cita in enumerate(citas_construidas):
+                                cita.paquete = paquete
+                                cita.full_clean()
+                                cita.save()
+                    except ValidationError as error:
+                        mensajes = (
+                            error.message_dict if hasattr(error, 'message_dict')
+                            else {'__all__': error.messages}
+                        )
+                        detalles = []
+                        for lista_errores in mensajes.values():
+                            detalles.extend(lista_errores)
+                        error_sesiones = (
+                            f'Sesión {indice + 1} ({cita.fecha:%d/%m/%Y}): ' + ' '.join(detalles)
+                        )
+                    else:
+                        messages.success(
+                            request,
+                            f'Paquete creado con {total_sesiones} sesiones para '
+                            f'"{paquete.paciente.nombres_apellidos}".'
+                        )
+                        return redirect('detalle_paquete', pk=paquete.pk)
     else:
         formulario = PaqueteForm(initial=inicial)
 
     return render(request, 'citas/paquete_form.html', {
         'formulario': formulario,
         'modo': 'crear',
+        'error_sesiones': error_sesiones,
+        'sesiones_valores': sesiones_valores,
     })
 
 
 @never_cache
 @login_required
 def detalle_paquete(request, pk):
-    """Muestra el detalle de un paquete y permite registrar/revertir sesiones."""
+    """Muestra el detalle de un paquete y las citas (sesiones) vinculadas."""
     paquete = get_object_or_404(
         PaqueteSesiones.objects.select_related('paciente', 'especialista', 'creado_por'),
         pk=pk,
     )
-    return render(request, 'citas/paquete_detalle.html', {'paquete': paquete})
+    paquete.sincronizar_progreso()
+    citas = list(paquete.citas.order_by('fecha', 'hora_inicio'))
+    return render(request, 'citas/paquete_detalle.html', {
+        'paquete': paquete,
+        'citas': citas,
+    })
+
+
+@never_cache
+@login_required
+def accion_paquete(request, pk, accion):
+    """Cancela un paquete completo (accion: 'cancelar')."""
+    paquete = get_object_or_404(PaqueteSesiones, pk=pk)
+    if request.method != 'POST':
+        return redirect('detalle_paquete', pk=pk)
+
+    if accion == 'cancelar':
+        if paquete.estado == 'CANCELADO':
+            messages.warning(request, 'El paquete ya estaba cancelado.')
+        else:
+            with transaction.atomic():
+                paquete.estado = 'CANCELADO'
+                paquete.save(update_fields=['estado', 'actualizado_en'])
+                paquete.citas.filter(estado__in=['PENDIENTE', 'CONFIRMADA']).update(estado='CANCELADA')
+            messages.success(request, 'Paquete y sus sesiones pendientes fueron cancelados.')
+    else:
+        messages.error(request, 'Acción no reconocida.')
+
+    return redirect('detalle_paquete', pk=pk)
 
 
 @never_cache
@@ -766,39 +852,3 @@ def editar_paquete(request, pk):
         'modo': 'editar',
         'paquete': paquete,
     })
-
-
-@never_cache
-@login_required
-def accion_paquete(request, pk, accion):
-    """
-    Registra (+1) o revierte (-1) una sesión en el paquete.
-    accion: 'registrar' | 'revertir' | 'cancelar'
-    """
-    paquete = get_object_or_404(PaqueteSesiones, pk=pk)
-    if request.method != 'POST':
-        return redirect('detalle_paquete', pk=pk)
-
-    try:
-        if accion == 'registrar':
-            paquete.registrar_sesion()
-            messages.success(
-                request,
-                f'Sesión registrada. Quedan {paquete.sesiones_restantes} sesión(es).'
-            )
-        elif accion == 'revertir':
-            paquete.revertir_sesion()
-            messages.success(request, 'Última sesión revertida correctamente.')
-        elif accion == 'cancelar':
-            if paquete.estado == 'CANCELADO':
-                messages.warning(request, 'El paquete ya estaba cancelado.')
-            else:
-                paquete.estado = 'CANCELADO'
-                paquete.save(update_fields=['estado', 'actualizado_en'])
-                messages.success(request, 'Paquete cancelado.')
-        else:
-            messages.error(request, 'Acción no reconocida.')
-    except Exception as e:
-        messages.error(request, str(e))
-
-    return redirect('detalle_paquete', pk=pk)
