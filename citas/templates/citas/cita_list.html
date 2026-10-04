@@ -31,7 +31,7 @@
             <th>Especialista</th>
             <th>Servicio</th>
             <th>Estado</th>
-            <th>Pago</th>
+            {% if es_admin %}<th>Pago</th>{% endif %}
             <th></th>
         </tr>
     </thead>
@@ -43,7 +43,7 @@
             <td>{{ cita.especialista }}</td>
             <td><span class="citas-servicio">{{ cita.motivo|default:"—" }}</span></td>
             <td><span class="badge bg-secondary">{{ cita.get_estado_display }}</span></td>
-            <td class="text-nowrap">
+            {% if es_admin %}<td class="text-nowrap">
                 <span class="citas-pago">
                     {% if cita.estado_pago == 'PAGADO' %}
                     <span class="badge bg-success">Pagado</span>
@@ -54,25 +54,38 @@
                     {% endif %}
                     <span class="small text-muted">{{ cita.monto_pagado }}/{{ cita.monto_total }}</span>
                 </span>
+                <details class="small">
+                    <summary>Historial ({{ cita.transacciones_pago.count }})</summary>
+                    {% for pago in cita.transacciones_pago.all %}
+                      <div>{{ pago.metodo|capfirst }} · S/ {{ pago.monto|floatformat:2 }}
+                        {% if pago.es_heredado %}· heredado, fecha desconocida
+                        {% elif pago.fecha_pago %}· {{ pago.fecha_pago|date:"d/m/Y H:i" }}{% endif %}
+                      </div>
+                    {% empty %}<div class="text-muted">Sin transacciones</div>{% endfor %}
+                </details>
                 <button type="button" class="btn btn-sm btn-outline-secondary btn-editar-pago"
                         data-url="{% url 'actualizar_pago' cita.pk %}"
                         data-paciente="{{ cita.paciente.nombres_apellidos }}"
                         data-total="{{ cita.monto_total }}"
                         data-pagado="{{ cita.monto_pagado }}"
                         title="Editar pago">✎</button>
-            </td>
+            </td>{% endif %}
             <td class="text-nowrap citas-acciones">
                 <a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
                 {% if cita.estado == 'PENDIENTE' or cita.estado == 'CONFIRMADA' %}
                 <a href="{% url 'reprogramar_cita' cita.pk %}" class="btn btn-sm btn-outline-secondary">Reprogramar</a>
-                <a href="{% url 'cambiar_estado_cita' cita.pk 'ATENDIDA' %}" class="btn btn-sm btn-success">Atendida</a>
+                <form method="post" action="{% url 'cambiar_estado_cita' cita.pk 'ATENDIDA' %}" class="d-inline">
+                    {% csrf_token %}<button type="submit" class="btn btn-sm btn-success">Atendida</button>
+                </form>
                 <a href="#" class="btn btn-sm btn-danger btn-cancelar-cita" data-url="{% url 'cambiar_estado_cita' cita.pk 'CANCELADA' %}" data-paciente="{{ cita.paciente.nombres_apellidos }}" data-fecha="{{ cita.fecha|date:'d/m/Y' }}" data-hora="{{ cita.hora_inicio|time:'H:i' }}">Cancelar</a>
-                <a href="{% url 'cambiar_estado_cita' cita.pk 'NO_ASISTIO' %}" class="btn btn-sm btn-warning">No asistió</a>
+                <form method="post" action="{% url 'cambiar_estado_cita' cita.pk 'NO_ASISTIO' %}" class="d-inline">
+                    {% csrf_token %}<button type="submit" class="btn btn-sm btn-warning">No asistió</button>
+                </form>
                 {% endif %}
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="citas-vacio text-center">No hay citas para esta fecha.</td></tr>
+        <tr><td colspan="{% if es_admin %}7{% else %}6{% endif %}" class="citas-vacio text-center">No hay citas para esta fecha.</td></tr>
         {% endfor %}
     </tbody>
 </table>
@@ -99,7 +112,7 @@
     </div>
 </div>
 
-<div class="modal fade" id="modalEditarPago" tabindex="-1" aria-hidden="true">
+{% if es_admin %}<div class="modal fade" id="modalEditarPago" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <form method="post" id="formEditarPago" class="modal-content modal-pago">
             {% csrf_token %}
@@ -148,12 +161,21 @@
                     </div>
                     <div class="col-sm-6">
                         <div class="modal-pago-campo">
-                            <label class="modal-pago-campo-etiqueta" for="inputMontoPagado">MONTO PAGADO (S/)</label>
+                            <label class="modal-pago-campo-etiqueta" for="inputMontoPagado">NUEVO PAGO (S/)</label>
                             <div class="input-group">
                                 <span class="input-group-text">S/</span>
-                                <input type="number" step="0.01" min="0" name="monto_pagado" id="inputMontoPagado" class="form-control" placeholder="0.00" required>
+                                <input type="number" step="0.01" min="0.01" name="monto" id="inputMontoPagado" class="form-control" placeholder="0.00" required>
                             </div>
                         </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="modal-pago-campo-etiqueta" for="metodoPago">MÉTODO</label>
+                        <select name="metodo" id="metodoPago" class="form-select" required>
+                            <option value="EFECTIVO">Efectivo</option>
+                            <option value="TRANSFERENCIA">Transferencia</option>
+                            <option value="TARJETA">Tarjeta</option>
+                            <option value="OTRO">Otro</option>
+                        </select>
                     </div>
                 </div>
             </div>
@@ -163,7 +185,7 @@
             </div>
         </form>
     </div>
-</div>
+</div>{% endif %}
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -187,6 +209,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    {% if es_admin %}
     const modalPago = new bootstrap.Modal(document.getElementById('modalEditarPago'));
     const formPago = document.getElementById('formEditarPago');
     const pacientePagoLabel = document.getElementById('pacientePago');
@@ -197,6 +220,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const estadoPagoTexto = document.getElementById('estadoPagoTexto');
     const resumenMontoPagado = document.getElementById('resumenMontoPagado');
     const resumenMontoTotal = document.getElementById('resumenMontoTotal');
+    let pagadoAntes = 0;
 
     function normalizarMonto(valor) {
         return String(valor || '0').replace(',', '.');
@@ -209,7 +233,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function actualizarEstadoPago() {
         const total = leerMonto(inputMontoTotal.value);
-        const pagado = leerMonto(inputMontoPagado.value);
+        const pagado = pagadoAntes + leerMonto(inputMontoPagado.value);
         let estado;
 
         resumenMontoPagado.textContent = 'S/ ' + pagado.toFixed(2);
@@ -233,7 +257,8 @@ document.addEventListener('DOMContentLoaded', function () {
             formPago.setAttribute('action', boton.dataset.url);
             pacientePagoLabel.textContent = boton.dataset.paciente;
             inputMontoTotal.value = normalizarMonto(boton.dataset.total);
-            inputMontoPagado.value = normalizarMonto(boton.dataset.pagado);
+            pagadoAntes = leerMonto(boton.dataset.pagado);
+            inputMontoPagado.value = '0.00';
             actualizarEstadoPago();
             modalPago.show();
         });
@@ -241,6 +266,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     inputMontoTotal.addEventListener('input', actualizarEstadoPago);
     inputMontoPagado.addEventListener('input', actualizarEstadoPago);
+    {% endif %}
 });
 </script>
 

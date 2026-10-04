@@ -78,12 +78,12 @@
         </div>
     </div>
 
-    <div class="cita-form-seccion">
+    {% if es_admin %}<div class="cita-form-seccion">
         <div class="cita-form-seccion-titulo">
             <span class="cita-form-seccion-icono">S/</span>
             <div>
                 <h5 class="mb-0">Información de pago</h5>
-                <small>Registra los importes de la atención.</small>
+                <small>El monto de la atención se define aquí; los pagos se registran por separado.</small>
             </div>
         </div>
         <div class="row">
@@ -93,26 +93,10 @@
             {{ formulario.monto_total.errors }}
         </div>
         <div class="col-md-6 mb-3">
-            <label class="form-label">Monto pagado (S/)</label>
-            {{ formulario.monto_pagado }}
-            {{ formulario.monto_pagado.errors }}
+            <small class="text-muted">Los pagos se registran desde la agenda, con su método y fecha.</small>
         </div>
         </div>
-    </div>
-
-    <div class="cita-form-seccion cita-form-seccion-final">
-        <div class="cita-form-seccion-titulo">
-            <span class="cita-form-seccion-icono">✎</span>
-            <div>
-                <h5 class="mb-0">Observaciones</h5>
-                <small>Agrega información adicional si es necesario.</small>
-            </div>
-        </div>
-        <div class="mb-1">
-            {{ formulario.observaciones }}
-            {{ formulario.observaciones.errors }}
-        </div>
-    </div>
+    </div>{% endif %}
 
     <div class="cita-form-acciones">
         <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">Cancelar</a>

@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 
 ESPECIALIDAD_CHOICES = [
     ('FISIOTERAPIA', 'Fisioterapia'),
@@ -223,6 +224,15 @@ class Cita(models.Model):
                     'Verifica que no haya un error de tipeo.'
                 )
 
+        if (
+            self.especialista_id
+            and self.motivo
+            and self.especialista.especialidad != self.motivo
+        ):
+            errores['especialista'] = (
+                'El especialista seleccionado no corresponde al servicio de la cita.'
+            )
+
         if self.fecha and self.hora_inicio and self.hora_fin and self.especialista_id:
             # 1) El cupo total de la especialidad (ej. Fisioterapia = 3 pacientes en simultáneo)
             capacidad = CAPACIDAD_POR_ESPECIALIDAD.get(
@@ -233,7 +243,7 @@ class Cita(models.Model):
                 fecha=self.fecha,
                 hora_inicio__lt=self.hora_fin,
                 hora_fin__gt=self.hora_inicio,
-            ).exclude(estado='CANCELADA')
+            ).exclude(estado__in=['CANCELADA', 'REPROGRAMADA'])
             if self.pk:
                 traslape_especialidad = traslape_especialidad.exclude(pk=self.pk)
 
@@ -251,7 +261,7 @@ class Cita(models.Model):
                 fecha=self.fecha,
                 hora_inicio__lt=self.hora_fin,
                 hora_fin__gt=self.hora_inicio,
-            ).exclude(estado='CANCELADA')
+            ).exclude(estado__in=['CANCELADA', 'REPROGRAMADA'])
             if self.pk:
                 traslape_especialista = traslape_especialista.exclude(pk=self.pk)
 
@@ -269,7 +279,7 @@ class Cita(models.Model):
                 fecha=self.fecha,
                 hora_inicio__lt=self.hora_fin,
                 hora_fin__gt=self.hora_inicio,
-            ).exclude(estado='CANCELADA')
+            ).exclude(estado__in=['CANCELADA', 'REPROGRAMADA'])
             if self.pk:
                 traslape_paciente = traslape_paciente.exclude(pk=self.pk)
 
@@ -278,7 +288,7 @@ class Cita(models.Model):
                     f'{self.paciente} ya tiene otra cita registrada en ese horario.'
                 )
 
-        if self.monto_pagado and self.monto_total and self.monto_pagado > self.monto_total:
+        if self.monto_pagado > self.monto_total:
             errores['monto_pagado'] = 'El monto pagado no puede ser mayor al monto total.'
 
         if errores:
@@ -425,12 +435,158 @@ class PaqueteSesiones(models.Model):
         if self.sesiones_usadas is not None and self.sesiones_total is not None:
             if self.sesiones_usadas > self.sesiones_total:
                 errores['sesiones_usadas'] = 'Las sesiones usadas no pueden superar el total.'
-        if self.monto_pagado and self.precio_paquete:
-            if self.monto_pagado > self.precio_paquete:
-                errores['monto_pagado'] = 'El monto pagado no puede superar el precio del paquete.'
+        if self.monto_pagado > self.precio_paquete:
+            errores['monto_pagado'] = 'El monto pagado no puede superar el precio del paquete.'
         if self.fecha_vencimiento and self.fecha_inicio:
             if self.fecha_vencimiento < self.fecha_inicio:
                 errores['fecha_vencimiento'] = 'La fecha de vencimiento no puede ser anterior a la de inicio.'
+        if (
+            self.especialista_id
+            and self.servicio
+            and self.especialista.especialidad != self.servicio
+        ):
+            errores['especialista'] = (
+                'El especialista seleccionado no corresponde al servicio del paquete.'
+            )
         if errores:
             raise ValidationError(errores)
 
+
+class SesionPaquete(models.Model):
+    """Modelo histórico conservado para no eliminar sesiones de migraciones anteriores."""
+
+    ESTADO_CHOICES = [
+        ('PROGRAMADA', 'Programada'),
+        ('ATENDIDA', 'Atendida'),
+        ('NO_ASISTIO', 'No asistió'),
+        ('CANCELADA', 'Cancelada'),
+    ]
+
+    paquete = models.ForeignKey(
+        PaqueteSesiones, on_delete=models.CASCADE, related_name='sesiones',
+        verbose_name='Paquete',
+    )
+    fecha = models.DateField('Fecha')
+    hora_inicio = models.TimeField('Hora de inicio', null=True, blank=True)
+    hora_fin = models.TimeField('Hora de fin', null=True, blank=True)
+    estado = models.CharField(
+        'Estado', max_length=12, choices=ESTADO_CHOICES, default='PROGRAMADA',
+    )
+    observaciones = models.TextField('Observaciones / evolución', blank=True)
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='sesiones_registradas', verbose_name='Registrado por',
+    )
+    creado_en = models.DateTimeField('Creado el', auto_now_add=True)
+    actualizado_en = models.DateTimeField('Actualizado el', auto_now=True)
+
+    class Meta:
+        verbose_name = 'Sesión de paquete'
+        verbose_name_plural = 'Sesiones de paquete'
+        ordering = ['fecha', 'hora_inicio', 'creado_en']
+
+
+class TransaccionPago(models.Model):
+    METODO_CHOICES = [
+        ('EFECTIVO', 'Efectivo'),
+        ('TRANSFERENCIA', 'Transferencia'),
+        ('TARJETA', 'Tarjeta'),
+        ('OTRO', 'Otro'),
+        ('HEREDADO', 'Saldo heredado (sin datos originales)'),
+    ]
+
+    cita = models.ForeignKey(
+        Cita, null=True, blank=True, on_delete=models.PROTECT,
+        related_name='transacciones_pago',
+    )
+    paquete = models.ForeignKey(
+        PaqueteSesiones, null=True, blank=True, on_delete=models.PROTECT,
+        related_name='transacciones_pago',
+    )
+    monto = models.DecimalField('Monto', max_digits=8, decimal_places=2)
+    metodo = models.CharField('Método', max_length=15, choices=METODO_CHOICES)
+    fecha_pago = models.DateTimeField(
+        'Fecha de pago', null=True, blank=True,
+        help_text='Vacía en saldos heredados cuya fecha original se desconoce.',
+    )
+    registrado_en = models.DateTimeField('Registrado el', auto_now_add=True)
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='transacciones_pago_registradas',
+    )
+    es_heredado = models.BooleanField('Saldo heredado', default=False)
+
+    class Meta:
+        ordering = ['-registrado_en', '-pk']
+        constraints = [
+            models.CheckConstraint(
+                check=(
+                    Q(cita__isnull=False, paquete__isnull=True)
+                    | Q(cita__isnull=True, paquete__isnull=False)
+                ),
+                name='pago_un_solo_recurso',
+            ),
+            models.CheckConstraint(check=Q(monto__gt=0), name='pago_monto_positivo'),
+            models.CheckConstraint(
+                check=(
+                    Q(es_heredado=True, metodo='HEREDADO', fecha_pago__isnull=True)
+                    | Q(
+                        es_heredado=False,
+                        metodo__in=['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'OTRO'],
+                        fecha_pago__isnull=False,
+                    )
+                ),
+                name='pago_fecha_metodo_consistente',
+            ),
+        ]
+
+    def clean(self):
+        if bool(self.cita_id) == bool(self.paquete_id):
+            raise ValidationError('La transacción debe pertenecer a una cita o a un paquete.')
+        if self.es_heredado:
+            if self.metodo != 'HEREDADO' or self.fecha_pago is not None:
+                raise ValidationError('Un saldo heredado no puede atribuir método ni fecha de pago.')
+        elif self.metodo == 'HEREDADO' or self.fecha_pago is None:
+            raise ValidationError('Un pago nuevo requiere método y fecha de pago.')
+
+
+class NotaClinica(models.Model):
+    TIPO_CHOICES = [
+        ('NOTA', 'Nota clínica'),
+        ('EVOLUCION', 'Evolución'),
+        ('TRATAMIENTO', 'Tratamiento'),
+    ]
+
+    paciente = models.ForeignKey(
+        Paciente, on_delete=models.PROTECT, related_name='notas_clinicas',
+    )
+    profesional = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name='notas_clinicas_registradas',
+    )
+    tipo = models.CharField('Tipo', max_length=12, choices=TIPO_CHOICES)
+    contenido = models.TextField('Nota clínica')
+    creado_en = models.DateTimeField('Registrado el', auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado_en', '-pk']
+        permissions = [
+            ('access_clinical_records', 'Can access longitudinal clinical records'),
+        ]
+
+    def __str__(self):
+        return f'{self.get_tipo_display()} - paciente #{self.paciente_id}'
+
+
+class EventoAuditoria(models.Model):
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='eventos_auditoria',
+    )
+    accion = models.CharField(max_length=80)
+    objeto = models.CharField(max_length=40)
+    objeto_id = models.PositiveBigIntegerField(null=True, blank=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado_en', '-pk']

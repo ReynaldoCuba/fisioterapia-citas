@@ -1,10 +1,8 @@
-import json
+import logging
 from datetime import date, datetime, time, timedelta
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.views.decorators.cache import never_cache
-from django.utils.decorators import method_decorator
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
@@ -15,16 +13,50 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_http_methods, require_POST
 
-from .decorators import es_administrador, solo_administrador, solo_gestion_especialistas
+from .decorators import (
+    es_administrador, solo_administrador, solo_gestion_especialistas,
+    solo_personal_operativo, solo_profesional_clinico,
+)
 from .forms import (
     CambiarPasswordForm, CitaForm, PacienteForm, RecepcionistaForm,
-    EspecialistaForm, ReprogramarCitaForm, PaqueteForm,
+    EspecialistaForm, ReprogramarCitaForm, PaqueteForm, PagoCitaForm,
 )
-from .models import CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES, Cita, Paciente, Especialista, PaqueteSesiones
+from .models import (
+    CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES,
+    Cita, Paciente, Especialista, PaqueteSesiones, TransaccionPago,
+    NotaClinica, EventoAuditoria,
+)
 
 import calendar
 
+logger = logging.getLogger('citas.audit')
+
+
+def registrar_auditoria(request, accion, objeto, objeto_id=None):
+    EventoAuditoria.objects.create(
+        actor=request.user if request.user.is_authenticated else None,
+        accion=accion,
+        objeto=objeto,
+        objeto_id=objeto_id,
+    )
+    logger.info(
+        'acción=%s objeto=%s id=%s usuario_id=%s',
+        accion, objeto, objeto_id, request.user.pk if request.user.is_authenticated else None,
+    )
+
+
+def redireccion_referer_local(request, destino_predeterminado):
+    referer = request.META.get('HTTP_REFERER', '')
+    if url_has_allowed_host_and_scheme(
+        referer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(referer)
+    return redirect(destino_predeterminado)
 
 # Horario de atención de la clínica (ajusta estos valores según tu horario real)
 HORA_INICIO_ATENCION = time(8, 0)
@@ -85,7 +117,7 @@ def _generar_datos_calendario(mes_actual, anio_actual):
 # DASHBOARD
 # ---------------------------------------------------------------------------
 @never_cache
-@login_required
+@solo_personal_operativo
 def dashboard(request):
     hoy = date.today()
     citas_hoy = (
@@ -184,7 +216,7 @@ def dashboard(request):
     return render(request, 'citas/dashboard.html', contexto)
 
 @never_cache
-@login_required
+@solo_personal_operativo
 def calendario_parcial(request):
     """Endpoint AJAX: devuelve solo el HTML interno del calendario."""
     mes_actual = int(request.GET.get('mes', date.today().month))
@@ -198,7 +230,7 @@ def calendario_parcial(request):
 # PACIENTES
 # ---------------------------------------------------------------------------
 @never_cache
-@login_required
+@solo_personal_operativo
 def lista_pacientes(request):
     consulta = request.GET.get('q', '').strip()
     pacientes = Paciente.objects.all()
@@ -215,7 +247,7 @@ def lista_pacientes(request):
     )
 
 @never_cache
-@login_required
+@solo_personal_operativo
 def crear_paciente(request):
     if request.method == 'POST':
         formulario = PacienteForm(request.POST)
@@ -223,6 +255,7 @@ def crear_paciente(request):
             paciente = formulario.save(commit=False)
             paciente.creado_por = request.user
             paciente.save()
+            registrar_auditoria(request, 'paciente_creado', 'Paciente', paciente.pk)
             messages.success(request, f'Paciente "{paciente.nombres_apellidos}" registrado correctamente.')
             return redirect('detalle_paciente', pk=paciente.pk)
     else:
@@ -231,13 +264,14 @@ def crear_paciente(request):
     return render(request, 'citas/paciente_form.html', {'formulario': formulario, 'modo': 'crear'})
 
 @never_cache
-@login_required
+@solo_personal_operativo
 def editar_paciente(request, pk):
     paciente = get_object_or_404(Paciente, pk=pk)
     if request.method == 'POST':
         formulario = PacienteForm(request.POST, instance=paciente)
         if formulario.is_valid():
             formulario.save()
+            registrar_auditoria(request, 'paciente_actualizado', 'Paciente', paciente.pk)
             messages.success(request, 'Datos del paciente actualizados.')
             return redirect('detalle_paciente', pk=paciente.pk)
     else:
@@ -249,7 +283,7 @@ def editar_paciente(request, pk):
     )
 
 @never_cache
-@login_required
+@solo_personal_operativo
 def detalle_paciente(request, pk):
     paciente = get_object_or_404(Paciente, pk=pk)
     citas = list(paciente.citas.select_related('especialista').order_by('-fecha', '-hora_inicio'))
@@ -271,7 +305,7 @@ def detalle_paciente(request, pk):
 # CITAS
 # ---------------------------------------------------------------------------
 @never_cache
-@login_required
+@solo_personal_operativo
 def lista_citas(request):
     fecha_str = request.GET.get('fecha')
     try:
@@ -282,6 +316,7 @@ def lista_citas(request):
     citas = (
         Cita.objects.filter(fecha=fecha_filtro)
         .select_related('paciente', 'especialista')
+        .prefetch_related('transacciones_pago')
         .order_by('hora_inicio')
     )
 
@@ -294,7 +329,7 @@ def lista_citas(request):
     return render(request, 'citas/cita_list.html', contexto)
 
 @never_cache
-@login_required
+@solo_personal_operativo
 def lista_citas_semana(request):
     fecha_str = request.GET.get('fecha')
     try:
@@ -350,10 +385,10 @@ def lista_citas_semana(request):
     return render(request, 'citas/cita_semana.html', contexto)
 
 @never_cache
-@login_required
+@solo_personal_operativo
 def crear_cita(request):
     if request.method == 'POST':
-        formulario = CitaForm(request.POST)
+        formulario = CitaForm(request.POST, user=request.user)
         if formulario.is_valid():
             cita = formulario.save(commit=False)
             cita.creado_por = request.user
@@ -365,6 +400,7 @@ def crear_cita(request):
                         formulario.add_error(None if campo == '__all__' else campo, texto)
             else:
                 cita.save()
+                registrar_auditoria(request, 'cita_creada', 'Cita', cita.pk)
                 messages.success(request, 'Cita registrada correctamente.')
                 return redirect('lista_citas')
     else:
@@ -391,7 +427,7 @@ def crear_cita(request):
         else:
             inicial['hora_inicio'] = '00:00'
             inicial['hora_fin'] = '00:00'
-        formulario = CitaForm(initial=inicial)
+        formulario = CitaForm(initial=inicial, user=request.user)
 
     especialidad_por_especialista = {
         str(e.pk): e.especialidad for e in Especialista.objects.filter(activo=True)
@@ -406,7 +442,7 @@ def crear_cita(request):
 
 
 @never_cache
-@login_required
+@solo_personal_operativo
 def editar_cita(request, pk):
     cita = get_object_or_404(Cita, pk=pk)
     fecha_original = cita.fecha
@@ -415,7 +451,7 @@ def editar_cita(request, pk):
     estado_original = cita.estado
 
     if request.method == 'POST':
-        formulario = CitaForm(request.POST, instance=cita)
+        formulario = CitaForm(request.POST, instance=cita, user=request.user)
         if formulario.is_valid():
             cita_actualizada = formulario.save(commit=False)
 
@@ -438,10 +474,11 @@ def editar_cita(request, pk):
                         formulario.add_error(None if campo == '__all__' else campo, texto)
             else:
                 cita_actualizada.save()
+                registrar_auditoria(request, 'cita_actualizada', 'Cita', cita.pk)
                 messages.success(request, 'Cita actualizada correctamente.')
                 return redirect('lista_citas')
     else:
-        formulario = CitaForm(instance=cita)
+        formulario = CitaForm(instance=cita, user=request.user)
 
     especialidad_por_especialista = {
         str(e.pk): e.especialidad for e in Especialista.objects.filter(activo=True)
@@ -456,13 +493,12 @@ def editar_cita(request, pk):
 
 
 @never_cache
-@login_required
+@solo_personal_operativo
+@require_POST
 def cambiar_estado_cita(request, pk, nuevo_estado):
     cita = get_object_or_404(Cita, pk=pk)
     estados_validos = dict(Cita.ESTADO_CHOICES)
-    if request.method not in ('GET', 'POST'):
-        messages.error(request, 'Método no permitido.')
-    elif nuevo_estado not in estados_validos:
+    if nuevo_estado not in estados_validos:
         messages.error(request, 'Estado no válido.')
     elif nuevo_estado == 'CANCELADA' and not request.POST.get('motivo_cancelacion', '').strip():
         messages.error(request, 'Indica el motivo de la cancelación.')
@@ -477,16 +513,17 @@ def cambiar_estado_cita(request, pk, nuevo_estado):
             cita.cancelada_por = request.user
             update_fields += ['motivo_cancelacion', 'cancelada_en', 'cancelada_por']
         cita.save(update_fields=update_fields)
+        registrar_auditoria(request, 'estado_cita_cambiado', 'Cita', cita.pk)
         messages.success(request, f'Cita marcada como "{estados_validos[nuevo_estado]}".')
-    return redirect(request.META.get('HTTP_REFERER', 'lista_citas'))
+    return redireccion_referer_local(request, 'lista_citas')
 
 @never_cache
-@login_required
+@solo_personal_operativo
 def reprogramar_cita(request, pk):
     cita = get_object_or_404(Cita, pk=pk)
     if cita.estado not in ('PENDIENTE', 'CONFIRMADA'):
         messages.error(request, 'Solo se pueden reprogramar citas pendientes o confirmadas.')
-        return redirect(request.META.get('HTTP_REFERER', 'lista_citas'))
+        return redireccion_referer_local(request, 'lista_citas')
 
     if request.method == 'POST':
         formulario = ReprogramarCitaForm(request.POST)
@@ -499,6 +536,7 @@ def reprogramar_cita(request, pk):
                 hora_inicio=datos['hora_inicio'],
                 hora_fin=datos['hora_fin'],
                 estado='PENDIENTE',
+                paquete=cita.paquete,
                 motivo=cita.motivo,
                 observaciones=datos['observaciones'] or cita.observaciones,
                 monto_total=cita.monto_total,
@@ -510,6 +548,10 @@ def reprogramar_cita(request, pk):
                 with transaction.atomic():
                     nueva_cita.full_clean()
                     nueva_cita.save()
+                    cita.transacciones_pago.update(cita=nueva_cita)
+                    if cita.monto_pagado:
+                        cita.monto_pagado = 0
+                        cita.save(update_fields=['monto_pagado', 'estado_pago', 'actualizado_en'])
                     cita.estado = 'REPROGRAMADA'
                     cita.motivo_cancelacion = (
                         f'Reprogramada para {nueva_cita.fecha:%d/%m/%Y} '
@@ -521,6 +563,7 @@ def reprogramar_cita(request, pk):
                         'estado', 'motivo_cancelacion', 'cancelada_en',
                         'cancelada_por', 'actualizado_en',
                     ])
+                    registrar_auditoria(request, 'cita_reprogramada', 'Cita', nueva_cita.pk)
             except ValidationError as error:
                 for campo, lista_errores in error.message_dict.items():
                     for texto in lista_errores:
@@ -541,22 +584,38 @@ def reprogramar_cita(request, pk):
     })
 
 @never_cache
-@login_required
+@solo_administrador
+@require_POST
 def actualizar_pago(request, pk):
     cita = get_object_or_404(Cita, pk=pk)
-    if request.method == 'POST':
-        cita.monto_total = request.POST.get('monto_total') or 0
-        cita.monto_pagado = request.POST.get('monto_pagado') or 0
-        try:
-            cita.full_clean(validate_unique=False)
-        except ValidationError as error:
-            for lista_errores in error.message_dict.values():
-                for texto in lista_errores:
-                    messages.error(request, texto)
-        else:
-            cita.save()
-            messages.success(request, 'Pago actualizado correctamente.')
-    return redirect(request.META.get('HTTP_REFERER', 'lista_citas'))
+    formulario = PagoCitaForm(request.POST)
+    if formulario.is_valid():
+        total = formulario.cleaned_data['monto_total']
+        nuevo_pago = formulario.cleaned_data['monto']
+        with transaction.atomic():
+            cita = get_object_or_404(
+                Cita.objects.select_for_update(), pk=pk,
+            )
+            if cita.monto_pagado + nuevo_pago > total:
+                messages.error(request, 'El pago acumulado no puede superar el monto total.')
+            else:
+                cita.monto_total = total
+                cita.monto_pagado += nuevo_pago
+                cita.save()
+                TransaccionPago.objects.create(
+                    cita=cita,
+                    monto=nuevo_pago,
+                    metodo=formulario.cleaned_data['metodo'],
+                    fecha_pago=timezone.now(),
+                    registrado_por=request.user,
+                )
+                registrar_auditoria(request, 'pago_registrado', 'Cita', cita.pk)
+                messages.success(request, 'Pago actualizado correctamente.')
+    else:
+        for errores in formulario.errors.values():
+            for error in errores:
+                messages.error(request, error)
+    return redireccion_referer_local(request, 'lista_citas')
 # ---------------------------------------------------------------------------
 # ESPECIALISTAS (administrador o recepcionista)
 # ---------------------------------------------------------------------------
@@ -572,6 +631,7 @@ def crear_especialista(request):
         formulario = EspecialistaForm(request.POST)
         if formulario.is_valid():
             formulario.save()
+            registrar_auditoria(request, 'especialista_creado', 'Especialista', formulario.instance.pk)
             messages.success(request, 'Especialista registrado correctamente.')
             return redirect('lista_especialistas')
     else:
@@ -585,6 +645,7 @@ def editar_especialista(request, pk):
         formulario = EspecialistaForm(request.POST, instance=especialista)
         if formulario.is_valid():
             formulario.save()
+            registrar_auditoria(request, 'especialista_actualizado', 'Especialista', especialista.pk)
             messages.success(request, 'Datos del especialista actualizados.')
             return redirect('lista_especialistas')
     else:
@@ -596,10 +657,12 @@ def editar_especialista(request, pk):
 
 
 @solo_gestion_especialistas
+@require_POST
 def alternar_activo_especialista(request, pk):
     especialista = get_object_or_404(Especialista, pk=pk)
     especialista.activo = not especialista.activo
     especialista.save(update_fields=['activo'])
+    registrar_auditoria(request, 'especialista_estado_cambiado', 'Especialista', especialista.pk)
     estado = 'activado' if especialista.activo else 'desactivado'
     messages.success(request, f'Especialista "{especialista}" {estado}.')
     return redirect('lista_especialistas')
@@ -623,6 +686,7 @@ def crear_recepcionista(request):
             usuario = formulario.save()
             grupo = Group.objects.get(name=settings.GRUPO_RECEPCIONISTAS)
             usuario.groups.add(grupo)
+            registrar_auditoria(request, 'recepcionista_creado', 'Usuario', usuario.pk)
             messages.success(request, f'Recepcionista "{usuario.username}" creado correctamente.')
             return redirect('lista_recepcionistas')
     else:
@@ -634,14 +698,15 @@ def crear_recepcionista(request):
 def cambiar_password_recepcionista(request, pk):
     usuario = get_object_or_404(User, pk=pk)
     if request.method == 'POST':
-        formulario = CambiarPasswordForm(request.POST)
+        formulario = CambiarPasswordForm(request.POST, user=usuario)
         if formulario.is_valid():
             usuario.set_password(formulario.cleaned_data['password1'])
             usuario.save()
+            registrar_auditoria(request, 'password_recepcionista_cambiada', 'Usuario', usuario.pk)
             messages.success(request, f'Contraseña de "{usuario.username}" actualizada.')
             return redirect('lista_recepcionistas')
     else:
-        formulario = CambiarPasswordForm()
+        formulario = CambiarPasswordForm(user=usuario)
     return render(
         request, 'citas/recepcionista_password.html',
         {'formulario': formulario, 'usuario_editado': usuario},
@@ -649,10 +714,12 @@ def cambiar_password_recepcionista(request, pk):
 
 
 @solo_administrador
+@require_POST
 def alternar_activo_recepcionista(request, pk):
     usuario = get_object_or_404(User, pk=pk)
     usuario.is_active = not usuario.is_active
     usuario.save(update_fields=['is_active'])
+    registrar_auditoria(request, 'recepcionista_estado_cambiado', 'Usuario', usuario.pk)
     estado = 'activado' if usuario.is_active else 'desactivado'
     messages.success(request, f'Usuario "{usuario.username}" {estado}.')
     return redirect('lista_recepcionistas')
@@ -663,7 +730,7 @@ def alternar_activo_recepcionista(request, pk):
 # ---------------------------------------------------------------------------
 
 @never_cache
-@login_required
+@solo_administrador
 def lista_paquetes(request):
     """Lista todos los paquetes con filtros por estado y búsqueda por paciente."""
     estado_filtro = request.GET.get('estado', '')
@@ -693,7 +760,7 @@ def lista_paquetes(request):
 
 
 @never_cache
-@login_required
+@solo_administrador
 def crear_paquete(request):
     """Crea un nuevo paquete de sesiones, generando una cita real por cada sesión."""
     paciente_id = request.GET.get('paciente')
@@ -710,6 +777,10 @@ def crear_paquete(request):
         try:
             total_sesiones = int(request.POST.get('sesiones_total') or 0)
         except ValueError:
+            total_sesiones = 0
+
+        if total_sesiones < 0 or total_sesiones > 100:
+            error_sesiones = 'El paquete debe incluir entre 1 y 100 sesiones.'
             total_sesiones = 0
 
         for i in range(total_sesiones):
@@ -750,25 +821,50 @@ def crear_paquete(request):
 
                 if not error_sesiones:
                     paquete.fecha_inicio = min(c.fecha for c in citas_construidas)
+                    indice_sesion = None
+                    cita_en_validacion = None
                     try:
                         with transaction.atomic():
                             paquete.full_clean()
                             paquete.save()
-                            for indice, cita in enumerate(citas_construidas):
-                                cita.paquete = paquete
-                                cita.full_clean()
-                                cita.save()
+                            pago_inicial = formulario.cleaned_data['pago_inicial']
+                            if pago_inicial:
+                                paquete.monto_pagado = pago_inicial
+                                paquete.save(update_fields=['monto_pagado', 'actualizado_en'])
+                                TransaccionPago.objects.create(
+                                    paquete=paquete,
+                                    monto=pago_inicial,
+                                    metodo=formulario.cleaned_data['metodo_pago'],
+                                    fecha_pago=timezone.now(),
+                                    registrado_por=request.user,
+                                )
+                            for indice_sesion, cita_en_validacion in enumerate(citas_construidas):
+                                cita_en_validacion.paquete = paquete
+                                cita_en_validacion.full_clean()
+                                cita_en_validacion.save()
+                            registrar_auditoria(
+                                request, 'paquete_creado', 'PaqueteSesiones', paquete.pk
+                            )
                     except ValidationError as error:
-                        mensajes = (
-                            error.message_dict if hasattr(error, 'message_dict')
-                            else {'__all__': error.messages}
+                        errores = getattr(
+                            error, 'message_dict', {'__all__': error.messages}
                         )
-                        detalles = []
-                        for lista_errores in mensajes.values():
-                            detalles.extend(lista_errores)
-                        error_sesiones = (
-                            f'Sesión {indice + 1} ({cita.fecha:%d/%m/%Y}): ' + ' '.join(detalles)
-                        )
+                        detalles = [
+                            texto for lista in errores.values() for texto in lista
+                        ]
+                        if cita_en_validacion is not None:
+                            error_sesiones = (
+                                f'Sesión {indice_sesion + 1} '
+                                f'({cita_en_validacion.fecha:%d/%m/%Y}): '
+                                + ' '.join(detalles)
+                            )
+                        else:
+                            for campo, lista in errores.items():
+                                for texto in lista:
+                                    formulario.add_error(
+                                        None if campo == '__all__' else campo,
+                                        texto,
+                                    )
                     else:
                         messages.success(
                             request,
@@ -788,7 +884,7 @@ def crear_paquete(request):
 
 
 @never_cache
-@login_required
+@solo_administrador
 def detalle_paquete(request, pk):
     """Muestra el detalle de un paquete y las citas (sesiones) vinculadas."""
     paquete = get_object_or_404(
@@ -797,20 +893,20 @@ def detalle_paquete(request, pk):
     )
     paquete.sincronizar_progreso()
     citas = list(paquete.citas.order_by('fecha', 'hora_inicio'))
+    pagos = paquete.transacciones_pago.select_related('registrado_por').all()
     return render(request, 'citas/paquete_detalle.html', {
         'paquete': paquete,
         'citas': citas,
+        'pagos': pagos,
     })
 
 
 @never_cache
-@login_required
+@solo_administrador
+@require_POST
 def accion_paquete(request, pk, accion):
     """Cancela un paquete completo (accion: 'cancelar')."""
     paquete = get_object_or_404(PaqueteSesiones, pk=pk)
-    if request.method != 'POST':
-        return redirect('detalle_paquete', pk=pk)
-
     if accion == 'cancelar':
         if paquete.estado == 'CANCELADO':
             messages.warning(request, 'El paquete ya estaba cancelado.')
@@ -819,6 +915,7 @@ def accion_paquete(request, pk, accion):
                 paquete.estado = 'CANCELADO'
                 paquete.save(update_fields=['estado', 'actualizado_en'])
                 paquete.citas.filter(estado__in=['PENDIENTE', 'CONFIRMADA']).update(estado='CANCELADA')
+                registrar_auditoria(request, 'paquete_cancelado', 'PaqueteSesiones', paquete.pk)
             messages.success(request, 'Paquete y sus sesiones pendientes fueron cancelados.')
     else:
         messages.error(request, 'Acción no reconocida.')
@@ -827,7 +924,7 @@ def accion_paquete(request, pk, accion):
 
 
 @never_cache
-@login_required
+@solo_administrador
 def editar_paquete(request, pk):
     """Edita los datos de un paquete existente."""
     paquete = get_object_or_404(PaqueteSesiones, pk=pk)
@@ -836,14 +933,44 @@ def editar_paquete(request, pk):
         if formulario.is_valid():
             try:
                 formulario.instance.full_clean()
-            except Exception as error:
+            except ValidationError as error:
                 for campo, lista_errores in error.message_dict.items():
                     for texto in lista_errores:
                         formulario.add_error(None if campo == '__all__' else campo, texto)
             else:
-                formulario.save()
-                messages.success(request, 'Paquete actualizado correctamente.')
-                return redirect('detalle_paquete', pk=paquete.pk)
+                guardado = False
+                with transaction.atomic():
+                    monto_actual = PaqueteSesiones.objects.select_for_update().get(
+                        pk=paquete.pk
+                    ).monto_pagado
+                    paquete = formulario.save(commit=False)
+                    pago = formulario.cleaned_data['pago_inicial']
+                    if monto_actual + pago > paquete.precio_paquete:
+                        formulario.add_error(
+                            'pago_inicial',
+                            'El pago supera el saldo actualizado del paquete.',
+                        )
+                    else:
+                        paquete.monto_pagado = monto_actual + pago
+                        paquete.save()
+                        if pago:
+                            TransaccionPago.objects.create(
+                                paquete=paquete,
+                                monto=pago,
+                                metodo=formulario.cleaned_data['metodo_pago'],
+                                fecha_pago=timezone.now(),
+                                registrado_por=request.user,
+                            )
+                            registrar_auditoria(
+                                request, 'pago_registrado', 'PaqueteSesiones', paquete.pk
+                            )
+                        registrar_auditoria(
+                            request, 'paquete_actualizado', 'PaqueteSesiones', paquete.pk
+                        )
+                        guardado = True
+                if guardado:
+                    messages.success(request, 'Paquete actualizado correctamente.')
+                    return redirect('detalle_paquete', pk=paquete.pk)
     else:
         formulario = PaqueteForm(instance=paquete)
 
@@ -851,4 +978,50 @@ def editar_paquete(request, pk):
         'formulario': formulario,
         'modo': 'editar',
         'paquete': paquete,
+    })
+
+
+@never_cache
+@solo_profesional_clinico
+@require_http_methods(['GET', 'POST'])
+def historia_clinica(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    registrar_auditoria(request, 'historia_clinica_consultada', 'Paciente', paciente.pk)
+    if request.method == 'POST':
+        tipo = request.POST.get('tipo', '')
+        contenido = request.POST.get('contenido', '').strip()
+        tipos = dict(NotaClinica.TIPO_CHOICES)
+        if tipo not in tipos or not contenido:
+            messages.error(request, 'Selecciona un tipo e ingresa el contenido de la nota.')
+        else:
+            nota = NotaClinica.objects.create(
+                paciente=paciente,
+                profesional=request.user,
+                tipo=tipo,
+                contenido=contenido,
+            )
+            registrar_auditoria(request, 'nota_clinica_creada', 'NotaClinica', nota.pk)
+            messages.success(request, 'Nota clínica registrada.')
+            return redirect('historia_clinica', pk=paciente.pk)
+    notas = paciente.notas_clinicas.select_related('profesional').all()
+    return render(request, 'citas/historia_clinica.html', {
+        'paciente': paciente,
+        'notas': notas,
+        'tipos_nota': NotaClinica.TIPO_CHOICES,
+    })
+
+
+@never_cache
+@solo_profesional_clinico
+def lista_pacientes_clinicos(request):
+    consulta = request.GET.get('q', '').strip()
+    pacientes = Paciente.objects.all()
+    if consulta:
+        pacientes = pacientes.filter(
+            Q(nombres_apellidos__icontains=consulta) | Q(dni__icontains=consulta)
+        )
+    pagina = Paginator(pacientes, 20).get_page(request.GET.get('page'))
+    return render(request, 'citas/paciente_clinico_list.html', {
+        'pagina': pagina,
+        'consulta': consulta,
     })

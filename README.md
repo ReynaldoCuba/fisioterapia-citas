@@ -1,116 +1,94 @@
-# Sistema de Reservas de Citas — Fisioterapia
+# Sistema de citas de fisioterapia
 
-Sistema web (Django) para uso interno de un consultorio de fisioterapia.
-Pensado para correr en una computadora local ("modo escritorio") con:
+Aplicación interna Django para gestionar pacientes, agenda, especialistas, pagos por cita y paquetes de sesiones. El personal de recepción administra la agenda; la gestión financiera de pagos/paquetes está limitada al grupo **Administradores**. Las notas clínicas longitudinales se guardan aparte y solo las puede consultar y crear el grupo **Profesionales clínicos**, con su permiso Django dedicado. No se incluyen notas clínicas en agenda, vistas de recepción ni registros de auditoría.
 
-- **1 administrador**: gestiona Especialistas y tiene acceso total.
-- **1-2 recepcionistas**: registran pacientes y gestionan citas.
-- **Los pacientes NO tienen acceso al sistema** (solo se les atiende por recepción).
+## Requisitos e instalación local
 
-No incluye: notificaciones, portal del paciente, pagos, ni gestión de tratamientos
-(tal como se solicitó). Se puede agregar después si lo necesitas.
+- Python 3.10 o posterior.
+- Dependencias de `requirements.txt` (Django 5.x).
 
-## 1. Requisitos
-
-- Python 3.10 o superior instalado en la computadora del consultorio.
-
-## 2. Instalación (solo la primera vez)
-
-Abre una terminal dentro de la carpeta `fisioterapia_citas` y ejecuta:
-
-```bash
-# 1. Crear un entorno virtual (recomendado)
+```powershell
 python -m venv venv
-
-# 2. Activarlo
-# En Windows:
-venv\Scripts\activate
-# En Linux/Mac:
-source venv/bin/activate
-
-# 3. Instalar Django
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-
-# 4. Crear la base de datos (SQLite, un solo archivo, no requiere servidor)
+# Define DJANGO_SECRET_KEY con un secreto generado y almacenado fuera del repositorio.
 python manage.py migrate
-
-# 5. Crear los grupos de permisos "Administradores" y "Recepcionistas"
 python manage.py configurar_grupos
-
-# 6. Crear el usuario administrador
 python manage.py createsuperuser
-```
-
-## 3. Ejecutar el sistema
-
-```bash
 python manage.py runserver
 ```
 
-Luego abre el navegador en: **http://127.0.0.1:8000/**
+En PowerShell, define `DJANGO_SECRET_KEY` en el entorno del proceso antes de abrir el servidor; no escribas una clave real en `settings.py`, README, `.env` versionado o comandos que compartas. Para una sesión local en HTTP no actives la redirección SSL. `DEBUG` permanece desactivado por defecto; si necesitas depurar localmente, establece `DJANGO_DEBUG=1` solo en ese entorno y no lo uses en producción.
 
-Deja esa ventana de terminal abierta mientras usas el sistema (es el "servidor").
-Para apagarlo, presiona `Ctrl + C` en la terminal.
+## Roles y datos
 
-## 4. Crear usuarios recepcionistas
+- **Administradores**: acceso financiero, paquetes y gestión administrativa.
+- **Recepcionistas**: pacientes y citas; pueden mantener los datos de especialistas. No tienen acceso a la historia clínica ni a importes y transacciones.
+- **Profesionales clínicos**: necesitan pertenecer al grupo **Profesionales clínicos** y tener el permiso `citas.access_clinical_records`. Pueden buscar pacientes en la sección clínica y registrar notas, evoluciones y tratamientos. El comando `configurar_grupos` crea el grupo y asigna el permiso.
 
-Como administrador, ingresa al panel de Django en:
-**http://127.0.0.1:8000/admin/**
+Los permisos se aplican en las vistas, no solo en los enlaces de navegación. Crear usuarios en Django Admin no asigna automáticamente un rol clínico: un administrador debe hacerlo expresamente.
 
-1. Ve a **Usuarios** → **Agregar usuario**.
-2. Crea el usuario (ej. `recepcion1`) y su contraseña.
-3. Edítalo y en la sección **Grupos**, agrégalo al grupo **Recepcionistas**.
-4. Marca la casilla **Staff** (para que pueda iniciar sesión, aunque no accederá
-   al panel de Django, solo al sistema normal).
+## Pagos e historial
 
-Con eso, ese usuario ya puede entrar por **http://127.0.0.1:8000/** y usar
-el sistema de citas y pacientes (pero NO la sección de Especialistas, que es
-solo para administradores).
+Los totales y pagos existentes se conservan al migrar. Para cada saldo pagado existente se crea una transacción marcada como **heredada**, sin inventar método ni fecha de pago. Los pagos nuevos se registran como transacciones acumulativas con método, fecha y usuario. Los importes históricos no se pueden editar desde los formularios de citas/paquetes como si fueran pagos nuevos.
 
-## 5. Registrar Especialistas
+## Seguridad de producción
 
-Solo el administrador puede hacerlo, desde el menú **Especialistas** dentro
-del sistema (no es necesario usar el panel de Django para esto).
+`SECRET_KEY` es obligatoria y se toma de `DJANGO_SECRET_KEY`. Configura los hosts explícitos separados por comas, por ejemplo:
 
-## 6. Estructura del proyecto
-
-```
-fisioterapia_citas/
-├── manage.py
-├── requirements.txt
-├── fisioterapia_citas/        # Configuración del proyecto Django
-│   ├── settings.py
-│   └── urls.py
-└── citas/                     # La aplicación principal
-    ├── models.py               # Paciente, Especialista, Cita
-    ├── forms.py
-    ├── views.py
-    ├── urls.py
-    ├── admin.py
-    ├── decorators.py           # Control de acceso admin/recepcionista
-    ├── context_processors.py
-    ├── management/commands/configurar_grupos.py
-    └── templates/citas/        # Todas las pantallas (HTML)
+```text
+DJANGO_ALLOWED_HOSTS=mi-dominio.example,www.mi-dominio.example
+DJANGO_DEBUG=0
+DJANGO_SECURE_SSL_REDIRECT=1
+DJANGO_SECURE_HSTS_SECONDS=0
 ```
 
-## 7. Funcionalidades incluidas
+Activa primero HTTPS en el host y confirma que está operativo antes de poner `DJANGO_SECURE_SSL_REDIRECT=1`. Esto también marca las cookies de sesión y CSRF como seguras. Después de verificar HTTPS estable, puedes aumentar HSTS gradualmente; no actives `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS=1` salvo que todos los subdominios estén preparados para HTTPS. `DJANGO_SECURE_HSTS_PRELOAD=1` solo se habilita con HSTS de al menos un año y subdominios activos; úsalo únicamente si se acepta solicitar el preload permanente en navegadores. La opción `DJANGO_TRUST_X_FORWARDED_PROTO=1` solo se debe usar cuando el proxy confiable elimina/reemplaza ese encabezado y establece `X-Forwarded-Proto` correctamente. No se confía en encabezados proxy por defecto.
 
-- **Pacientes**: registro con los mismos campos de la ficha física
-  (nombres, DNI, celular, fecha de nacimiento, edad calculada automáticamente,
-  sexo, estado civil, nacionalidad, ocupación, domicilio), búsqueda por
-  nombre/DNI, historial de citas por paciente.
-- **Citas**: agenda por día, crear/editar, cambio de estado (pendiente,
-  confirmada, atendida, cancelada, no asistió), y **validación automática
-  para evitar que un Especialista tenga dos citas que se cruzan en el mismo
-  horario**.
-- **Especialistas**: alta, edición y activar/desactivar (solo administrador).
-- **Roles**: administrador (control total) y recepcionista (pacientes y
-  citas, sin acceso a la gestión de Especialistas).
+En **PythonAnywhere**:
 
-## 8. Notas de seguridad antes de usar en el consultorio
+1. Configura `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` con el dominio exacto de la aplicación y `DJANGO_DEBUG=0` mediante el mecanismo de variables de entorno disponible en tu plan o el archivo WSGI privado no versionado.
+2. Ejecuta en la consola del entorno virtual: `python manage.py migrate` y `python manage.py configurar_grupos`.
+3. Configura HTTPS en la pestaña **Web** y prueba inicio de sesión, formularios y CSRF bajo HTTPS. Luego establece `DJANGO_SECURE_SSL_REDIRECT=1`; recarga la aplicación. Mantén HSTS apagado hasta verificar el dominio y todos sus subdominios.
+4. Define la ruta de respaldo mediante `DJANGO_BACKUP_DIR` en un directorio privado persistente con espacio y permisos restringidos. No incluyas las copias en el repositorio ni las publiques/subas a servicios externos.
+5. Para restaurar en PythonAnywhere, desactiva la app desde **Web**, conserva una copia del estado actual, ejecuta `python manage.py restaurar_fisioterapia <nombre-del-respaldo> --confirmar` desde una consola y, si restauras media, añade `--media-destination` con una ruta nueva. Luego migra y reactiva/recarga la app.
 
-- Cambia el valor de `SECRET_KEY` en `fisioterapia_citas/settings.py`.
-- Cambia `DEBUG = True` a `DEBUG = False` si vas a dejarlo accesible
-  desde otras computadoras de la red.
-- Haz respaldos periódicos del archivo `db.sqlite3` (contiene todos los
-  datos de pacientes y citas).
+## Respaldo local y PythonAnywhere
+
+Ejecuta:
+
+```text
+python manage.py backup_fisioterapia
+```
+
+El comando usa la API `sqlite3.Connection.backup()` para crear un snapshot consistente mientras SQLite está activo, y copia `MEDIA_ROOT` si existe. Cada ejecución crea una carpeta `backup-AAAAMMDD-HHMMSS` con `database.sqlite3` y, si aplica, `media/`. El snapshot de DB es consistente; la copia de media es secuencial, no un snapshot atómico de filesystem. La aplicación actual no escribe archivos de media; si se habilitan cargas concurrentes, programe respaldos durante una pausa de cargas o complemente con snapshot del filesystem. `DJANGO_BACKUP_DIR` permite elegir un directorio fuera del proyecto; el predeterminado es `backups/`, ignorado por Git. El directorio de destino debe ser privado porque contiene datos personales. El comando aplica permisos restrictivos en plataformas POSIX; en Windows configura una ACL NTFS para el usuario que lo ejecuta. Solo se retienen/eliminan respaldos de primer nivel que tengan el formato de nombre esperado; la retención predeterminada es 30 días.
+
+Para restaurar, primero detén **todos** los procesos web/workers que usan SQLite y guarda el nombre exacto del respaldo. El comando valida la integridad de la copia y exige confirmación; la base activa se sustituye mediante un archivo temporal validado y cambio atómico. La media nunca se mezcla ni sobrescribe con la carpeta actual: si se desea restaurar, se indica una ruta nueva:
+
+```text
+python manage.py restaurar_fisioterapia backup-20261004-144555 --confirmar --media-destination /ruta/nueva/media
+```
+
+Omite `--media-destination` para restaurar solo la base. En Windows usa una ruta nueva absoluta, por ejemplo `D:\restauraciones\media`. Tras restaurar, ejecuta `python manage.py migrate` y reinicia la aplicación. La restauración requiere mantenimiento offline; no la ejecutes con la aplicación atendiendo tráfico concurrente.
+
+Configura la ejecución periódica con una tarea del sistema operativo en el equipo local o **Scheduled tasks** de PythonAnywhere, usando la ruta al Python del entorno virtual y al `manage.py`, por ejemplo:
+
+```text
+/home/usuario/.virtualenvs/fisio/bin/python /home/usuario/fisioterapia_citas/manage.py backup_fisioterapia
+```
+
+Para desactivar la eliminación automática usa `DJANGO_BACKUP_RETENTION_DAYS=0`. Comprueba periódicamente que el respaldo finalice y restaura una copia en un entorno separado para verificarla. El comando no incluye secretos ni el entorno virtual y no transmite información fuera de la máquina.
+
+## Actualizaciones y comprobaciones
+
+Tras actualizar el código:
+
+```text
+python manage.py migrate
+python manage.py configurar_grupos
+python manage.py check
+python manage.py makemigrations --check
+python manage.py test
+```
+
+Las migraciones son aditivas y no eliminan datos. `configurar_grupos` puede volver a ejecutarse para garantizar el grupo y permiso clínico. Las acciones sensibles relevantes generan registros de auditoría con actor, acción y referencia del objeto; los contenidos de notas clínicas y otros datos clínicos no se escriben en logs.

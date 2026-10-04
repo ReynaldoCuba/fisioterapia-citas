@@ -23,3 +23,7 @@ class CitaAdmin(admin.ModelAdmin):
     list_filter = ('estado', 'especialista', 'fecha')
     search_fields = ('paciente__nombres_apellidos', 'paciente__dni')
     date_hierarchy = 'fecha'
+    exclude = (
+        'observaciones', 'motivo_cancelacion',
+        'monto_total', 'monto_pagado', 'estado_pago',
+    )

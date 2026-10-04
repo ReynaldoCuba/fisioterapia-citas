@@ -29,9 +29,12 @@
             </td>
             <td class="text-nowrap recepcionistas-acciones">
                 <a href="{% url 'cambiar_password_recepcionista' u.pk %}" class="btn btn-sm btn-primary">Cambiar contraseña</a>
-                <a href="{% url 'alternar_activo_recepcionista' u.pk %}" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
-                    {% if u.is_active %}Desactivar{% else %}Activar{% endif %}
-                </a>
+                <form method="post" action="{% url 'alternar_activo_recepcionista' u.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                        {% if u.is_active %}Desactivar{% else %}Activar{% endif %}
+                    </button>
+                </form>
             </td>
         </tr>
         {% empty %}

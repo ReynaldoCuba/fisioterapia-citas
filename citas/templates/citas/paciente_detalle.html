@@ -7,12 +7,13 @@
         <div>
             <span class="paciente-detalle-etiqueta">FICHA DEL PACIENTE</span>
             <h2 class="mb-1">{{ paciente.nombres_apellidos }}</h2>
-            <p class="mb-0">Historial clínico y citas programadas</p>
+            <p class="mb-0">Datos del paciente y seguimiento de citas</p>
         </div>
     </div>
     <div class="paciente-detalle-acciones">
         <a href="{% url 'editar_paciente' paciente.pk %}" class="btn btn-outline-secondary">EDITAR DATOS</a>
         <a href="{% url 'crear_cita' %}?paciente={{ paciente.pk }}" class="btn btn-primary">+ NUEVA CITA</a>
+        {% if puede_ver_historia_clinica %}<a href="{% url 'historia_clinica' paciente.pk %}" class="btn btn-outline-primary">HISTORIA CLÍNICA</a>{% endif %}
     </div>
 </div>
 
@@ -108,7 +109,6 @@
             <td>{{ cita.get_motivo_display|default:"—" }}</td>
             <td>
                 <span class="badge bg-secondary">{{ cita.get_estado_display }}</span>
-                {% if cita.motivo_cancelacion %}<small class="d-block text-muted mt-1">{{ cita.motivo_cancelacion }}</small>{% endif %}
             </td>
             <td><a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-primary">Ver / editar</a></td>
         </tr>

@@ -1,8 +1,11 @@
 from decimal import Decimal
 from datetime import date
+from django.conf import settings
 
 from django import forms
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from .models import Cita, Paciente, Especialista, PaqueteSesiones
 
 FECHA_NACIMIENTO_MINIMA = date(1920, 1, 1)
@@ -80,7 +83,7 @@ class CitaForm(forms.ModelForm):
         model = Cita
         fields = [
             'paciente', 'especialista', 'fecha', 'hora_inicio', 'hora_fin',
-            'estado', 'motivo', 'observaciones', 'monto_total', 'monto_pagado',
+            'estado', 'motivo', 'monto_total',
         ]
         widgets = {
             'paciente': forms.Select(attrs={'class': 'form-select'}),
@@ -90,16 +93,7 @@ class CitaForm(forms.ModelForm):
             'hora_fin': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
             'estado': forms.Select(attrs={'class': 'form-select'}),
             'motivo': forms.Select(attrs={'class': 'form-select'}),
-            'observaciones': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'monto_total': forms.NumberInput(
-                attrs={
-                    'class': 'form-control',
-                    'step': '0.01',
-                    'min': '0',
-                    'placeholder': '0.00',
-                }
-            ),
-            'monto_pagado': forms.NumberInput(
                 attrs={
                     'class': 'form-control',
                     'step': '0.01',
@@ -110,19 +104,34 @@ class CitaForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
         self.fields['monto_total'].required = False
-        self.fields['monto_pagado'].required = False
+        if not (
+            user
+            and (
+                user.is_superuser
+                or user.groups.filter(name=settings.GRUPO_ADMINISTRADORES).exists()
+            )
+        ):
+            self.fields.pop('monto_total')
         if not self.instance.pk:
             self.initial['monto_total'] = None
-            self.initial['monto_pagado'] = None
 
     def clean_monto_total(self):
         return self.cleaned_data.get('monto_total') or Decimal('0')
 
-    def clean_monto_pagado(self):
-        return self.cleaned_data.get('monto_pagado') or Decimal('0')
+    def clean(self):
+        limpio = super().clean()
+        especialista = limpio.get('especialista')
+        servicio = limpio.get('motivo')
+        if especialista and servicio and especialista.especialidad != servicio:
+            self.add_error(
+                'especialista',
+                'El especialista seleccionado no corresponde al servicio de la cita.',
+            )
+        return limpio
 
 
 class ReprogramarCitaForm(forms.Form):
@@ -219,6 +228,16 @@ class RecepcionistaForm(forms.ModelForm):
         p2 = limpio.get('password2')
         if p1 and p2 and p1 != p2:
             self.add_error('password2', 'Las contraseñas no coinciden.')
+        elif p1:
+            usuario = User(
+                username=limpio.get('username', ''),
+                first_name=limpio.get('first_name', ''),
+                last_name=limpio.get('last_name', ''),
+            )
+            try:
+                validate_password(p1, user=usuario)
+            except ValidationError as error:
+                self.add_error('password1', error)
         return limpio
 
     def save(self, commit=True):
@@ -238,19 +257,61 @@ class CambiarPasswordForm(forms.Form):
         label='Confirmar contraseña', widget=forms.PasswordInput(attrs={'class': 'form-control'})
     )
 
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
     def clean(self):
         limpio = super().clean()
         if limpio.get('password1') != limpio.get('password2'):
             self.add_error('password2', 'Las contraseñas no coinciden.')
+        elif limpio.get('password1'):
+            try:
+                validate_password(limpio['password1'], user=self.user)
+            except ValidationError as error:
+                self.add_error('password1', error)
         return limpio
 
 
+class PagoCitaForm(forms.Form):
+    monto_total = forms.DecimalField(
+        label='Monto total (S/)', min_value=Decimal('0'), max_digits=8,
+        decimal_places=2,
+    )
+    monto = forms.DecimalField(
+        label='Nuevo pago (S/)', min_value=Decimal('0.01'), max_digits=8,
+        decimal_places=2,
+    )
+    metodo = forms.ChoiceField(choices=[
+        ('EFECTIVO', 'Efectivo'),
+        ('TRANSFERENCIA', 'Transferencia'),
+        ('TARJETA', 'Tarjeta'),
+        ('OTRO', 'Otro'),
+    ])
+
+
 class PaqueteForm(forms.ModelForm):
+    pago_inicial = forms.DecimalField(
+        label='Pago a registrar (S/)', min_value=Decimal('0'), max_digits=8,
+        decimal_places=2, required=False,
+    )
+    metodo_pago = forms.ChoiceField(
+        label='Método de pago',
+        choices=[
+            ('', '— Sin pago nuevo —'),
+            ('EFECTIVO', 'Efectivo'),
+            ('TRANSFERENCIA', 'Transferencia'),
+            ('TARJETA', 'Tarjeta'),
+            ('OTRO', 'Otro'),
+        ],
+        required=False,
+    )
+
     class Meta:
         model = PaqueteSesiones
         fields = [
             'paciente', 'especialista', 'servicio',
-            'sesiones_total', 'precio_paquete', 'monto_pagado',
+            'sesiones_total', 'precio_paquete',
             'fecha_inicio', 'fecha_vencimiento',
             'observaciones',
         ]
@@ -262,9 +323,6 @@ class PaqueteForm(forms.ModelForm):
                 'class': 'form-control', 'min': '1', 'max': '100',
             }),
             'precio_paquete': forms.NumberInput(attrs={
-                'class': 'form-control', 'step': '0.01', 'min': '0', 'placeholder': '0.00',
-            }),
-            'monto_pagado': forms.NumberInput(attrs={
                 'class': 'form-control', 'step': '0.01', 'min': '0', 'placeholder': '0.00',
             }),
             'fecha_inicio': forms.DateInput(
@@ -289,22 +347,42 @@ class PaqueteForm(forms.ModelForm):
         self.fields['servicio'].required = False
         self.fields['fecha_vencimiento'].required = False
         self.fields['precio_paquete'].required = False
-        self.fields['monto_pagado'].required = False
+        self.fields['pago_inicial'].initial = Decimal('0')
         self.fields['fecha_inicio'].required = False
     def clean_precio_paquete(self):
         return self.cleaned_data.get('precio_paquete') or Decimal('0')
 
-    def clean_monto_pagado(self):
-        return self.cleaned_data.get('monto_pagado') or Decimal('0')
+    def clean_pago_inicial(self):
+        return self.cleaned_data.get('pago_inicial') or Decimal('0')
 
     def clean(self):
         limpio = super().clean()
         precio = limpio.get('precio_paquete') or Decimal('0')
-        pagado = limpio.get('monto_pagado') or Decimal('0')
-        if pagado > precio and precio > 0:
-            self.add_error('monto_pagado', 'El monto pagado no puede superar el precio del paquete.')
+        pago = limpio.get('pago_inicial') or Decimal('0')
+        pagado_actual = self.instance.monto_pagado or Decimal('0')
+        if pagado_actual + pago > precio:
+            self.add_error('pago_inicial', 'El pago registrado supera el saldo del paquete.')
+        if pago and not limpio.get('metodo_pago'):
+            self.add_error('metodo_pago', 'Selecciona el método del nuevo pago.')
         fecha_inicio = limpio.get('fecha_inicio')
         fecha_venc = limpio.get('fecha_vencimiento')
         if fecha_inicio and fecha_venc and fecha_venc < fecha_inicio:
             self.add_error('fecha_vencimiento', 'La fecha de vencimiento no puede ser anterior a la de inicio.')
+        especialista = limpio.get('especialista')
+        servicio = limpio.get('servicio')
+        if especialista and servicio and especialista.especialidad != servicio:
+            self.add_error(
+                'especialista',
+                'El especialista seleccionado no corresponde al servicio del paquete.',
+            )
+        if (
+            self.instance.pk
+            and limpio.get('sesiones_total') != self.instance.sesiones_total
+            and self.instance.citas.exists()
+        ):
+            self.add_error(
+                'sesiones_total',
+                'No se puede cambiar el total porque el paquete ya tiene citas agendadas. '
+                'Edite primero sus citas desde el paquete.',
+            )
         return limpio

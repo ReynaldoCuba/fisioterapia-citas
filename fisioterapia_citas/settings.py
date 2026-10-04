@@ -20,9 +20,38 @@ if not SECRET_KEY:
         'Define una clave secreta antes de iniciar Django.'
     )
 
-DEBUG = False  # Cambiar a False si se expone fuera de la máquina local
-
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+DEBUG = os.environ.get('DJANGO_DEBUG', '').strip().lower() in {'1', 'true', 'yes'}
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        'DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost'
+    ).split(',')
+    if host.strip()
+]
+SECURE_SSL_REDIRECT = os.environ.get(
+    'DJANGO_SECURE_SSL_REDIRECT', ''
+).strip().lower() in {'1', 'true', 'yes'}
+SESSION_COOKIE_SECURE = SECURE_SSL_REDIRECT
+CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
+SECURE_HSTS_SECONDS = (
+    int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '0'))
+    if SECURE_SSL_REDIRECT else 0
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = (
+    SECURE_HSTS_SECONDS > 0
+    and os.environ.get('DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS', '').strip().lower()
+    in {'1', 'true', 'yes'}
+)
+SECURE_HSTS_PRELOAD = (
+    SECURE_HSTS_SECONDS >= 31536000
+    and SECURE_HSTS_INCLUDE_SUBDOMAINS
+    and os.environ.get('DJANGO_SECURE_HSTS_PRELOAD', '').strip().lower()
+    in {'1', 'true', 'yes'}
+)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
+if os.environ.get('DJANGO_TRUST_X_FORWARDED_PROTO', '').strip().lower() in {'1', 'true', 'yes'}:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # ------------------------------------------------------------------
 # APLICACIONES
@@ -101,9 +130,11 @@ USE_TZ = True
 # ------------------------------------------------------------------
 # ARCHIVOS ESTÁTICOS
 # ------------------------------------------------------------------
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'citas' / 'static']
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -117,3 +148,25 @@ LOGOUT_REDIRECT_URL = 'login'
 # Nombres de los grupos de permisos que usa la aplicación
 GRUPO_ADMINISTRADORES = 'Administradores'
 GRUPO_RECEPCIONISTAS = 'Recepcionistas'
+GRUPO_PROFESIONALES_CLINICOS = 'Profesionales clínicos'
+
+BACKUP_RETENTION_DAYS = int(os.environ.get('DJANGO_BACKUP_RETENTION_DAYS', '30'))
+BACKUP_DIR = Path(os.environ.get('DJANGO_BACKUP_DIR', BASE_DIR / 'backups'))
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'audit_console': {
+            'class': 'logging.StreamHandler',
+            'level': 'INFO',
+        },
+    },
+    'loggers': {
+        'citas.audit': {
+            'handlers': ['audit_console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}

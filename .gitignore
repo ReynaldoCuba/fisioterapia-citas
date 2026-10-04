@@ -6,3 +6,5 @@ db.sqlite3
 .env.*
 !.env.example
 staticfiles/
+media/
+backups/

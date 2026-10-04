@@ -83,6 +83,19 @@
           <span class="badge bg-danger">Sin pago</span>
         {% endif %}
       </div>
+      <hr>
+      <h6 class="text-muted">Historial de pagos</h6>
+      {% for pago in pagos %}
+        <div class="d-flex justify-content-between small py-1">
+          <span>{{ pago.metodo|capfirst }}{% if pago.es_heredado %} · saldo heredado{% endif %}</span>
+          <strong>S/ {{ pago.monto|floatformat:2 }}</strong>
+        </div>
+        <div class="text-muted small">
+          {% if pago.fecha_pago %}{{ pago.fecha_pago|date:"d/m/Y H:i" }}{% else %}Fecha original desconocida{% endif %}
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No hay transacciones registradas.</p>
+      {% endfor %}
     </div>
 
   </div>
@@ -119,7 +132,13 @@
         </dd>
 
         <dt class="col-5">Registrado por</dt>
-        <dd class="col-7">{{ paquete.creado_por.get_full_name|default:paquete.creado_por.username|default:"—" }}</dd>
+        <dd class="col-7">
+          {% if paquete.creado_por %}
+            {{ paquete.creado_por.get_full_name|default:paquete.creado_por.username }}
+          {% else %}
+            —
+          {% endif %}
+        </dd>
 
         <dt class="col-5">Creado el</dt>
         <dd class="col-7">{{ paquete.creado_en|date:"d/m/Y H:i" }}</dd>

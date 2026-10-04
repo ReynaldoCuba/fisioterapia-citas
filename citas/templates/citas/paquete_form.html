@@ -67,10 +67,17 @@
             {% endif %}
           </div>
           <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">Monto pagado (S/)</label>
-            {{ formulario.monto_pagado }}
-            {% if formulario.monto_pagado.errors %}
-              <div class="text-danger small mt-1">{{ formulario.monto_pagado.errors|join:", " }}</div>
+            <label class="form-label fw-semibold">Nuevo pago a registrar (S/)</label>
+            {{ formulario.pago_inicial }}
+            {% if formulario.pago_inicial.errors %}
+              <div class="text-danger small mt-1">{{ formulario.pago_inicial.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold">Método de pago</label>
+            {{ formulario.metodo_pago }}
+            {% if formulario.metodo_pago.errors %}
+              <div class="text-danger small mt-1">{{ formulario.metodo_pago.errors|join:", " }}</div>
             {% endif %}
           </div>
         </div>
