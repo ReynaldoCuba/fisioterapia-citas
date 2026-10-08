@@ -24,12 +24,10 @@ DEBUG = os.environ.get('DJANGO_DEBUG', '').strip().lower() in {'1', 'true', 'yes
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get(
-        'DJANGO_ALLOWED_HOSTS',
-        '127.0.0.1,localhost,reynaldocuba.pythonanywhere.com',
+        'DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost'
     ).split(',')
     if host.strip()
 ]
-CSRF_TRUSTED_ORIGINS = ['https://reynaldocuba.pythonanywhere.com']
 SECURE_SSL_REDIRECT = os.environ.get(
     'DJANGO_SECURE_SSL_REDIRECT', ''
 ).strip().lower() in {'1', 'true', 'yes'}
