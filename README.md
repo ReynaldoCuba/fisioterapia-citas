@@ -34,10 +34,10 @@ Los totales y pagos existentes se conservan al migrar. Para cada saldo pagado ex
 
 ## Seguridad de producción
 
-`SECRET_KEY` es obligatoria y se toma de `DJANGO_SECRET_KEY`. Configura los hosts explícitos separados por comas, por ejemplo:
+`SECRET_KEY` es obligatoria y se toma de `DJANGO_SECRET_KEY`. `DJANGO_ALLOWED_HOSTS` acepta hosts explícitos separados por comas. Por defecto se permiten `127.0.0.1`, `localhost` y `reynaldocuba.pythonanywhere.com`. Si defines la variable, reemplaza esa lista predeterminada; incluye el dominio exacto de la aplicación:
 
 ```text
-DJANGO_ALLOWED_HOSTS=mi-dominio.example,www.mi-dominio.example
+DJANGO_ALLOWED_HOSTS=reynaldocuba.pythonanywhere.com
 DJANGO_DEBUG=0
 DJANGO_SECURE_SSL_REDIRECT=1
 DJANGO_SECURE_HSTS_SECONDS=0
@@ -47,7 +47,7 @@ Activa primero HTTPS en el host y confirma que está operativo antes de poner `D
 
 En **PythonAnywhere**:
 
-1. Configura `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` con el dominio exacto de la aplicación y `DJANGO_DEBUG=0` mediante el mecanismo de variables de entorno disponible en tu plan o el archivo WSGI privado no versionado.
+1. Configura `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS=reynaldocuba.pythonanywhere.com` y `DJANGO_DEBUG=0` mediante el mecanismo de variables de entorno disponible en tu plan o el archivo WSGI privado no versionado. El origen HTTPS para CSRF de este dominio ya está configurado.
 2. Ejecuta en la consola del entorno virtual: `python manage.py migrate` y `python manage.py configurar_grupos`.
 3. Configura HTTPS en la pestaña **Web** y prueba inicio de sesión, formularios y CSRF bajo HTTPS. Luego establece `DJANGO_SECURE_SSL_REDIRECT=1`; recarga la aplicación. Mantén HSTS apagado hasta verificar el dominio y todos sus subdominios.
 4. Define la ruta de respaldo mediante `DJANGO_BACKUP_DIR` en un directorio privado persistente con espacio y permisos restringidos. No incluyas las copias en el repositorio ni las publiques/subas a servicios externos.

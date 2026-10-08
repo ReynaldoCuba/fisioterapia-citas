@@ -1,131 +1,128 @@
 {% extends "citas/base.html" %}
-{% block titulo %}{% if modo == 'crear' %}Nuevo Paquete{% else %}Editar Paquete #{{ paquete.pk }}{% endif %}{% endblock %}
+{% block titulo %}{% if modo == 'crear' %}Nuevo paquete{% else %}Editar paquete #{{ paquete.pk }}{% endif %}{% endblock %}
 
 {% block contenido %}
-<div class="mb-4">
-  <a href="{% url 'lista_paquetes' %}" class="text-decoration-none text-muted small">← Paquetes</a>
-  <h2 class="mt-1">
-    {% if modo == 'crear' %}📦 Nuevo paquete de sesiones{% else %}✏️ Editar paquete #{{ paquete.pk }}{% endif %}
-  </h2>
+<div class="cita-form-encabezado paquetes-encabezado-form">
+  <div>
+    <a href="{% url 'lista_paquetes' %}" class="paquetes-volver">← Paquetes</a>
+    <span class="cita-form-etiqueta">SEGUIMIENTO DE TRATAMIENTOS</span>
+    <h2 class="mb-1">{% if modo == 'crear' %}Nuevo paquete de sesiones{% else %}Editar paquete #{{ paquete.pk }}{% endif %}</h2>
+    <p class="mb-0">{% if modo == 'crear' %}Registra las sesiones y los datos del tratamiento.{% else %}Actualiza la información y el calendario de sesiones.{% endif %}</p>
+  </div>
+  <div class="cita-form-icono" aria-hidden="true">▤</div>
 </div>
 
 <div class="row justify-content-center">
-  <div class="col-12 col-lg-8">
-    <div class="card border-0 shadow-sm p-4">
-      <form method="post" novalidate>
-        {% csrf_token %}
+  <div class="col-12 col-xl-10">
+    <form method="post" class="card cita-form-card paquete-form-card bg-white">
+      {% csrf_token %}
 
-        {# --- errores no de campo --- #}
-        {% if formulario.non_field_errors %}
-        <div class="alert alert-danger">
-          {% for error in formulario.non_field_errors %}{{ error }}{% endfor %}
+      {% if formulario.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          {% for error in formulario.non_field_errors %}<div>{{ error }}</div>{% endfor %}
         </div>
-        {% endif %}
+      {% endif %}
 
-        {# --- Paciente y Especialista --- #}
-        <div class="row g-3 mb-3">
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">Paciente <span class="text-danger">*</span></label>
+      <section class="cita-form-seccion" aria-labelledby="paquete-datos-titulo">
+        <div class="cita-form-seccion-titulo">
+          <span class="cita-form-seccion-icono" aria-hidden="true">♙</span>
+          <div>
+            <h5 id="paquete-datos-titulo" class="mb-0">Datos del tratamiento</h5>
+            <small>Asigna el paquete al paciente y define el servicio.</small>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.paciente.id_for_label }}" class="form-label">Paciente <span class="text-danger" aria-hidden="true">*</span></label>
             {{ formulario.paciente }}
-            {% if formulario.paciente.errors %}
-              <div class="text-danger small mt-1">{{ formulario.paciente.errors|join:", " }}</div>
-            {% endif %}
+            {% if formulario.paciente.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.paciente.errors|join:", " }}</div>{% endif %}
           </div>
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">Especialista</label>
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.especialista.id_for_label }}" class="form-label">Especialista <span class="text-danger" aria-hidden="true">*</span></label>
             {{ formulario.especialista }}
-            {% if formulario.especialista.errors %}
-              <div class="text-danger small mt-1">{{ formulario.especialista.errors|join:", " }}</div>
-            {% endif %}
+            {% if formulario.especialista.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.especialista.errors|join:", " }}</div>{% endif %}
           </div>
-        </div>
-
-        {# --- Servicio y sesiones --- #}
-        <div class="row g-3 mb-3">
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">Servicio</label>
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.servicio.id_for_label }}" class="form-label">Servicio</label>
             {{ formulario.servicio }}
+            {% if formulario.servicio.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.servicio.errors|join:", " }}</div>{% endif %}
           </div>
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">
-              Número de sesiones <span class="text-danger">*</span>
-            </label>
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.sesiones_total.id_for_label }}" class="form-label">Número de sesiones <span class="text-danger" aria-hidden="true">*</span></label>
             {{ formulario.sesiones_total }}
-            {% if formulario.sesiones_total.errors %}
-              <div class="text-danger small mt-1">{{ formulario.sesiones_total.errors|join:", " }}</div>
-            {% endif %}
+            {% if formulario.sesiones_total.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.sesiones_total.errors|join:", " }}</div>{% endif %}
           </div>
         </div>
+      </section>
 
-        {# --- Precios --- #}
-        <div class="row g-3 mb-3">
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">Precio del paquete (S/)</label>
+      <section class="cita-form-seccion" aria-labelledby="paquete-pago-titulo">
+        <div class="cita-form-seccion-titulo">
+          <span class="cita-form-seccion-icono" aria-hidden="true">S/</span>
+          <div>
+            <h5 id="paquete-pago-titulo" class="mb-0">Información de pago</h5>
+            <small>Indica el precio del paquete y el importe recibido.</small>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.precio_paquete.id_for_label }}" class="form-label">Precio del paquete (S/)</label>
             {{ formulario.precio_paquete }}
-            {% if formulario.precio_paquete.errors %}
-              <div class="text-danger small mt-1">{{ formulario.precio_paquete.errors|join:", " }}</div>
-            {% endif %}
+            {% if formulario.precio_paquete.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.precio_paquete.errors|join:", " }}</div>{% endif %}
           </div>
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">Nuevo pago a registrar (S/)</label>
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.pago_inicial.id_for_label }}" class="form-label">Nuevo pago a registrar (S/)</label>
             {{ formulario.pago_inicial }}
-            {% if formulario.pago_inicial.errors %}
-              <div class="text-danger small mt-1">{{ formulario.pago_inicial.errors|join:", " }}</div>
-            {% endif %}
+            {% if formulario.pago_inicial.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.pago_inicial.errors|join:", " }}</div>{% endif %}
           </div>
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">Método de pago</label>
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.metodo_pago.id_for_label }}" class="form-label">Método de pago</label>
             {{ formulario.metodo_pago }}
-            {% if formulario.metodo_pago.errors %}
-              <div class="text-danger small mt-1">{{ formulario.metodo_pago.errors|join:", " }}</div>
-            {% endif %}
+            {% if formulario.metodo_pago.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.metodo_pago.errors|join:", " }}</div>{% endif %}
           </div>
-        </div>
-
-        {# --- Fecha de vencimiento (la de inicio se toma sola de la 1ra sesión) --- #}
-        <div class="row g-3 mb-3">
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-semibold">
-              Fecha de vencimiento
-              <span class="text-muted fw-normal small">(opcional)</span>
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.fecha_vencimiento.id_for_label }}" class="form-label">
+              Fecha de vencimiento <span class="text-muted fw-normal">(opcional)</span>
             </label>
             {{ formulario.fecha_vencimiento }}
-            {% if formulario.fecha_vencimiento.errors %}
-              <div class="text-danger small mt-1">{{ formulario.fecha_vencimiento.errors|join:", " }}</div>
-            {% endif %}
+            {% if formulario.fecha_vencimiento.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.fecha_vencimiento.errors|join:", " }}</div>{% endif %}
           </div>
         </div>
+      </section>
 
-        {# --- Fecha y hora de cada sesión --- #}
-        <div class="mb-3">
-          <label class="form-label fw-semibold d-block">
-            Fecha y hora de cada sesión <span class="text-danger">*</span>
-          </label>
-          <small class="text-muted d-block mb-2">
-            Los campos se generan solos según el "Número de sesiones" de arriba.
-          </small>
-          <div id="contenedor-sesiones"></div>
-          {% if error_sesiones %}
-            <div class="text-danger small mt-2">{{ error_sesiones }}</div>
-          {% endif %}
+      <section class="cita-form-seccion" aria-labelledby="paquete-sesiones-titulo">
+        <div class="cita-form-seccion-titulo">
+          <span class="cita-form-seccion-icono" aria-hidden="true">◷</span>
+          <div>
+            <h5 id="paquete-sesiones-titulo" class="mb-0">Calendario de sesiones</h5>
+            <small>Completa una fecha y un horario para cada sesión.</small>
+          </div>
         </div>
+        <p class="paquete-ayuda-sesiones">Las filas se generan según el número de sesiones indicado arriba.</p>
+        <div id="contenedor-sesiones" class="paquete-sesiones-lista" aria-live="polite"></div>
+        {% if error_sesiones %}
+          <div class="paquete-campo-error mt-2" role="alert">{{ error_sesiones }}</div>
+        {% endif %}
+      </section>
 
-        {# --- Observaciones --- #}
-        <div class="mb-4">
-          <label class="form-label fw-semibold">Observaciones</label>
-          {{ formulario.observaciones }}
+      <section class="cita-form-seccion cita-form-seccion-final" aria-labelledby="paquete-observaciones-titulo">
+        <div class="cita-form-seccion-titulo">
+          <span class="cita-form-seccion-icono" aria-hidden="true">✎</span>
+          <div>
+            <h5 id="paquete-observaciones-titulo" class="mb-0">Observaciones</h5>
+            <small>Agrega cualquier detalle adicional del paquete.</small>
+          </div>
         </div>
+        {{ formulario.observaciones }}
+        {% if formulario.observaciones.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.observaciones.errors|join:", " }}</div>{% endif %}
+      </section>
 
-        {# --- Botones --- #}
-        <div class="d-flex gap-2 justify-content-end">
-          <a href="{% url 'lista_paquetes' %}" class="btn btn-outline-secondary rounded-pill px-4">Cancelar</a>
-          <button type="submit" class="btn btn-primary rounded-pill px-4">
-            {% if modo == 'crear' %}Crear paquete{% else %}Guardar cambios{% endif %}
-          </button>
-        </div>
-
-      </form>
-    </div>
+      <div class="cita-form-acciones paquete-form-acciones">
+        <a href="{% url 'lista_paquetes' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary px-4">
+          {% if modo == 'crear' %}Crear paquete{% else %}Guardar cambios{% endif %}
+        </button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -137,24 +134,48 @@ document.addEventListener('DOMContentLoaded', function () {
     const previas = JSON.parse(document.getElementById('sesiones-previas').textContent || '[]');
 
     function generarFilas() {
-        const total = parseInt(inputTotal.value, 10) || 0;
+        const total = Math.min(parseInt(inputTotal.value, 10) || 0, 100);
         contenedor.innerHTML = '';
         for (let i = 0; i < total; i++) {
             const valores = previas[i] || {};
             const fila = document.createElement('div');
-            fila.className = 'row g-2 mb-2 align-items-center';
-            fila.innerHTML = `
-                <div class="col-auto fw-semibold text-muted" style="width: 70px;">Sesión ${i + 1}</div>
-                <div class="col-12 col-md-4">
-                    <input type="date" class="form-control" name="sesion_fecha_${i}" value="${valores.fecha || ''}" required>
-                </div>
-                <div class="col-6 col-md-3">
-                    <input type="time" class="form-control" name="sesion_hora_inicio_${i}" value="${valores.hora_inicio || ''}" required>
-                </div>
-                <div class="col-6 col-md-3">
-                    <input type="time" class="form-control" name="sesion_hora_fin_${i}" value="${valores.hora_fin || ''}" required>
-                </div>
-            `;
+            fila.className = 'row g-2 mb-2 align-items-end paquete-sesion-fila';
+
+            const numero = document.createElement('div');
+            numero.className = 'col-12 col-md-2';
+            const numeroTexto = document.createElement('span');
+            numeroTexto.className = 'paquete-sesion-numero';
+            numeroTexto.textContent = 'Sesión ' + (i + 1);
+            numero.appendChild(numeroTexto);
+            fila.appendChild(numero);
+
+            [
+                { campo: 'fecha', etiqueta: 'Fecha', tipo: 'date', clase: 'col-12 col-sm-6 col-md-4' },
+                { campo: 'hora_inicio', etiqueta: 'Hora de inicio', tipo: 'time', clase: 'col-6 col-sm-3 col-md-3' },
+                { campo: 'hora_fin', etiqueta: 'Hora de fin', tipo: 'time', clase: 'col-6 col-sm-3 col-md-3' }
+            ].forEach(function (definicion) {
+                const id = 'sesion-' + definicion.campo.replace('_', '-') + '-' + i;
+                const columna = document.createElement('div');
+                columna.className = definicion.clase;
+
+                const etiqueta = document.createElement('label');
+                etiqueta.className = 'form-label';
+                etiqueta.htmlFor = id;
+                etiqueta.textContent = definicion.etiqueta;
+
+                const campo = document.createElement('input');
+                campo.id = id;
+                campo.type = definicion.tipo;
+                campo.className = 'form-control';
+                campo.name = 'sesion_' + definicion.campo + '_' + i;
+                campo.value = valores[definicion.campo] || '';
+                campo.required = true;
+
+                columna.appendChild(etiqueta);
+                columna.appendChild(campo);
+                fila.appendChild(columna);
+            });
+
             contenedor.appendChild(fila);
         }
     }
@@ -163,5 +184,4 @@ document.addEventListener('DOMContentLoaded', function () {
     generarFilas();
 });
 </script>
-
 {% endblock %}
