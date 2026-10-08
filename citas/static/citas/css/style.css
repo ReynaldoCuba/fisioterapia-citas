@@ -498,6 +498,14 @@ a {
     color: #71808a;
 }
 
+.semana-vistas,
+.mes-vistas,
+.citas-lista-vistas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
 .semana-controles {
     display: flex;
     align-items: flex-end;
@@ -609,6 +617,182 @@ a {
     color: #9aafb2;
     font-size: 0.85rem;
     text-align: center;
+}
+
+/* --- Vista mensual --- */
+.mes-encabezado {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.mes-encabezado h2 {
+    color: #26373e;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.mes-encabezado p {
+    color: #71808a;
+}
+
+.mes-controles {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding: 1rem;
+    background-color: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(21, 67, 78, 0.05);
+}
+
+.mes-navegacion {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.mes-filtro {
+    min-width: 265px;
+}
+
+.mes-filtro .form-select {
+    border-color: #cfe3e1;
+}
+
+.mes-calendario-contenedor {
+    overflow-x: auto;
+    background: white;
+    border: 1px solid #e1eceb;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(21, 67, 78, 0.06);
+}
+
+.mes-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(130px, 1fr));
+    min-width: 910px;
+}
+
+.mes-dia-semana {
+    padding: 0.7rem 0.5rem;
+    color: #52656c;
+    background-color: #eef8f7;
+    border-bottom: 1px solid #d6eeeb;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: center;
+}
+
+.mes-dia {
+    min-height: 150px;
+    padding: 0.45rem;
+    border-right: 1px solid #e8f0ef;
+    border-bottom: 1px solid #e8f0ef;
+}
+
+.mes-dia:nth-child(7n) {
+    border-right: 0;
+}
+
+.mes-dia-fuera {
+    background-color: #f8fbfb;
+}
+
+.mes-dia-numero {
+    width: 1.8rem;
+    height: 1.8rem;
+    margin-bottom: 0.35rem;
+    color: #52656c;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.8rem;
+    text-align: center;
+}
+
+.mes-domingo .mes-dia-numero {
+    color: #c74743;
+}
+
+.mes-dia-citas {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.mes-cita {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    padding: 0.4rem;
+    color: #26373e;
+    text-decoration: none;
+    background-color: #fbfdfd;
+    border: 1px solid #dce9e8;
+    border-left: 3px solid var(--fisana-teal);
+    border-radius: 7px;
+}
+
+.mes-cita:hover {
+    color: #26373e;
+    border-color: var(--fisana-teal);
+    box-shadow: 0 2px 7px rgba(0, 164, 155, 0.12);
+}
+
+.mes-cita-hora {
+    color: var(--fisana-teal);
+    font-size: 0.8rem;
+}
+
+.mes-cita-paciente {
+    font-size: 0.76rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.mes-cita-detalle {
+    color: #71808a;
+    font-size: 0.68rem;
+    overflow-wrap: anywhere;
+}
+
+.mes-cita-estado {
+    align-self: flex-start;
+    padding: 0.12rem 0.35rem;
+    color: #40545a;
+    background: #edf1f2;
+    border-radius: 5px;
+    font-size: 0.64rem;
+    font-weight: 700;
+}
+
+.mes-cita-estado-confirmada,
+.mes-cita-estado-atendida {
+    color: #176447;
+    background: #e3f5ec;
+}
+
+.mes-cita-estado-cancelada,
+.mes-cita-estado-no_asistio {
+    color: #a32937;
+    background: #fff0f0;
+}
+
+.mes-cita-estado-reprogramada {
+    color: #785b12;
+    background: #fff5d9;
+}
+
+.mes-sin-citas {
+    padding: 0.2rem;
+    color: #9aafb2;
+    font-size: 0.7rem;
 }
 
 /* --- Panel principal --- */
@@ -757,8 +941,30 @@ a {
         flex-direction: column;
     }
 
+    .mes-encabezado,
+    .mes-controles {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .mes-filtro {
+        min-width: 100%;
+    }
+
     .semana-navegacion {
         flex-wrap: wrap;
+    }
+
+    .semana-vistas,
+    .mes-vistas,
+    .citas-lista-vistas {
+        flex-direction: column;
+    }
+
+    .semana-vistas .btn,
+    .mes-vistas .btn,
+    .citas-lista-vistas .btn {
+        width: 100%;
     }
 
     .semana-filtro {

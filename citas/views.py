@@ -384,6 +384,81 @@ def lista_citas_semana(request):
     }
     return render(request, 'citas/cita_semana.html', contexto)
 
+
+@never_cache
+@login_required
+def lista_citas_mes(request):
+    """Muestra las citas del mes seleccionado agrupadas en semanas."""
+    hoy = date.today()
+    try:
+        mes_actual = int(request.GET.get('mes', hoy.month))
+        anio_actual = int(request.GET.get('anio', hoy.year))
+        if not 1 <= mes_actual <= 12 or not 1 <= anio_actual <= 9999:
+            raise ValueError
+    except (TypeError, ValueError):
+        mes_actual = hoy.month
+        anio_actual = hoy.year
+
+    primer_dia = date(anio_actual, mes_actual, 1)
+    ultimo_dia = date(
+        anio_actual, mes_actual, calendar.monthrange(anio_actual, mes_actual)[1]
+    )
+    especialista_id = request.GET.get('especialista')
+    try:
+        especialista_seleccionado = int(especialista_id) if especialista_id else None
+    except (TypeError, ValueError):
+        especialista_seleccionado = None
+
+    citas = (
+        Cita.objects.filter(fecha__range=(primer_dia, ultimo_dia))
+        .select_related('paciente', 'especialista')
+        .order_by('fecha', 'hora_inicio')
+    )
+    if especialista_seleccionado is not None:
+        citas = citas.filter(especialista_id=especialista_seleccionado)
+
+    citas_por_fecha = {}
+    for cita in citas:
+        citas_por_fecha.setdefault(cita.fecha, []).append(cita)
+
+    calendario_mes = calendar.Calendar(firstweekday=0)
+    semanas_mes = [
+        [
+            {
+                'fecha': date(anio_actual, mes_actual, dia) if dia else None,
+                'citas': citas_por_fecha.get(date(anio_actual, mes_actual, dia), [])
+                if dia else [],
+            }
+            for dia in semana
+        ]
+        for semana in calendario_mes.monthdayscalendar(anio_actual, mes_actual)
+    ]
+
+    mes_anterior = (
+        date(anio_actual - 1, 12, 1) if mes_actual == 1 and anio_actual > 1
+        else date(anio_actual, mes_actual - 1, 1) if mes_actual > 1
+        else None
+    )
+    mes_siguiente = (
+        date(anio_actual + 1, 1, 1) if mes_actual == 12 and anio_actual < 9999
+        else date(anio_actual, mes_actual + 1, 1) if mes_actual < 12
+        else None
+    )
+
+    return render(request, 'citas/cita_mes.html', {
+        'mes_actual': mes_actual,
+        'anio_actual': anio_actual,
+        'nombre_mes': MESES_NOMBRE[mes_actual],
+        'primer_dia_mes': primer_dia,
+        'ultimo_dia_mes': ultimo_dia,
+        'mes_anterior': mes_anterior,
+        'mes_siguiente': mes_siguiente,
+        'mes_hoy': date(hoy.year, hoy.month, 1),
+        'semanas_mes': semanas_mes,
+        'especialistas': Especialista.objects.filter(activo=True),
+        'especialista_seleccionado': especialista_seleccionado,
+    })
+
 @never_cache
 @solo_personal_operativo
 def crear_cita(request):

@@ -1,0 +1,78 @@
+{% extends 'citas/base.html' %}
+{% block titulo %}Vista mensual de citas{% endblock %}
+{% block contenido %}
+<div class="mes-encabezado">
+  <div>
+    <span class="semana-etiqueta">AGENDA MENSUAL</span>
+    <h2 class="mb-1">{{ nombre_mes|title }} {{ anio_actual }}</h2>
+    <p class="mb-0">Consulta las citas programadas y su estado en cada día del mes.</p>
+  </div>
+  <div class="mes-vistas">
+    <a href="{% url 'lista_citas' %}?fecha={{ primer_dia_mes|date:'Y-m-d' }}" class="btn btn-outline-secondary">VISTA DIARIA</a>
+    <a href="{% url 'lista_citas_semana' %}?fecha={{ primer_dia_mes|date:'Y-m-d' }}{% if especialista_seleccionado %}&especialista={{ especialista_seleccionado }}{% endif %}" class="btn btn-outline-secondary">VISTA SEMANAL</a>
+  </div>
+</div>
+
+<div class="mes-controles">
+  <div class="mes-navegacion">
+    {% if mes_anterior %}
+    <a href="?mes={{ mes_anterior|date:'n' }}&anio={{ mes_anterior|date:'Y' }}{% if especialista_seleccionado %}&especialista={{ especialista_seleccionado }}{% endif %}" class="btn btn-outline-secondary">&laquo; MES ANTERIOR</a>
+    {% else %}
+    <span class="btn btn-outline-secondary disabled" aria-disabled="true">&laquo; MES ANTERIOR</span>
+    {% endif %}
+    <a href="?mes={{ mes_hoy|date:'n' }}&anio={{ mes_hoy|date:'Y' }}{% if especialista_seleccionado %}&especialista={{ especialista_seleccionado }}{% endif %}" class="btn btn-primary">MES ACTUAL</a>
+    {% if mes_siguiente %}
+    <a href="?mes={{ mes_siguiente|date:'n' }}&anio={{ mes_siguiente|date:'Y' }}{% if especialista_seleccionado %}&especialista={{ especialista_seleccionado }}{% endif %}" class="btn btn-outline-secondary">MES SIGUIENTE &raquo;</a>
+    {% else %}
+    <span class="btn btn-outline-secondary disabled" aria-disabled="true">MES SIGUIENTE &raquo;</span>
+    {% endif %}
+  </div>
+
+  <form method="get" class="mes-filtro">
+    <input type="hidden" name="mes" value="{{ mes_actual }}">
+    <input type="hidden" name="anio" value="{{ anio_actual }}">
+    <label class="visually-hidden" for="filtro-especialista-mes">Filtrar por especialista</label>
+    <select id="filtro-especialista-mes" name="especialista" class="form-select" onchange="this.form.submit()">
+      <option value="">Todos los especialistas</option>
+      {% for especialista in especialistas %}
+      <option value="{{ especialista.pk }}" {% if especialista.pk == especialista_seleccionado %}selected{% endif %}>{{ especialista }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="mes-calendario-contenedor">
+  <div class="mes-grid">
+    <div class="mes-dia-semana">LUN</div>
+    <div class="mes-dia-semana">MAR</div>
+    <div class="mes-dia-semana">MIÉ</div>
+    <div class="mes-dia-semana">JUE</div>
+    <div class="mes-dia-semana">VIE</div>
+    <div class="mes-dia-semana">SÁB</div>
+    <div class="mes-dia-semana mes-domingo">DOM</div>
+    {% for semana in semanas_mes %}
+      {% for dia in semana %}
+        {% if dia.fecha %}
+        <section class="mes-dia {% if dia.fecha|date:'w' == '0' %}mes-domingo{% endif %}" aria-label="{{ dia.fecha|date:'l d/m/Y' }}">
+          <div class="mes-dia-numero">{{ dia.fecha|date:"j" }}</div>
+          <div class="mes-dia-citas">
+            {% for cita in dia.citas %}
+            <a href="{% url 'editar_cita' cita.pk %}" class="mes-cita">
+              <strong class="mes-cita-hora">{{ cita.hora_inicio|time:"H:i" }}</strong>
+              <span class="mes-cita-paciente">{{ cita.paciente.nombres_apellidos }}</span>
+              <span class="mes-cita-detalle">{{ cita.especialista }} · {{ cita.get_motivo_display|default:"Sin servicio" }}</span>
+              <span class="mes-cita-estado mes-cita-estado-{{ cita.estado|lower }}">{{ cita.get_estado_display }}</span>
+            </a>
+            {% empty %}
+            <span class="mes-sin-citas">Sin citas</span>
+            {% endfor %}
+          </div>
+        </section>
+        {% else %}
+        <div class="mes-dia mes-dia-fuera" aria-hidden="true"></div>
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

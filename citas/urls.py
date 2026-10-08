@@ -23,6 +23,7 @@ urlpatterns = [
     # Citas
     path('citas/', views.lista_citas, name='lista_citas'),
     path('citas/semana/', views.lista_citas_semana, name='lista_citas_semana'),
+    path('citas/mes/', views.lista_citas_mes, name='lista_citas_mes'),
     path('citas/nueva/', views.crear_cita, name='crear_cita'),
     path('citas/<int:pk>/editar/', views.editar_cita, name='editar_cita'),
     path('citas/<int:pk>/estado/<str:nuevo_estado>/', views.cambiar_estado_cita, name='cambiar_estado_cita'),

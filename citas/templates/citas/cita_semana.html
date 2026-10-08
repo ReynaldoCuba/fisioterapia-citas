@@ -5,7 +5,10 @@
     <h2 class="mb-1">{{ titulo_semana }}</h2>
     <p class="mb-0">Organiza y revisa las citas programadas por día.</p>
   </div>
-  <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">VISTA DIARIA</a>
+  <div class="semana-vistas">
+    <a href="{% url 'lista_citas' %}?fecha={{ inicio_semana|date:'Y-m-d' }}" class="btn btn-outline-secondary">VISTA DIARIA</a>
+    <a href="{% url 'lista_citas_mes' %}?mes={{ inicio_semana|date:'n' }}&anio={{ inicio_semana|date:'Y' }}{% if especialista_seleccionado %}&especialista={{ especialista_seleccionado }}{% endif %}" class="btn btn-outline-secondary">VISTA MENSUAL</a>
+  </div>
 </div>
 
 <div class="semana-controles">

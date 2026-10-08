@@ -42,7 +42,8 @@
   </div>
   <div class="inicio-vistas">
     <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">VISTA DIARIA</a>
-    <a href="{% url 'lista_citas_semana' %}" class="btn btn-outline-secondary">VISTA SEMANAL</a>
+    <a href="{% url 'lista_citas_semana' %}?fecha={{ fecha|date:'Y-m-d' }}" class="btn btn-outline-secondary">VISTA SEMANAL</a>
+    <a href="{% url 'lista_citas_mes' %}?mes={{ fecha|date:'n' }}&anio={{ fecha|date:'Y' }}" class="btn btn-outline-secondary">VISTA MENSUAL</a>
   </div>
 </div>
 

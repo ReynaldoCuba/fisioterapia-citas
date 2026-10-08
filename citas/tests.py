@@ -6,6 +6,7 @@ from datetime import date, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission, User
 from django.core.management.base import CommandError
 from django.core.management import call_command
@@ -496,3 +497,115 @@ class BackupCommandTests(TestCase):
                 (media_destination / 'archivo.txt').read_text(encoding='utf-8'),
                 'media guardada',
             )
+class VistaMensualCitasTests(TestCase):
+    def setUp(self):
+        usuario = get_user_model().objects.create_user(
+            username='agenda', password='prueba-segura'
+        )
+        self.client.force_login(usuario)
+        self.especialista = Especialista.objects.create(
+            nombres='Ana', apellidos='Terapeuta', especialidad='FISIOTERAPIA'
+        )
+        self.otro_especialista = Especialista.objects.create(
+            nombres='Luis', apellidos='Clinico', especialidad='MEDICINA_GENERAL'
+        )
+        self.paciente = Paciente.objects.create(
+            nombres_apellidos='Paciente de prueba',
+            dni='12345678',
+            fecha_nacimiento=date(1990, 1, 1),
+            sexo='F',
+        )
+
+    def crear_cita(self, fecha, especialista=None, **datos):
+        return Cita.objects.create(
+            paciente=self.paciente,
+            especialista=especialista or self.especialista,
+            fecha=fecha,
+            hora_inicio=time(9, 0),
+            hora_fin=time(10, 0),
+            motivo='FISIOTERAPIA',
+            **datos,
+        )
+
+    def test_mes_filtra_citas_y_navega_entre_anios(self):
+        self.crear_cita(date(2025, 12, 31), estado='CONFIRMADA')
+        self.crear_cita(date(2026, 1, 1), especialista=self.otro_especialista)
+        self.crear_cita(date(2026, 2, 1))
+
+        response = self.client.get(
+            reverse('lista_citas_mes'), {'mes': 12, 'anio': 2025}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['primer_dia_mes'], date(2025, 12, 1))
+        self.assertEqual(response.context['ultimo_dia_mes'], date(2025, 12, 31))
+        self.assertEqual(response.context['mes_siguiente'], date(2026, 1, 1))
+        self.assertEqual(response.context['mes_anterior'], date(2025, 11, 1))
+        enero = self.client.get(
+            reverse('lista_citas_mes'), {'mes': 1, 'anio': 2026}
+        )
+        self.assertEqual(enero.context['mes_anterior'], date(2025, 12, 1))
+        self.assertEqual(enero.context['mes_siguiente'], date(2026, 2, 1))
+        citas = [
+            cita
+            for semana in response.context['semanas_mes']
+            for dia in semana
+            for cita in dia['citas']
+        ]
+        self.assertEqual(len(citas), 1)
+        self.assertEqual(citas[0].fecha, date(2025, 12, 31))
+        html = response.content.decode()
+        self.assertIn('Paciente De Prueba', html)
+        self.assertIn('Confirmada', html)
+
+    def test_filtro_especialista_y_dias_fuera_del_mes(self):
+        self.crear_cita(date(2024, 2, 29))
+        self.crear_cita(date(2024, 2, 1), especialista=self.otro_especialista)
+
+        response = self.client.get(
+            reverse('lista_citas_mes'),
+            {'mes': 2, 'anio': 2024, 'especialista': self.especialista.pk},
+        )
+
+        self.assertEqual(response.context['ultimo_dia_mes'], date(2024, 2, 29))
+        self.assertEqual(len(response.context['semanas_mes']), 5)
+        dias = [
+            celda['fecha']
+            for semana in response.context['semanas_mes']
+            for celda in semana
+        ]
+        self.assertEqual(sum(dia is None for dia in dias), 6)
+        citas = [
+            cita
+            for semana in response.context['semanas_mes']
+            for celda in semana
+            for cita in celda['citas']
+        ]
+        self.assertEqual(len(citas), 1)
+        self.assertEqual(citas[0].especialista_id, self.especialista.pk)
+        html = response.content.decode()
+        self.assertIn('29', html)
+        self.assertIn('09:00', html)
+        self.assertIn('Fisioterapia', html)
+
+    def test_limites_del_calendario_no_desbordan_el_anio(self):
+        primero = self.client.get(
+            reverse('lista_citas_mes'), {'mes': 1, 'anio': 1}
+        )
+        ultimo = self.client.get(
+            reverse('lista_citas_mes'), {'mes': 12, 'anio': 9999}
+        )
+
+        self.assertIsNone(primero.context['mes_anterior'])
+        self.assertEqual(primero.context['mes_siguiente'], date(1, 2, 1))
+        self.assertEqual(ultimo.context['mes_anterior'], date(9999, 11, 1))
+        self.assertIsNone(ultimo.context['mes_siguiente'])
+
+    def test_vista_mensual_requiere_autenticacion(self):
+        self.client.logout()
+        response = self.client.get(reverse('lista_citas_mes'))
+
+        self.assertRedirects(
+            response,
+            f"{reverse('login')}?next={reverse('lista_citas_mes')}",
+        )

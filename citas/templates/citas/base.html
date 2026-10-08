@@ -32,7 +32,7 @@
             <ul class="navbar-nav me-auto gap-1">
                 {% if es_personal_operativo %}
                 <li class="nav-item"><a class="nav-link nav-pill-fisana {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">INICIO</a></li>
-                <li class="nav-item"><a class="nav-link nav-pill-fisana {% if request.resolver_match.url_name == 'lista_citas' or request.resolver_match.url_name == 'lista_citas_semana' or request.resolver_match.url_name == 'disponibilidad_dia' %}active{% endif %}" href="{% url 'lista_citas' %}">CITAS</a></li>
+                <li class="nav-item"><a class="nav-link nav-pill-fisana {% if request.resolver_match.url_name == 'lista_citas' or request.resolver_match.url_name == 'lista_citas_semana' or request.resolver_match.url_name == 'lista_citas_mes' or request.resolver_match.url_name == 'disponibilidad_dia' %}active{% endif %}" href="{% url 'lista_citas' %}">CITAS</a></li>
                 {% if es_admin %}<li class="nav-item"><a class="nav-link nav-pill-fisana {% if 'paquete' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'lista_paquetes' %}">PAQUETES</a></li>{% endif %}
                 <li class="nav-item"><a class="nav-link nav-pill-fisana {% if request.resolver_match.url_name == 'lista_pacientes' or request.resolver_match.url_name == 'detalle_paciente' %}active{% endif %}" href="{% url 'lista_pacientes' %}">PACIENTES</a></li>
                 
