@@ -951,11 +951,16 @@ def crear_paquete(request):
     else:
         formulario = PaqueteForm(initial=inicial)
 
+    especialidad_por_especialista = {
+        str(especialista.pk): especialista.especialidad
+        for especialista in formulario.fields['especialista'].queryset
+    }
     return render(request, 'citas/paquete_form.html', {
         'formulario': formulario,
         'modo': 'crear',
         'error_sesiones': error_sesiones,
         'sesiones_valores': sesiones_valores,
+        'especialidad_por_especialista': especialidad_por_especialista,
     })
 
 
@@ -1050,10 +1055,15 @@ def editar_paquete(request, pk):
     else:
         formulario = PaqueteForm(instance=paquete)
 
+    especialidad_por_especialista = {
+        str(especialista.pk): especialista.especialidad
+        for especialista in formulario.fields['especialista'].queryset
+    }
     return render(request, 'citas/paquete_form.html', {
         'formulario': formulario,
         'modo': 'editar',
         'paquete': paquete,
+        'especialidad_por_especialista': especialidad_por_especialista,
     })
 
 

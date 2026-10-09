@@ -38,14 +38,15 @@
             {% if formulario.paciente.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.paciente.errors|join:", " }}</div>{% endif %}
           </div>
           <div class="col-md-6 mb-3">
+            <label for="{{ formulario.servicio.id_for_label }}" class="form-label">Servicio <span class="text-danger" aria-hidden="true">*</span></label>
+            {{ formulario.servicio }}
+            {% if formulario.servicio.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.servicio.errors|join:", " }}</div>{% endif %}
+          </div>
+          <div class="col-md-6 mb-3">
             <label for="{{ formulario.especialista.id_for_label }}" class="form-label">Especialista <span class="text-danger" aria-hidden="true">*</span></label>
             {{ formulario.especialista }}
             {% if formulario.especialista.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.especialista.errors|join:", " }}</div>{% endif %}
-          </div>
-          <div class="col-md-6 mb-3">
-            <label for="{{ formulario.servicio.id_for_label }}" class="form-label">Servicio</label>
-            {{ formulario.servicio }}
-            {% if formulario.servicio.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.servicio.errors|join:", " }}</div>{% endif %}
+            <small class="form-text text-muted" id="ayuda-especialista-paquete">Selecciona primero un servicio.</small>
           </div>
           <div class="col-md-6 mb-3">
             <label for="{{ formulario.sesiones_total.id_for_label }}" class="form-label">Número de sesiones <span class="text-danger" aria-hidden="true">*</span></label>
@@ -126,9 +127,53 @@
   </div>
 </div>
 
+{{ especialidad_por_especialista|json_script:"especialidad-por-especialista-paquete" }}
 {{ sesiones_valores|json_script:"sesiones-previas" }}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const selectServicio = document.getElementById('id_servicio');
+    const selectEspecialista = document.getElementById('id_especialista');
+    const ayudaEspecialista = document.getElementById('ayuda-especialista-paquete');
+    const especialidadPorEspecialista = JSON.parse(
+        document.getElementById('especialidad-por-especialista-paquete').textContent
+    );
+    const especialistas = Array.from(selectEspecialista.options);
+
+    function filtrarEspecialistas() {
+        const servicioElegido = selectServicio.value;
+        let hayCoincidencias = false;
+
+        especialistas.forEach(function (opcion) {
+            if (!opcion.value) {
+                opcion.hidden = false;
+                opcion.disabled = false;
+                return;
+            }
+            const coincide = especialidadPorEspecialista[opcion.value] === servicioElegido;
+            opcion.hidden = !coincide;
+            opcion.disabled = !coincide;
+            hayCoincidencias = hayCoincidencias || coincide;
+        });
+
+        if (!servicioElegido) {
+            selectEspecialista.value = '';
+            selectEspecialista.disabled = true;
+            ayudaEspecialista.textContent = 'Selecciona primero un servicio.';
+            return;
+        }
+
+        selectEspecialista.disabled = false;
+        if (especialidadPorEspecialista[selectEspecialista.value] !== servicioElegido) {
+            selectEspecialista.value = '';
+        }
+        ayudaEspecialista.textContent = hayCoincidencias
+            ? ''
+            : 'No hay especialistas activos para este servicio.';
+    }
+
+    selectServicio.addEventListener('change', filtrarEspecialistas);
+    filtrarEspecialistas();
+
     const inputTotal = document.getElementById('id_sesiones_total');
     const contenedor = document.getElementById('contenedor-sesiones');
     const previas = JSON.parse(document.getElementById('sesiones-previas').textContent || '[]');

@@ -223,6 +223,113 @@ class AplicacionSeguraTests(TestCase):
         self.assertFalse(formulario_paquete.is_valid())
         self.assertIn('sesiones_total', formulario_paquete.errors)
 
+    def test_formulario_paquete_filtra_especialistas_activos_y_requiere_servicio(self):
+        especialista_activo = Especialista.objects.create(
+            nombres='Luis', apellidos='Fisio', especialidad='FISIOTERAPIA'
+        )
+        especialista_inactivo = Especialista.objects.create(
+            nombres='Eva', apellidos='Psicologa',
+            especialidad='PSICOLOGIA', activo=False,
+        )
+        formulario = PaqueteForm()
+
+        self.assertTrue(formulario.fields['servicio'].required)
+        self.assertEqual(
+            set(formulario.fields['especialista'].queryset.values_list('pk', flat=True)),
+            {self.specialist.pk, especialista_activo.pk},
+        )
+        self.assertNotIn(
+            especialista_inactivo.pk,
+            formulario.fields['especialista'].queryset.values_list('pk', flat=True),
+        )
+        client = Client()
+        client.force_login(self.admin)
+        response = client.get(reverse('crear_paquete'))
+        self.assertEqual(
+            response.context['especialidad_por_especialista'],
+            {
+                str(self.specialist.pk): 'PSICOLOGIA',
+                str(especialista_activo.pk): 'FISIOTERAPIA',
+            },
+        )
+
+    def test_formulario_paquete_rechaza_especialista_de_otro_servicio(self):
+        especialista_fisio = Especialista.objects.create(
+            nombres='Luis', apellidos='Fisio', especialidad='FISIOTERAPIA'
+        )
+        formulario = PaqueteForm(data={
+            'paciente': self.patient.pk,
+            'servicio': 'PSICOLOGIA',
+            'especialista': especialista_fisio.pk,
+            'sesiones_total': '3',
+            'precio_paquete': '100.00',
+            'fecha_inicio': date.today().isoformat(),
+            'pago_inicial': '0',
+            'metodo_pago': '',
+        })
+
+        self.assertFalse(formulario.is_valid())
+        self.assertIn('especialista', formulario.errors)
+        datos_sin_servicio = {
+            'paciente': self.patient.pk,
+            'servicio': '',
+            'especialista': self.specialist.pk,
+            'sesiones_total': '3',
+            'precio_paquete': '100.00',
+            'fecha_inicio': date.today().isoformat(),
+            'pago_inicial': '0',
+            'metodo_pago': '',
+        }
+        formulario_sin_servicio = PaqueteForm(data=datos_sin_servicio)
+        self.assertFalse(formulario_sin_servicio.is_valid())
+        self.assertIn('servicio', formulario_sin_servicio.errors)
+
+    def test_formulario_paquete_conserva_selecciones_tras_error_de_sesion(self):
+        client = Client()
+        client.force_login(self.admin)
+        response = client.post(
+            reverse('crear_paquete'),
+            {
+                'paciente': self.patient.pk,
+                'servicio': 'PSICOLOGIA',
+                'especialista': self.specialist.pk,
+                'sesiones_total': '1',
+                'precio_paquete': '100.00',
+                'fecha_inicio': '',
+                'fecha_vencimiento': '',
+                'pago_inicial': '0',
+                'metodo_pago': '',
+                'observaciones': '',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['formulario']['servicio'].value(), 'PSICOLOGIA')
+        self.assertEqual(
+            str(response.context['formulario']['especialista'].value()),
+            str(self.specialist.pk),
+        )
+        self.assertEqual(
+            response.context['especialidad_por_especialista'][str(self.specialist.pk)],
+            'PSICOLOGIA',
+        )
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            servicio='PSICOLOGIA',
+            especialista=self.specialist,
+            sesiones_total=2,
+        )
+        response_edicion = client.get(reverse('editar_paquete', args=[paquete.pk]))
+        self.assertEqual(response_edicion.status_code, 200)
+        self.assertEqual(
+            response_edicion.context['formulario']['servicio'].value(),
+            'PSICOLOGIA',
+        )
+        self.assertEqual(
+            str(response_edicion.context['formulario']['especialista'].value()),
+            str(self.specialist.pk),
+        )
+
     def test_crear_paquete_con_sesion_invalida_muestra_error_y_revierte_todo(self):
         client = Client()
         client.force_login(self.admin)

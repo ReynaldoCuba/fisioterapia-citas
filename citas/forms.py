@@ -310,7 +310,7 @@ class PaqueteForm(forms.ModelForm):
     class Meta:
         model = PaqueteSesiones
         fields = [
-            'paciente', 'especialista', 'servicio',
+            'paciente', 'servicio', 'especialista',
             'sesiones_total', 'precio_paquete',
             'fecha_inicio', 'fecha_vencimiento',
             'observaciones',
@@ -344,7 +344,7 @@ class PaqueteForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
         self.fields['especialista'].required = True
-        self.fields['servicio'].required = False
+        self.fields['servicio'].required = True
         self.fields['fecha_vencimiento'].required = False
         self.fields['precio_paquete'].required = False
         self.fields['pago_inicial'].initial = Decimal('0')
