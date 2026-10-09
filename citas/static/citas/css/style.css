@@ -256,6 +256,40 @@ a {
     font-weight: 600;
 }
 
+.citas-paquete-insignia {
+    display: inline-block;
+    padding: 0.18rem 0.45rem;
+    margin: 0.25rem 0 0 0.2rem;
+    color: #087d75;
+    background: #e1f5f2;
+    border: 1px solid #ccece7;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.citas-pago-paquete {
+    min-width: 150px;
+    line-height: 1.5;
+}
+
+.citas-pago-paquete .badge {
+    margin-bottom: 0.25rem;
+}
+
+.citas-pago-paquete a {
+    display: inline-block;
+    margin-top: 0.2rem;
+    color: #087d75;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.citas-pago-paquete a:hover {
+    text-decoration: underline;
+}
+
 .citas-pago {
     display: inline-flex;
     align-items: center;
@@ -882,6 +916,13 @@ a {
     border-color: #dce9e8;
 }
 
+.inicio-cupo-ocupado {
+    min-width: 0;
+    height: 100%;
+    background-color: var(--bs-danger-bg-subtle, #f8d7da);
+    border-radius: 0.25rem;
+}
+
 .inicio-tabla tbody tr:hover td {
     filter: brightness(0.98);
 }
@@ -1032,6 +1073,7 @@ a {
     justify-content: center;
     gap: 5px;
     width: 100%;
+    min-width: 0;
     box-sizing: border-box;
     padding: 0.25rem 0.25rem;
     background-color: #ff674c;
@@ -1129,6 +1171,58 @@ a {
     font-weight: 700;
 }
 
+.detalle-paquete-vinculado {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    margin-top: 1rem;
+    background: linear-gradient(115deg, #eefaf8, #f7fbfc);
+    border: 1px solid #cfece7;
+    border-radius: 12px;
+}
+
+.detalle-paquete-vinculado[hidden] {
+    display: none;
+}
+
+.detalle-paquete-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    color: var(--fisana-teal);
+    background: #d9f3ef;
+    border-radius: 10px;
+    font-size: 1.2rem;
+}
+
+.detalle-paquete-link,
+.detalle-paquete-vinculado .detalle-campo-valor {
+    display: inline-block;
+    margin-top: 0.15rem;
+    color: #26373e;
+    font-weight: 700;
+}
+
+.detalle-paquete-link:hover {
+    color: var(--fisana-teal);
+}
+
+.detalle-paquete-insignia {
+    padding: 0.3rem 0.55rem;
+    margin-left: auto;
+    color: #087d75;
+    background: #d9f3ef;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
 .detalle-campo {
     display: flex;
     align-items: flex-start;
@@ -1159,9 +1253,59 @@ a {
     font-weight: 600;
 }
 
+.detalle-pago-paquete {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.55rem;
+}
+
+.detalle-pago-paquete[hidden] {
+    display: none;
+}
+
+.detalle-pago-metrica {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+    padding: 0.5rem;
+    background: #fff;
+    border: 1px solid #e2eaed;
+    border-radius: 8px;
+}
+
+.detalle-pago-metrica span {
+    color: #71808a;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.detalle-pago-metrica strong {
+    color: #26373e;
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+}
+
+.detalle-pago-pagado strong {
+    color: #009b91;
+}
+
+.detalle-pago-saldo strong {
+    color: #dc3545;
+}
+
 .modal-detalle-cita .modal-footer {
     padding: 0.85rem 1.5rem 1.25rem;
     border-top: 0;
+}
+
+@media (max-width: 575.98px) {
+    .detalle-pago-paquete {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* --- Modal de pago --- */
@@ -1344,6 +1488,8 @@ a {
     border-color: var(--fisana-teal);
     box-shadow: 0 0 0 0.2rem rgba(0, 164, 155, 0.14);
 }
+
+
 
 .modal-pago-footer {
     padding: 0.85rem 1.5rem 1.25rem;
@@ -2581,6 +2727,39 @@ a {
     margin-bottom: 0.45rem;
 }
 
+.paquete-form-card .modal-pago-campo .input-group {
+    margin-top: 0;
+}
+
+.paquete-form-card .modal-pago-campo .form-select {
+    min-height: 44px;
+    border-color: #d8e3e5;
+}
+
+.paquete-form-card .modal-pago-campo .form-select:focus {
+    border-color: var(--fisana-teal);
+    box-shadow: 0 0 0 0.2rem rgba(0, 164, 155, 0.14);
+}
+
+.paquete-pago-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    color: #52656c;
+    background: #eefaf8;
+    border: 1px solid #d5f0ec;
+    border-radius: 10px;
+    font-size: 0.88rem;
+}
+
+.paquete-pago-resumen strong {
+    margin-left: 0.25rem;
+    color: #26373e;
+}
+
 .paquete-form-card textarea.form-control {
     min-height: 100px;
 }
@@ -2695,6 +2874,58 @@ a {
     background: #e1f5f2;
     border-radius: 11px;
     font-weight: 700;
+}
+
+.paquete-registrar-abono {
+    width: 100%;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+.paquete-abono-modal {
+    overflow: hidden;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(21, 67, 78, 0.2);
+}
+
+.paquete-abono-saldo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1.25rem;
+    color: #52656c;
+    background: #eefaf8;
+    border: 1px solid #d5f0ec;
+    border-radius: 10px;
+}
+
+.paquete-abono-saldo strong {
+    color: #dc3545;
+    font-size: 1.1rem;
+}
+
+.paquete-abono-modal .modal-body {
+    padding: 1.25rem 1.5rem;
+}
+
+.paquete-abono-modal .input-group-text {
+    color: var(--fisana-teal);
+    background-color: #e1f5f2;
+    border-color: #d8e3e5;
+    font-weight: 700;
+}
+
+.paquete-abono-modal .form-control {
+    min-height: 44px;
+    border-color: #d8e3e5;
+}
+
+.paquete-abono-modal .form-control:focus {
+    border-color: var(--fisana-teal);
+    box-shadow: 0 0 0 0.2rem rgba(0, 164, 155, 0.14);
 }
 
 .paquete-progreso-card {

@@ -61,31 +61,35 @@
           <span class="cita-form-seccion-icono" aria-hidden="true">S/</span>
           <div>
             <h5 id="paquete-pago-titulo" class="mb-0">Información de pago</h5>
-            <small>Indica el precio del paquete y el importe recibido.</small>
+            <small>Define el precio total y registra un abono o cuota cuando lo recibas.</small>
           </div>
         </div>
+        {% if modo == 'editar' %}
+          <div class="paquete-pago-resumen">
+            <span>Pagado a la fecha <strong>S/ {{ paquete.monto_pagado|floatformat:2 }}</strong></span>
+            <span>Saldo pendiente <strong>S/ {{ paquete.saldo_pendiente|floatformat:2 }}</strong></span>
+          </div>
+        {% endif %}
         <div class="row">
           <div class="col-md-6 mb-3">
-            <label for="{{ formulario.precio_paquete.id_for_label }}" class="form-label">Precio del paquete (S/)</label>
-            {{ formulario.precio_paquete }}
+            <div class="modal-pago-campo">
+              <label for="{{ formulario.precio_paquete.id_for_label }}" class="modal-pago-campo-etiqueta">PRECIO DEL PAQUETE</label>
+              <div class="input-group">
+                <span class="input-group-text">S/</span>
+                {{ formulario.precio_paquete }}
+              </div>
+            </div>
             {% if formulario.precio_paquete.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.precio_paquete.errors|join:", " }}</div>{% endif %}
           </div>
           <div class="col-md-6 mb-3">
-            <label for="{{ formulario.pago_inicial.id_for_label }}" class="form-label">Nuevo pago a registrar (S/)</label>
-            {{ formulario.pago_inicial }}
+            <div class="modal-pago-campo">
+              <label for="{{ formulario.pago_inicial.id_for_label }}" class="modal-pago-campo-etiqueta">NUEVO ABONO O CUOTA (OPCIONAL)</label>
+              <div class="input-group">
+                <span class="input-group-text">S/</span>
+                {{ formulario.pago_inicial }}
+              </div>
+            </div>
             {% if formulario.pago_inicial.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.pago_inicial.errors|join:", " }}</div>{% endif %}
-          </div>
-          <div class="col-md-6 mb-3">
-            <label for="{{ formulario.metodo_pago.id_for_label }}" class="form-label">Método de pago</label>
-            {{ formulario.metodo_pago }}
-            {% if formulario.metodo_pago.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.metodo_pago.errors|join:", " }}</div>{% endif %}
-          </div>
-          <div class="col-md-6 mb-3">
-            <label for="{{ formulario.fecha_vencimiento.id_for_label }}" class="form-label">
-              Fecha de vencimiento <span class="text-muted fw-normal">(opcional)</span>
-            </label>
-            {{ formulario.fecha_vencimiento }}
-            {% if formulario.fecha_vencimiento.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.fecha_vencimiento.errors|join:", " }}</div>{% endif %}
           </div>
         </div>
       </section>

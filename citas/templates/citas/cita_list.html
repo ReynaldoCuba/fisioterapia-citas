@@ -42,9 +42,31 @@
             <td class="citas-horario">{{ cita.hora_inicio|time:"H:i" }} <span>—</span> {{ cita.hora_fin|time:"H:i" }}</td>
             <td><a class="citas-paciente" href="{% url 'detalle_paciente' cita.paciente.pk %}">{{ cita.paciente.nombres_apellidos }}</a></td>
             <td>{{ cita.especialista }}</td>
-            <td><span class="citas-servicio">{{ cita.motivo|default:"—" }}</span></td>
+            <td>
+                <span class="citas-servicio">{{ cita.motivo|default:"—" }}</span>
+                {% if cita.paquete %}
+                <span class="citas-paquete-insignia">Paquete #{{ cita.paquete.pk }}</span>
+                {% endif %}
+            </td>
             <td><span class="badge bg-secondary">{{ cita.get_estado_display }}</span></td>
             {% if es_admin %}<td class="text-nowrap">
+                {% if cita.paquete %}
+                <div class="citas-pago-paquete">
+                    <span class="badge {% if cita.paquete.estado_pago == 'PAGADO' %}bg-success{% elif cita.paquete.estado_pago == 'PARCIAL' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                        {% if cita.paquete.estado_pago == 'PAGADO' %}Pagado{% elif cita.paquete.estado_pago == 'PARCIAL' %}Parcial{% else %}Sin pago{% endif %}
+                    </span>
+                    <span class="small text-muted d-block">
+                        S/ {{ cita.paquete.monto_pagado|floatformat:2 }} pagado /
+                        S/ {{ cita.paquete.precio_paquete|floatformat:2 }}
+                    </span>
+                    <span class="small text-danger d-block">
+                        Saldo: S/ {{ cita.paquete.saldo_pendiente|floatformat:2 }}
+                    </span>
+                    <a class="small" href="{% url 'detalle_paquete' cita.paquete.pk %}">
+                        Ver historial del paquete
+                    </a>
+                </div>
+                {% else %}
                 <span class="citas-pago">
                     {% if cita.estado_pago == 'PAGADO' %}
                     <span class="badge bg-success">Pagado</span>
@@ -58,8 +80,8 @@
                 <details class="small">
                     <summary>Historial ({{ cita.transacciones_pago.count }})</summary>
                     {% for pago in cita.transacciones_pago.all %}
-                      <div>{{ pago.metodo|capfirst }} · S/ {{ pago.monto|floatformat:2 }}
-                        {% if pago.es_heredado %}· heredado, fecha desconocida
+                      <div>S/ {{ pago.monto|floatformat:2 }}
+                        {% if pago.es_heredado %}· saldo heredado, fecha desconocida
                         {% elif pago.fecha_pago %}· {{ pago.fecha_pago|date:"d/m/Y H:i" }}{% endif %}
                       </div>
                     {% empty %}<div class="text-muted">Sin transacciones</div>{% endfor %}
@@ -70,6 +92,7 @@
                         data-total="{{ cita.monto_total }}"
                         data-pagado="{{ cita.monto_pagado }}"
                         title="Editar pago">✎</button>
+                        {% endif %}
             </td>{% endif %}
             <td class="text-nowrap citas-acciones">
                 <a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
@@ -165,18 +188,9 @@
                             <label class="modal-pago-campo-etiqueta" for="inputMontoPagado">NUEVO PAGO (S/)</label>
                             <div class="input-group">
                                 <span class="input-group-text">S/</span>
-                                <input type="number" step="0.01" min="0.01" name="monto" id="inputMontoPagado" class="form-control" placeholder="0.00" required>
+                                <input type="number" step="0.01" min="0" name="monto" id="inputMontoPagado" class="form-control" placeholder="0.00" value="0" required>
                             </div>
                         </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="modal-pago-campo-etiqueta" for="metodoPago">MÉTODO</label>
-                        <select name="metodo" id="metodoPago" class="form-select" required>
-                            <option value="EFECTIVO">Efectivo</option>
-                            <option value="TRANSFERENCIA">Transferencia</option>
-                            <option value="TARJETA">Tarjeta</option>
-                            <option value="OTRO">Otro</option>
-                        </select>
                     </div>
                 </div>
             </div>
@@ -234,7 +248,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function actualizarEstadoPago() {
         const total = leerMonto(inputMontoTotal.value);
-        const pagado = pagadoAntes + leerMonto(inputMontoPagado.value);
+        const montoNuevo = leerMonto(inputMontoPagado.value);
+        const pagado = pagadoAntes + montoNuevo;
         let estado;
 
         resumenMontoPagado.textContent = 'S/ ' + pagado.toFixed(2);

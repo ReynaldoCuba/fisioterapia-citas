@@ -71,42 +71,36 @@
       <td class="fw-bold">{{ fila.hora|time:"H:i" }} - {{ fila.hora_fin|time:"H:i" }}</td>
       {% for celda in fila.celdas %}
 
-        {% if celda.capacidad > 1 and celda.hay_especialistas %}
+        {% if celda.hay_especialistas %}
         <td class="p-1 bg-success-subtle">
           <div class="d-flex h-100 gap-1">
             {% for espacio in celda.espacios %}
-            <div class="flex-fill p-1">
+            <div class="flex-fill p-1 {% if espacio.ocupado %}inicio-cupo-ocupado{% endif %}">
               {% if espacio.ocupado %}
                   <div class="btn-ocupado-pill btn-ver-cita w-100"
                    data-hora="{{ espacio.cita.hora_inicio|time:'H:i' }} - {{ espacio.cita.hora_fin|time:'H:i' }}"
                    data-paciente="{{ espacio.cita.paciente.nombres_apellidos }}"
                    data-servicio="{{ espacio.cita.get_motivo_display }}"
                    data-especialista="{{ espacio.cita.especialista }}"
-                   {% if es_admin %}data-pago="{{ espacio.cita.monto_pagado }}/{{ espacio.cita.monto_total }} ({{ espacio.cita.get_estado_pago_display }})"{% endif %}>
+                   {% if espacio.cita.paquete %}data-paquete="Paquete #{{ espacio.cita.paquete.pk }}"
+                   {% if es_admin %}data-paquete-url="{% url 'detalle_paquete' espacio.cita.paquete.pk %}"{% endif %}{% endif %}
+                   {% if es_admin %}{% if espacio.cita.paquete %}data-pago-etiqueta="PAGO DEL PAQUETE"
+                   data-pago="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:2 }} pagado de S/ {{ espacio.cita.paquete.precio_paquete|floatformat:2 }} · saldo S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:2 }}"
+                   data-paquete-pago="true"
+                   data-pago-pagado="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:2 }}"
+                   data-pago-total="S/ {{ espacio.cita.paquete.precio_paquete|floatformat:2 }}"
+                   data-pago-saldo="S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:2 }}"
+                   {% else %}data-pago-etiqueta="ESTADO DE PAGO"
+                   data-pago="{{ espacio.cita.monto_pagado }}/{{ espacio.cita.monto_total }} ({{ espacio.cita.get_estado_pago_display }})"{% endif %}{% endif %}>
                 <span class="icono-candado">🔒</span>
                 <span class="nombre-truncado">{{ espacio.paciente_nombre }}</span>
               </div>
               {% else %}
-              <a href="{% url 'crear_cita' %}?especialista={{ espacio.especialista.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success w-100 px-1">Libre</a>
+              <a href="{% url 'crear_cita' %}?especialista={{ espacio.especialista.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success w-100 px-1">{% if celda.capacidad > 1 %}Libre{% else %}Libre — Agendar{% endif %}</a>
               {% endif %}
             </div>
             {% endfor %}
           </div>
-        </td>
-        {% elif celda.especialista_libre %}
-        <td class="bg-success-subtle">
-          <a href="{% url 'crear_cita' %}?especialista={{ celda.especialista_libre.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success">Libre — Agendar</a>
-        </td>
-        {% elif celda.hay_especialistas %}
-        <td class="bg-danger-subtle">
-          <strong class="text-danger btn-ver-cita" style="cursor: pointer;"
-                  data-hora="{{ celda.cita_ocupante.hora_inicio|time:'H:i' }} - {{ celda.cita_ocupante.hora_fin|time:'H:i' }}"
-                  data-paciente="{{ celda.cita_ocupante.paciente.nombres_apellidos }}"
-                  data-servicio="{{ celda.cita_ocupante.get_motivo_display }}"
-                  data-especialista="{{ celda.cita_ocupante.especialista }}"
-                  {% if es_admin %}data-pago="{{ celda.cita_ocupante.monto_pagado }}/{{ celda.cita_ocupante.monto_total }} ({{ celda.cita_ocupante.get_estado_pago_display }})"{% endif %}>
-            Ocupado
-          </strong>
         </td>
         {% else %}
         <td class="bg-secondary-subtle">
@@ -137,6 +131,15 @@
             <span class="detalle-campo-etiqueta">PACIENTE</span>
             <p id="detallePaciente" class="detalle-paciente-nombre mb-0"></p>
           </div>
+        </div>
+        <div id="detallePaqueteContenedor" class="detalle-paquete-vinculado" hidden>
+          <span class="detalle-paquete-icono" aria-hidden="true">▦</span>
+          <div>
+            <span class="detalle-campo-etiqueta">PAQUETE DE SESIONES</span>
+            <a id="detallePaquete" class="detalle-paquete-link"></a>
+            <span id="detallePaqueteTexto" class="detalle-campo-valor" hidden></span>
+          </div>
+          <span class="detalle-paquete-insignia">CITA INCLUIDA</span>
         </div>
         <div class="row g-3 mt-1">
           <div class="col-sm-6">
@@ -170,9 +173,23 @@
             <div class="detalle-campo">
               <span class="detalle-campo-icono">S/</span>
               <div>
-                <span class="detalle-campo-etiqueta">ESTADO DE PAGO</span>
+                <span id="detallePagoEtiqueta" class="detalle-campo-etiqueta">ESTADO DE PAGO</span>
                 <p id="detallePago" class="detalle-campo-valor mb-0"></p>
-              </div>
+                  <div id="detallePagoPaquete" class="detalle-pago-paquete" hidden>
+                    <div class="detalle-pago-metrica detalle-pago-pagado">
+                      <span>Pagado</span>
+                      <strong id="detallePagoPagado"></strong>
+                    </div>
+                    <div class="detalle-pago-metrica detalle-pago-total">
+                      <span>Total</span>
+                      <strong id="detallePagoTotal"></strong>
+                    </div>
+                    <div class="detalle-pago-metrica detalle-pago-saldo">
+                      <span>Saldo pendiente</span>
+                      <strong id="detallePagoSaldo"></strong>
+                    </div>
+                  </div>
+                </div>
             </div>
           </div>{% endif %}
         </div>
@@ -193,7 +210,38 @@
         document.getElementById('detallePaciente').textContent = elemento.dataset.paciente;
         document.getElementById('detalleServicio').textContent = elemento.dataset.servicio;
         document.getElementById('detalleEspecialista').textContent = elemento.dataset.especialista;
-        {% if es_admin %}document.getElementById('detallePago').textContent = elemento.dataset.pago;{% endif %}
+        const paqueteContenedor = document.getElementById('detallePaqueteContenedor');
+        const paqueteEnlace = document.getElementById('detallePaquete');
+        const paqueteTexto = document.getElementById('detallePaqueteTexto');
+        const pertenecePaquete = Boolean(elemento.dataset.paquete);
+        paqueteContenedor.hidden = !pertenecePaquete;
+        paqueteEnlace.hidden = !elemento.dataset.paqueteUrl;
+        paqueteTexto.hidden = Boolean(elemento.dataset.paqueteUrl) || !pertenecePaquete;
+        if (pertenecePaquete) {
+          paqueteEnlace.textContent = elemento.dataset.paquete;
+          paqueteTexto.textContent = elemento.dataset.paquete;
+          if (elemento.dataset.paqueteUrl) {
+            paqueteEnlace.href = elemento.dataset.paqueteUrl;
+          } else {
+            paqueteEnlace.removeAttribute('href');
+          }
+        }
+        {% if es_admin %}
+        document.getElementById('detallePagoEtiqueta').textContent = elemento.dataset.pagoEtiqueta;
+        const pagoIndividual = document.getElementById('detallePago');
+        const resumenPaquete = document.getElementById('detallePagoPaquete');
+        if (elemento.dataset.paquetePago === 'true') {
+          pagoIndividual.hidden = true;
+          resumenPaquete.hidden = false;
+          document.getElementById('detallePagoPagado').textContent = elemento.dataset.pagoPagado;
+          document.getElementById('detallePagoTotal').textContent = elemento.dataset.pagoTotal;
+          document.getElementById('detallePagoSaldo').textContent = elemento.dataset.pagoSaldo;
+        } else {
+          resumenPaquete.hidden = true;
+          pagoIndividual.hidden = false;
+          pagoIndividual.textContent = elemento.dataset.pago;
+        }
+        {% endif %}
         modalDetalle.show();
       });
     });

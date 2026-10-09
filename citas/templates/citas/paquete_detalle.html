@@ -82,11 +82,17 @@
       {% else %}
         <span class="badge paquetes-badge paquetes-badge-pendiente">Sin pago</span>
       {% endif %}
+      {% if paquete.saldo_pendiente > 0 and paquete.estado != 'CANCELADO' %}
+        <button type="button" class="btn btn-primary paquete-registrar-abono mt-3"
+                data-bs-toggle="modal" data-bs-target="#modalRegistrarAbono">
+          + Registrar abono
+        </button>
+      {% endif %}
       <hr>
       <h6 class="text-muted">Historial de pagos</h6>
       {% for pago in pagos %}
         <div class="d-flex justify-content-between small py-1">
-          <span>{{ pago.metodo|capfirst }}{% if pago.es_heredado %} · saldo heredado{% endif %}</span>
+          <span>{% if pago.es_heredado %}Saldo heredado{% else %}Abono registrado{% endif %}</span>
           <strong>S/ {{ pago.monto|floatformat:2 }}</strong>
         </div>
         <div class="text-muted small">
@@ -146,6 +152,50 @@
     </section>
   </div>
 </div>
+
+{% if paquete.saldo_pendiente > 0 and paquete.estado != 'CANCELADO' %}
+<div class="modal fade" id="modalRegistrarAbono" tabindex="-1"
+     aria-labelledby="modalRegistrarAbonoTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{% url 'registrar_abono_paquete' paquete.pk %}"
+          class="modal-content paquete-abono-modal">
+      {% csrf_token %}
+      <div class="modal-header modal-pago-header">
+        <div>
+          <span class="modal-pago-etiqueta">PAQUETE #{{ paquete.pk }}</span>
+          <h5 id="modalRegistrarAbonoTitulo" class="modal-title mb-0">Registrar abono</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="paquete-abono-saldo">
+          <span>Saldo pendiente</span>
+          <strong>S/ {{ paquete.saldo_pendiente|floatformat:2 }}</strong>
+        </div>
+        <label for="montoAbonoPaquete" class="form-label modal-pago-campo-etiqueta">
+          IMPORTE DEL ABONO (S/)
+        </label>
+        <div class="input-group">
+          <span class="input-group-text">S/</span>
+          <input type="number" id="montoAbonoPaquete" name="monto"
+                 class="form-control" min="0.01" step="0.01"
+                 placeholder="0.00" inputmode="decimal" required autofocus>
+        </div>
+        <small class="text-muted d-block mt-2">
+          El abono se sumará al historial y no puede superar el saldo pendiente.
+        </small>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary">Guardar abono</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 
 <section class="card paquete-detalle-card paquetes-sesiones-card" aria-labelledby="paquete-sesiones-titulo">
   <div class="paquete-detalle-card-titulo">

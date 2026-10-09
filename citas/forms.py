@@ -279,32 +279,32 @@ class PagoCitaForm(forms.Form):
         decimal_places=2,
     )
     monto = forms.DecimalField(
-        label='Nuevo pago (S/)', min_value=Decimal('0.01'), max_digits=8,
+        label='Nuevo pago (S/)', min_value=Decimal('0'), max_digits=8,
         decimal_places=2,
     )
-    metodo = forms.ChoiceField(choices=[
-        ('EFECTIVO', 'Efectivo'),
-        ('TRANSFERENCIA', 'Transferencia'),
-        ('TARJETA', 'Tarjeta'),
-        ('OTRO', 'Otro'),
-    ])
+
+
+class RegistrarAbonoPaqueteForm(forms.Form):
+    monto = forms.DecimalField(
+        label='Nuevo abono (S/)', min_value=Decimal('0.01'), max_digits=8,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.01',
+            'min': '0.01',
+            'placeholder': '0.00',
+            'required': True,
+        }),
+    )
 
 
 class PaqueteForm(forms.ModelForm):
     pago_inicial = forms.DecimalField(
-        label='Pago a registrar (S/)', min_value=Decimal('0'), max_digits=8,
+        label='Nuevo abono o cuota (S/)', min_value=Decimal('0'), max_digits=8,
         decimal_places=2, required=False,
-    )
-    metodo_pago = forms.ChoiceField(
-        label='Método de pago',
-        choices=[
-            ('', '— Sin pago nuevo —'),
-            ('EFECTIVO', 'Efectivo'),
-            ('TRANSFERENCIA', 'Transferencia'),
-            ('TARJETA', 'Tarjeta'),
-            ('OTRO', 'Otro'),
-        ],
-        required=False,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control', 'step': '0.01', 'min': '0', 'placeholder': '0.00',
+        }),
     )
 
     class Meta:
@@ -312,7 +312,7 @@ class PaqueteForm(forms.ModelForm):
         fields = [
             'paciente', 'servicio', 'especialista',
             'sesiones_total', 'precio_paquete',
-            'fecha_inicio', 'fecha_vencimiento',
+            'fecha_inicio',
             'observaciones',
         ]
         widgets = {
@@ -329,15 +329,10 @@ class PaqueteForm(forms.ModelForm):
                 attrs={'class': 'form-control', 'type': 'date'},
                 format='%Y-%m-%d',
             ),
-            'fecha_vencimiento': forms.DateInput(
-                attrs={'class': 'form-control', 'type': 'date'},
-                format='%Y-%m-%d',
-            ),
             'observaciones': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
         }
         input_formats = {
             'fecha_inicio': ['%Y-%m-%d'],
-            'fecha_vencimiento': ['%Y-%m-%d'],
         }
 
     def __init__(self, *args, **kwargs):
@@ -345,7 +340,6 @@ class PaqueteForm(forms.ModelForm):
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
         self.fields['especialista'].required = True
         self.fields['servicio'].required = True
-        self.fields['fecha_vencimiento'].required = False
         self.fields['precio_paquete'].required = False
         self.fields['pago_inicial'].initial = Decimal('0')
         self.fields['fecha_inicio'].required = False
@@ -362,12 +356,6 @@ class PaqueteForm(forms.ModelForm):
         pagado_actual = self.instance.monto_pagado or Decimal('0')
         if pagado_actual + pago > precio:
             self.add_error('pago_inicial', 'El pago registrado supera el saldo del paquete.')
-        if pago and not limpio.get('metodo_pago'):
-            self.add_error('metodo_pago', 'Selecciona el método del nuevo pago.')
-        fecha_inicio = limpio.get('fecha_inicio')
-        fecha_venc = limpio.get('fecha_vencimiento')
-        if fecha_inicio and fecha_venc and fecha_venc < fecha_inicio:
-            self.add_error('fecha_vencimiento', 'La fecha de vencimiento no puede ser anterior a la de inicio.')
         especialista = limpio.get('especialista')
         servicio = limpio.get('servicio')
         if especialista and servicio and especialista.especialidad != servicio:

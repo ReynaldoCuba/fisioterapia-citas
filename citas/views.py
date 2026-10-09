@@ -24,6 +24,7 @@ from .decorators import (
 from .forms import (
     CambiarPasswordForm, CitaForm, PacienteForm, RecepcionistaForm,
     EspecialistaForm, ReprogramarCitaForm, PaqueteForm, PagoCitaForm,
+    RegistrarAbonoPaqueteForm,
 )
 from .models import (
     CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES,
@@ -142,7 +143,7 @@ def dashboard(request):
     citas_del_dia = list(
         Cita.objects.filter(fecha=fecha)
         .exclude(estado__in=['CANCELADA', 'REPROGRAMADA'])
-        .select_related('paciente', 'especialista')
+        .select_related('paciente', 'especialista', 'paquete')
     )
 
     especialistas_activos = list(Especialista.objects.filter(activo=True))
@@ -176,7 +177,7 @@ def dashboard(request):
             # especialista realmente libre — nunca se repite a la misma persona
             # ni se inventan espacios de más allá de la gente real disponible.
             espacios = []
-            if hay_especialistas and capacidad > 1:
+            if hay_especialistas:
                 for cita_ocupante in citas_en_esta_hora[:capacidad]:
                     espacios.append({
                         'ocupado': True,
@@ -197,6 +198,10 @@ def dashboard(request):
                 'capacidad': capacidad,
                 'espacios': espacios,
                 'cita_ocupante': citas_en_esta_hora[0] if citas_en_esta_hora else None,
+                'paciente_nombre': (
+                    citas_en_esta_hora[0].paciente.nombres_apellidos.split()[0]
+                    if citas_en_esta_hora else ''
+                ),
             })
         tabla.append(fila)
 
@@ -316,7 +321,7 @@ def lista_citas(request):
 
     citas = (
         Cita.objects.filter(fecha=fecha_filtro)
-        .select_related('paciente', 'especialista')
+        .select_related('paciente', 'especialista', 'paquete')
         .prefetch_related('transacciones_pago')
         .order_by('hora_inicio')
     )
@@ -672,21 +677,30 @@ def actualizar_pago(request, pk):
             cita = get_object_or_404(
                 Cita.objects.select_for_update(), pk=pk,
             )
-            if cita.monto_pagado + nuevo_pago > total:
+            if cita.paquete_id:
+                messages.error(
+                    request,
+                    'Esta cita pertenece a un paquete. Registra los abonos desde el detalle del paquete.',
+                )
+            elif cita.monto_pagado + nuevo_pago > total:
                 messages.error(request, 'El pago acumulado no puede superar el monto total.')
             else:
                 cita.monto_total = total
-                cita.monto_pagado += nuevo_pago
+                if nuevo_pago > 0:
+                    cita.monto_pagado += nuevo_pago
                 cita.save()
-                TransaccionPago.objects.create(
-                    cita=cita,
-                    monto=nuevo_pago,
-                    metodo=formulario.cleaned_data['metodo'],
-                    fecha_pago=timezone.now(),
-                    registrado_por=request.user,
-                )
-                registrar_auditoria(request, 'pago_registrado', 'Cita', cita.pk)
-                messages.success(request, 'Pago actualizado correctamente.')
+                if nuevo_pago > 0:
+                    TransaccionPago.objects.create(
+                        cita=cita,
+                        monto=nuevo_pago,
+                        metodo='OTRO',
+                        fecha_pago=timezone.now(),
+                        registrado_por=request.user,
+                    )
+                    registrar_auditoria(request, 'pago_registrado', 'Cita', cita.pk)
+                    messages.success(request, 'Pago actualizado correctamente.')
+                else:
+                    messages.success(request, 'Información de pago actualizada correctamente.')
     else:
         for errores in formulario.errors.values():
             for error in errores:
@@ -910,7 +924,7 @@ def crear_paquete(request):
                                 TransaccionPago.objects.create(
                                     paquete=paquete,
                                     monto=pago_inicial,
-                                    metodo=formulario.cleaned_data['metodo_pago'],
+                                    metodo='OTRO',
                                     fecha_pago=timezone.now(),
                                     registrado_por=request.user,
                                 )
@@ -985,6 +999,47 @@ def detalle_paquete(request, pk):
 @never_cache
 @solo_administrador
 @require_POST
+def registrar_abono_paquete(request, pk):
+    formulario = RegistrarAbonoPaqueteForm(request.POST)
+    if not formulario.is_valid():
+        for errores in formulario.errors.values():
+            for error in errores:
+                messages.error(request, error)
+        return redirect('detalle_paquete', pk=pk)
+
+    monto = formulario.cleaned_data['monto']
+    with transaction.atomic():
+        paquete = get_object_or_404(
+            PaqueteSesiones.objects.select_for_update(), pk=pk
+        )
+        if paquete.estado == 'CANCELADO':
+            messages.error(request, 'No se pueden registrar abonos en un paquete cancelado.')
+        elif monto > paquete.saldo_pendiente:
+            messages.error(
+                request,
+                f'El abono supera el saldo pendiente de S/ {paquete.saldo_pendiente:.2f}.',
+            )
+        else:
+            paquete.monto_pagado += monto
+            paquete.save(update_fields=['monto_pagado', 'actualizado_en'])
+            TransaccionPago.objects.create(
+                paquete=paquete,
+                monto=monto,
+                metodo='OTRO',
+                fecha_pago=timezone.now(),
+                registrado_por=request.user,
+            )
+            registrar_auditoria(
+                request, 'pago_registrado', 'PaqueteSesiones', paquete.pk
+            )
+            messages.success(request, 'Abono registrado y saldo del paquete actualizado.')
+
+    return redirect('detalle_paquete', pk=pk)
+
+
+@never_cache
+@solo_administrador
+@require_POST
 def accion_paquete(request, pk, accion):
     """Cancela un paquete completo (accion: 'cancelar')."""
     paquete = get_object_or_404(PaqueteSesiones, pk=pk)
@@ -1038,7 +1093,7 @@ def editar_paquete(request, pk):
                             TransaccionPago.objects.create(
                                 paquete=paquete,
                                 monto=pago,
-                                metodo=formulario.cleaned_data['metodo_pago'],
+                                metodo='OTRO',
                                 fecha_pago=timezone.now(),
                                 registrado_por=request.user,
                             )

@@ -15,7 +15,9 @@ from django.db import connection
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from .forms import CambiarPasswordForm, CitaForm, PaqueteForm, RecepcionistaForm
+from .forms import (
+    CambiarPasswordForm, CitaForm, PagoCitaForm, PaqueteForm, RecepcionistaForm,
+)
 from .models import (
     Cita, Especialista, NotaClinica, Paciente, PaqueteSesiones,
     TransaccionPago,
@@ -57,6 +59,23 @@ class AplicacionSeguraTests(TestCase):
             hora_inicio=time(10),
             hora_fin=time(11),
         )
+
+    def _datos_nuevo_paquete(self, **overrides):
+        datos = {
+            'paciente': self.patient.pk,
+            'servicio': 'PSICOLOGIA',
+            'especialista': self.specialist.pk,
+            'sesiones_total': '1',
+            'precio_paquete': '100.00',
+            'fecha_inicio': '',
+            'pago_inicial': '',
+            'observaciones': '',
+            'sesion_fecha_0': (date.today() + timedelta(days=10)).isoformat(),
+            'sesion_hora_inicio_0': '12:00',
+            'sesion_hora_fin_0': '13:00',
+        }
+        datos.update(overrides)
+        return datos
 
     def test_cambio_estado_requiere_post_y_csrf(self):
         client = Client(enforce_csrf_checks=True)
@@ -217,7 +236,6 @@ class AplicacionSeguraTests(TestCase):
             'precio_paquete': '100.00',
             'fecha_inicio': date.today().isoformat(),
             'pago_inicial': '0',
-            'metodo_pago': '',
         }
         formulario_paquete = PaqueteForm(data=datos_paquete, instance=paquete)
         self.assertFalse(formulario_paquete.is_valid())
@@ -265,7 +283,6 @@ class AplicacionSeguraTests(TestCase):
             'precio_paquete': '100.00',
             'fecha_inicio': date.today().isoformat(),
             'pago_inicial': '0',
-            'metodo_pago': '',
         })
 
         self.assertFalse(formulario.is_valid())
@@ -278,7 +295,6 @@ class AplicacionSeguraTests(TestCase):
             'precio_paquete': '100.00',
             'fecha_inicio': date.today().isoformat(),
             'pago_inicial': '0',
-            'metodo_pago': '',
         }
         formulario_sin_servicio = PaqueteForm(data=datos_sin_servicio)
         self.assertFalse(formulario_sin_servicio.is_valid())
@@ -296,9 +312,7 @@ class AplicacionSeguraTests(TestCase):
                 'sesiones_total': '1',
                 'precio_paquete': '100.00',
                 'fecha_inicio': '',
-                'fecha_vencimiento': '',
                 'pago_inicial': '0',
-                'metodo_pago': '',
                 'observaciones': '',
             },
         )
@@ -330,6 +344,242 @@ class AplicacionSeguraTests(TestCase):
             str(self.specialist.pk),
         )
 
+    def test_crear_paquete_sin_abono_no_crea_transaccion(self):
+        client = Client()
+        client.force_login(self.admin)
+
+        response = client.post(
+            reverse('crear_paquete'), self._datos_nuevo_paquete(pago_inicial='0')
+        )
+
+        self.assertEqual(response.status_code, 302)
+        paquete = PaqueteSesiones.objects.get()
+        self.assertEqual(paquete.precio_paquete, Decimal('100.00'))
+        self.assertEqual(paquete.monto_pagado, Decimal('0.00'))
+        self.assertFalse(paquete.transacciones_pago.exists())
+
+    def test_crear_paquete_con_abono_registra_fecha_y_usuario(self):
+        client = Client()
+        client.force_login(self.admin)
+
+        response = client.post(
+            reverse('crear_paquete'),
+            self._datos_nuevo_paquete(pago_inicial='25.00'),
+        )
+
+        self.assertEqual(response.status_code, 302)
+        paquete = PaqueteSesiones.objects.get()
+        pago = paquete.transacciones_pago.get()
+        self.assertEqual(paquete.monto_pagado, Decimal('25.00'))
+        self.assertEqual(pago.monto, Decimal('25.00'))
+        self.assertEqual(pago.metodo, 'OTRO')
+        self.assertIsNotNone(pago.fecha_pago)
+        self.assertEqual(pago.registrado_por, self.admin)
+        detalle = client.get(reverse('detalle_paquete', args=[paquete.pk]))
+        self.assertNotContains(detalle, 'OTRO')
+        self.assertContains(detalle, 'Abono registrado')
+        self.assertContains(detalle, 'Registrar abono')
+        self.assertContains(
+            detalle, reverse('registrar_abono_paquete', args=[paquete.pk])
+        )
+
+        response = client.post(
+            reverse('registrar_abono_paquete', args=[paquete.pk]),
+            {'monto': '20.00'},
+        )
+        self.assertRedirects(response, reverse('detalle_paquete', args=[paquete.pk]))
+        paquete.refresh_from_db()
+        self.assertEqual(paquete.monto_pagado, Decimal('45.00'))
+        self.assertEqual(paquete.transacciones_pago.count(), 2)
+        detalle = client.get(reverse('detalle_paquete', args=[paquete.pk]))
+        self.assertContains(detalle, 'S/ 45,00')
+        self.assertContains(detalle, 'S/ 55,00')
+        self.assertContains(detalle, 'S/ 20,00')
+
+        response = client.post(
+            reverse('registrar_abono_paquete', args=[paquete.pk]),
+            {'monto': '55.00'},
+        )
+        self.assertRedirects(response, reverse('detalle_paquete', args=[paquete.pk]))
+        paquete.refresh_from_db()
+        self.assertEqual(paquete.monto_pagado, Decimal('100.00'))
+        self.assertEqual(paquete.transacciones_pago.count(), 3)
+        detalle = client.get(reverse('detalle_paquete', args=[paquete.pk]))
+        self.assertNotContains(detalle, 'Registrar abono')
+        self.assertContains(detalle, 'Pagado')
+
+    def test_registrar_abono_paquete_rechaza_monto_mayor_al_saldo(self):
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=2,
+            precio_paquete=Decimal('100.00'),
+            monto_pagado=Decimal('40.00'),
+        )
+        client = Client()
+        client.force_login(self.admin)
+
+        response = client.post(
+            reverse('registrar_abono_paquete', args=[paquete.pk]),
+            {'monto': '60.01'},
+        )
+
+        self.assertRedirects(response, reverse('detalle_paquete', args=[paquete.pk]))
+        paquete.refresh_from_db()
+        self.assertEqual(paquete.monto_pagado, Decimal('40.00'))
+        self.assertFalse(paquete.transacciones_pago.exists())
+
+        client.post(
+            reverse('registrar_abono_paquete', args=[paquete.pk]),
+            {'monto': '0'},
+        )
+        paquete.refresh_from_db()
+        self.assertEqual(paquete.monto_pagado, Decimal('40.00'))
+        self.assertFalse(paquete.transacciones_pago.exists())
+
+    def test_registrar_abono_paquete_restringido_a_administradores(self):
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=2,
+            precio_paquete=Decimal('100.00'),
+        )
+        client = Client()
+        client.force_login(self.receptionist)
+
+        response = client.post(
+            reverse('registrar_abono_paquete', args=[paquete.pk]),
+            {'monto': '10.00'},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        paquete.refresh_from_db()
+        self.assertEqual(paquete.monto_pagado, Decimal('0.00'))
+        self.assertFalse(paquete.transacciones_pago.exists())
+
+    def test_editar_paquete_sin_abono_preserva_historial_y_suma_abono_nuevo(self):
+        from django.utils import timezone
+
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=2,
+            precio_paquete=Decimal('100.00'),
+            monto_pagado=Decimal('40.00'),
+            fecha_vencimiento=date.today() + timedelta(days=30),
+        )
+        TransaccionPago.objects.create(
+            paquete=paquete,
+            monto=Decimal('40.00'),
+            metodo='EFECTIVO',
+            fecha_pago=timezone.now(),
+            registrado_por=self.admin,
+        )
+        client = Client()
+        client.force_login(self.admin)
+        url = reverse('editar_paquete', args=[paquete.pk])
+        datos_edicion = {
+            'paciente': self.patient.pk,
+            'servicio': 'PSICOLOGIA',
+            'especialista': self.specialist.pk,
+            'sesiones_total': '2',
+            'precio_paquete': '100.00',
+            'fecha_inicio': date.today().isoformat(),
+            'pago_inicial': '',
+            'observaciones': '',
+        }
+
+        response = client.post(url, datos_edicion)
+
+        self.assertEqual(response.status_code, 302)
+        paquete.refresh_from_db()
+        self.assertEqual(paquete.monto_pagado, Decimal('40.00'))
+        self.assertEqual(paquete.transacciones_pago.count(), 1)
+        self.assertEqual(
+            paquete.fecha_vencimiento, date.today() + timedelta(days=30)
+        )
+
+        datos_edicion.update(pago_inicial='15.00')
+        response = client.post(url, datos_edicion)
+
+        self.assertEqual(response.status_code, 302)
+        paquete.refresh_from_db()
+        self.assertEqual(paquete.monto_pagado, Decimal('55.00'))
+        self.assertEqual(paquete.transacciones_pago.count(), 2)
+        pago_nuevo = paquete.transacciones_pago.first()
+        self.assertEqual(pago_nuevo.monto, Decimal('15.00'))
+        self.assertEqual(pago_nuevo.metodo, 'OTRO')
+
+        datos_edicion.update(pago_inicial='10.00')
+        response = client.post(url, datos_edicion)
+
+        self.assertEqual(response.status_code, 302)
+        paquete.refresh_from_db()
+        pagos = list(paquete.transacciones_pago.all())
+        self.assertEqual(paquete.monto_pagado, Decimal('65.00'))
+        self.assertEqual(len(pagos), 3)
+        self.assertEqual(
+            sum((pago.monto for pago in pagos), Decimal('0.00')),
+            paquete.monto_pagado,
+        )
+        self.assertCountEqual(
+            [pago.monto for pago in pagos],
+            [Decimal('40.00'), Decimal('15.00'), Decimal('10.00')],
+        )
+
+        response = client.get(reverse('detalle_paquete', args=[paquete.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'S/ 35,00')
+        for monto in ('40,00', '15,00', '10,00'):
+            self.assertContains(response, f'S/ {monto}')
+
+    def test_formulario_paquete_rechaza_abono_mayor_al_saldo_y_oculta_metodo_vencimiento(self):
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=2,
+            precio_paquete=Decimal('100.00'),
+            monto_pagado=Decimal('40.00'),
+        )
+        datos = {
+            'paciente': self.patient.pk,
+            'servicio': 'PSICOLOGIA',
+            'especialista': self.specialist.pk,
+            'sesiones_total': '2',
+            'precio_paquete': '50.00',
+            'fecha_inicio': date.today().isoformat(),
+            'pago_inicial': '11.00',
+        }
+        formulario_sobre_saldo = PaqueteForm(data=datos, instance=paquete)
+        self.assertFalse(formulario_sobre_saldo.is_valid())
+        self.assertIn('pago_inicial', formulario_sobre_saldo.errors)
+        formulario = PaqueteForm()
+        self.assertNotIn('metodo_pago', formulario.fields)
+        self.assertNotIn('fecha_vencimiento', formulario.fields)
+        client = Client()
+        client.force_login(self.admin)
+        response = client.get(reverse('crear_paquete'))
+        self.assertNotContains(response, 'MÉTODO DE PAGO')
+        self.assertNotContains(response, 'VENCIMIENTO')
+
+        response = client.post(
+            reverse('crear_paquete'),
+            self._datos_nuevo_paquete(pago_inicial='101.00'),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context['formulario']['pago_inicial'].value(),
+            '101.00',
+        )
+        paquete.refresh_from_db()
+        self.assertEqual(PaqueteSesiones.objects.count(), 1)
+        self.assertEqual(paquete.monto_pagado, Decimal('40.00'))
+        self.assertFalse(paquete.transacciones_pago.exists())
+
     def test_crear_paquete_con_sesion_invalida_muestra_error_y_revierte_todo(self):
         client = Client()
         client.force_login(self.admin)
@@ -342,9 +592,7 @@ class AplicacionSeguraTests(TestCase):
                 'sesiones_total': '1',
                 'precio_paquete': '100.00',
                 'fecha_inicio': '',
-                'fecha_vencimiento': '',
                 'pago_inicial': '0',
-                'metodo_pago': '',
                 'observaciones': '',
                 'sesion_fecha_0': (date.today() + timedelta(days=2)).isoformat(),
                 'sesion_hora_inicio_0': '11:00',
@@ -356,24 +604,113 @@ class AplicacionSeguraTests(TestCase):
         self.assertFalse(PaqueteSesiones.objects.exists())
         self.assertEqual(Cita.objects.count(), 1)
 
-    def test_nuevo_pago_se_acumula_y_registra_metodo_fecha(self):
+    def test_nuevo_pago_se_acumula_y_registra_fecha(self):
         client = Client()
         client.force_login(self.admin)
         url = reverse('actualizar_pago', args=[self.appointment.pk])
-        data = {'monto_total': '100.00', 'monto': '25.00', 'metodo': 'EFECTIVO'}
+        data = {'monto_total': '100.00', 'monto': '25.00'}
         self.assertEqual(client.get(reverse('lista_citas')).status_code, 200)
+        self.assertNotContains(client.get(reverse('lista_citas')), 'MÉTODO')
         self.assertEqual(client.get(url).status_code, 405)
         response = client.post(url, data)
         self.assertEqual(response.status_code, 302)
         self.appointment.refresh_from_db()
         self.assertEqual(self.appointment.monto_pagado, Decimal('25.00'))
         pago = TransaccionPago.objects.get(cita=self.appointment)
-        self.assertEqual(pago.metodo, 'EFECTIVO')
+        self.assertEqual(pago.metodo, 'OTRO')
         self.assertIsNotNone(pago.fecha_pago)
-        client.post(url, {'monto_total': '30.00', 'monto': '10.00', 'metodo': 'OTRO'})
+        client.post(url, {'monto_total': '30.00', 'monto': '10.00'})
         self.appointment.refresh_from_db()
         self.assertEqual(self.appointment.monto_pagado, Decimal('25.00'))
         self.assertEqual(TransaccionPago.objects.filter(cita=self.appointment).count(), 1)
+
+    def test_lista_citas_muestra_pago_del_paquete_y_no_pago_individual(self):
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=3,
+            precio_paquete=Decimal('90.00'),
+            monto_pagado=Decimal('30.00'),
+        )
+        self.appointment.paquete = paquete
+        self.appointment.save(update_fields=['paquete'])
+        client = Client()
+        client.force_login(self.admin)
+
+        response = client.get(reverse('lista_citas'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Paquete #1')
+        self.assertContains(response, 'S/ 30,00 pagado')
+        self.assertContains(response, 'S/ 90,00')
+        self.assertContains(response, 'Saldo: S/ 60,00')
+        self.assertContains(response, 'Ver historial del paquete')
+        self.assertContains(response, reverse('detalle_paquete', args=[paquete.pk]))
+        self.assertNotContains(
+            response, f'data-url="{reverse("actualizar_pago", args=[self.appointment.pk])}"'
+        )
+        self.assertNotContains(response, 'Sin transacciones')
+
+    def test_no_se_puede_registrar_pago_individual_a_cita_de_paquete(self):
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=3,
+            precio_paquete=Decimal('90.00'),
+            monto_pagado=Decimal('30.00'),
+        )
+        self.appointment.paquete = paquete
+        self.appointment.save(update_fields=['paquete'])
+        client = Client()
+        client.force_login(self.admin)
+
+        response = client.post(
+            reverse('actualizar_pago', args=[self.appointment.pk]),
+            {'monto_total': '90.00', 'monto': '10.00'},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.appointment.refresh_from_db()
+        paquete.refresh_from_db()
+        self.assertEqual(self.appointment.monto_pagado, Decimal('0.00'))
+        self.assertEqual(self.appointment.monto_total, Decimal('0.00'))
+        self.assertFalse(self.appointment.transacciones_pago.exists())
+        self.assertEqual(paquete.monto_pagado, Decimal('30.00'))
+        self.assertEqual(paquete.transacciones_pago.count(), 0)
+
+    def test_actualizar_cita_con_monto_cero_no_registra_pago(self):
+        client = Client()
+        client.force_login(self.admin)
+        url = reverse('actualizar_pago', args=[self.appointment.pk])
+        formulario = PagoCitaForm(data={
+            'monto_total': '100.00',
+            'monto': '0',
+        })
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        pantalla_citas = client.get(reverse('lista_citas'))
+        self.assertNotContains(pantalla_citas, 'MÉTODO')
+
+        response = client.post(url, {
+            'monto_total': '100.00',
+            'monto': '0',
+        })
+
+        self.assertEqual(response.status_code, 302)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.monto_total, Decimal('100.00'))
+        self.assertEqual(self.appointment.monto_pagado, Decimal('0.00'))
+        self.assertEqual(self.appointment.estado_pago, 'NO_PAGO')
+        self.assertFalse(self.appointment.transacciones_pago.exists())
+
+    def test_actualizar_cita_con_abono_positivo_no_solicita_metodo(self):
+        formulario = PagoCitaForm(data={
+            'monto_total': '100.00',
+            'monto': '25.00',
+        })
+
+        self.assertTrue(formulario.is_valid(), formulario.errors)
 
     def test_dashboard_de_recepcion_no_expone_montos(self):
         self.appointment.monto_total = Decimal('100.00')
@@ -385,6 +722,99 @@ class AplicacionSeguraTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, '17.50/100.00')
         self.assertNotContains(response, 'ESTADO DE PAGO')
+
+    def test_detalle_cita_muestra_pago_del_paquete_vinculado(self):
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=3,
+            precio_paquete=Decimal('90.00'),
+            monto_pagado=Decimal('30.00'),
+        )
+        self.appointment.paquete = paquete
+        self.appointment.save(update_fields=['paquete'])
+
+        client = Client()
+        client.force_login(self.admin)
+        response = client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-pago-etiqueta="PAGO DEL PAQUETE"')
+        self.assertContains(
+            response,
+            'data-pago="S/ 30,00 pagado de S/ 90,00 · saldo S/ 60,00"',
+        )
+        self.assertContains(response, 'data-pago-pagado="S/ 30,00"')
+        self.assertContains(response, 'data-pago-total="S/ 90,00"')
+        self.assertContains(response, 'data-pago-saldo="S/ 60,00"')
+        self.assertContains(response, 'data-paquete="Paquete #1"')
+        self.assertContains(response, 'data-paquete-url="/paquetes/1/"')
+        self.assertContains(response, 'PAQUETE DE SESIONES')
+        self.assertContains(response, 'CITA INCLUIDA')
+        self.assertContains(response, 'id="detallePagoPaquete"')
+        self.assertContains(response, 'Saldo pendiente')
+        self.assertNotContains(response, 'data-pago="0,00/0,00 (No pagó)"')
+
+    def test_dashboard_informa_paquete_a_recepcion_sin_exponer_montos(self):
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=3,
+            precio_paquete=Decimal('90.00'),
+            monto_pagado=Decimal('30.00'),
+        )
+        self.appointment.paquete = paquete
+        self.appointment.save(update_fields=['paquete'])
+
+        client = Client()
+        client.force_login(self.receptionist)
+        response = client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-paquete="Paquete #1"')
+        self.assertContains(response, 'PAQUETE DE SESIONES')
+        self.assertNotContains(response, 'data-pago=')
+        self.assertNotContains(response, '30,00 pagado')
+        self.assertNotContains(response, 'saldo S/ 60,00')
+
+    def test_dashboard_muestra_chips_para_cupos_ocupados_en_todas_las_especialidades(self):
+        especialistas_fisio = [
+            Especialista.objects.create(
+                nombres=f'Fisio{i}', apellidos='Prueba', especialidad='FISIOTERAPIA'
+            )
+            for i in range(3)
+        ]
+        nombres = ['Ana Ocupada', 'Beto Ocupado', 'Celia Ocupada']
+        for indice, especialista in enumerate(especialistas_fisio):
+            paciente = Paciente.objects.create(
+                nombres_apellidos=nombres[indice],
+                dni=f'8765432{indice}',
+                fecha_nacimiento=date(1990, 1, 1),
+                sexo='F',
+            )
+            Cita.objects.create(
+                paciente=paciente,
+                especialista=especialista,
+                fecha=date.today(),
+                hora_inicio=time(10),
+                hora_fin=time(11),
+                motivo='FISIOTERAPIA',
+            )
+
+        client = Client()
+        client.force_login(self.receptionist)
+        response = client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.count(b'btn-ocupado-pill btn-ver-cita w-100'), 4)
+        self.assertEqual(
+            response.content.count(b'class="flex-fill p-1 inicio-cupo-ocupado"'), 4
+        )
+        self.assertEqual(response.content.count('🔒'.encode()), 4)
+        for nombre in ('Paciente', 'Ana', 'Beto', 'Celia'):
+            self.assertContains(response, f'<span class="nombre-truncado">{nombre}</span>', html=True)
 
     def test_recepcion_no_puede_modificar_total_de_cita(self):
         client = Client()
@@ -431,10 +861,8 @@ class AplicacionSeguraTests(TestCase):
                 'sesiones_total': '4',
                 'precio_paquete': '200.00',
                 'fecha_inicio': date.today().isoformat(),
-                'fecha_vencimiento': '',
                 'observaciones': '',
                 'pago_inicial': '25.00',
-                'metodo_pago': 'TRANSFERENCIA',
             },
         )
         self.assertEqual(response.status_code, 302)
@@ -442,12 +870,12 @@ class AplicacionSeguraTests(TestCase):
         self.assertEqual(paquete.monto_pagado, Decimal('25.00'))
         self.assertEqual(
             paquete.transacciones_pago.get().metodo,
-            'TRANSFERENCIA',
+            'OTRO',
         )
         update_url = reverse('actualizar_pago', args=[self.appointment.pk])
         client.force_login(self.receptionist)
         self.assertEqual(
-            client.post(update_url, {'monto_total': '100', 'monto': '1', 'metodo': 'OTRO'}).status_code,
+            client.post(update_url, {'monto_total': '100', 'monto': '1'}).status_code,
             403,
         )
 
