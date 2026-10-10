@@ -356,7 +356,7 @@ a {
 }
 
 .citas-pago-historial {
-    position: relative;
+    flex: 1 1 auto;
 }
 
 .citas-pago-historial summary {
@@ -379,17 +379,16 @@ a {
 }
 
 .citas-pago-historial-lista {
-    position: absolute;
-    z-index: 5;
-    top: calc(100% + 0.4rem);
-    left: 0;
+    position: static;
+    width: 100%;
     min-width: 210px;
-    max-width: 280px;
+    max-width: 100%;
     padding: 0.55rem 0.7rem;
+    margin-top: 0.4rem;
     background: white;
     border: 1px solid #dce9e8;
     border-radius: 8px;
-    box-shadow: 0 5px 16px rgba(21, 67, 78, 0.12);
+    box-shadow: 0 2px 7px rgba(21, 67, 78, 0.08);
     font-size: 0.75rem;
 }
 
