@@ -341,7 +341,8 @@ class PaqueteForm(forms.ModelForm):
         self.fields['especialista'].required = True
         self.fields['servicio'].required = True
         self.fields['precio_paquete'].required = False
-        self.fields['pago_inicial'].initial = Decimal('0')
+        if not self.is_bound and not self.instance.precio_paquete:
+            self.initial['precio_paquete'] = None
         self.fields['fecha_inicio'].required = False
     def clean_precio_paquete(self):
         return self.cleaned_data.get('precio_paquete') or Decimal('0')

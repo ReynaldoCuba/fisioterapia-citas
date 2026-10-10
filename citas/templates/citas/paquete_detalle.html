@@ -10,6 +10,9 @@
     <p class="mb-0">{{ paquete.paciente.nombres_apellidos }}</p>
   </div>
   <div class="paquetes-detalle-acciones">
+    <a href="{% url 'descargar_paquete_pdf' paquete.pk %}" class="btn btn-light">
+      Descargar PDF
+    </a>
     <a href="{% url 'editar_paquete' paquete.pk %}" class="btn btn-light">Editar paquete</a>
     {% if paquete.estado == 'ACTIVO' %}
       <form method="post" action="{% url 'accion_paquete' paquete.pk 'cancelar' %}"

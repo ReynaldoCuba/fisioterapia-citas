@@ -1,8 +1,11 @@
 import logging
+from html import escape
+from io import BytesIO
 from datetime import date, datetime, time, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.views.decorators.cache import never_cache
 
 from django.conf import settings
@@ -33,6 +36,14 @@ from .models import (
 )
 
 import calendar
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Table, TableStyle,
+)
 
 logger = logging.getLogger('citas.audit')
 
@@ -994,6 +1005,220 @@ def detalle_paquete(request, pk):
         'citas': citas,
         'pagos': pagos,
     })
+
+
+@never_cache
+@solo_administrador
+def descargar_paquete_pdf(request, pk):
+    """Genera un resumen PDF del paquete, sus pagos y sus sesiones."""
+    paquete = get_object_or_404(
+        PaqueteSesiones.objects.select_related(
+            'paciente', 'especialista', 'creado_por',
+        ),
+        pk=pk,
+    )
+    paquete.sincronizar_progreso()
+    pagos = list(
+        paquete.transacciones_pago.select_related('registrado_por').order_by(
+            'registrado_en', 'pk',
+        )
+    )
+    citas = list(paquete.citas.order_by('fecha', 'hora_inicio'))
+
+    buffer = BytesIO()
+    documento = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=18 * mm,
+        leftMargin=18 * mm,
+        topMargin=19 * mm,
+        bottomMargin=18 * mm,
+        title=f'Resumen del paquete {paquete.pk}',
+        author='Sistema de citas',
+    )
+    estilos = getSampleStyleSheet()
+    estilos.add(ParagraphStyle(
+        name='TituloPaquete',
+        parent=estilos['Title'],
+        alignment=TA_CENTER,
+        textColor=colors.HexColor('#17324d'),
+        spaceAfter=4 * mm,
+    ))
+    estilos.add(ParagraphStyle(
+        name='SeccionPaquete',
+        parent=estilos['Heading2'],
+        textColor=colors.HexColor('#008f91'),
+        fontSize=12,
+        leading=15,
+        spaceBefore=4 * mm,
+        spaceAfter=2 * mm,
+    ))
+    estilos.add(ParagraphStyle(
+        name='TextoPaquete',
+        parent=estilos['BodyText'],
+        fontSize=9,
+        leading=12,
+    ))
+    estilos.add(ParagraphStyle(
+        name='TextoPequenoPaquete',
+        parent=estilos['BodyText'],
+        fontSize=8,
+        leading=10,
+    ))
+
+    def parrafo(valor, estilo='TextoPaquete'):
+        return Paragraph(escape(str(valor or '—')), estilos[estilo])
+
+    def etiqueta_pdf(valor):
+        return Paragraph(f'<b>{escape(str(valor))}</b>', estilos['TextoPaquete'])
+
+    def resumen_pdf(etiqueta, valor):
+        return Paragraph(
+            f'<b>{escape(etiqueta)}</b><br/>{escape(str(valor))}',
+            estilos['TextoPaquete'],
+        )
+
+    def dar_formato_pagina(canvas, doc):
+        canvas.saveState()
+        canvas.setStrokeColor(colors.HexColor('#d9e5e8'))
+        canvas.line(18 * mm, 14 * mm, A4[0] - 18 * mm, 14 * mm)
+        canvas.setFont('Helvetica', 8)
+        canvas.setFillColor(colors.HexColor('#667788'))
+        canvas.drawString(18 * mm, 9 * mm, f'Paquete #{paquete.pk} · Documento informativo')
+        canvas.drawRightString(A4[0] - 18 * mm, 9 * mm, f'Página {doc.page}')
+        canvas.restoreState()
+
+    historia_pagos = [
+        [
+            parrafo('Fecha', 'TextoPequenoPaquete'),
+            parrafo('Detalle', 'TextoPequenoPaquete'),
+            parrafo('Registrado por', 'TextoPequenoPaquete'),
+            parrafo('Importe', 'TextoPequenoPaquete'),
+        ],
+    ]
+    for pago in pagos:
+        fecha_pago = (
+            timezone.localtime(pago.fecha_pago).strftime('%d/%m/%Y %H:%M')
+            if pago.fecha_pago else 'Fecha desconocida'
+        )
+        registrado_por = (
+            pago.registrado_por.get_full_name()
+            or pago.registrado_por.username
+            if pago.registrado_por else '—'
+        )
+        historia_pagos.append([
+            parrafo(fecha_pago, 'TextoPequenoPaquete'),
+            parrafo('Saldo heredado' if pago.es_heredado else 'Abono registrado', 'TextoPequenoPaquete'),
+            parrafo(registrado_por, 'TextoPequenoPaquete'),
+            parrafo(f'S/ {pago.monto:.2f}', 'TextoPequenoPaquete'),
+        ])
+    if not pagos:
+        historia_pagos.append([
+            parrafo('No hay pagos registrados.', 'TextoPequenoPaquete'), '', '', '',
+        ])
+
+    sesiones = [[
+        parrafo('N.º', 'TextoPequenoPaquete'),
+        parrafo('Fecha', 'TextoPequenoPaquete'),
+        parrafo('Horario', 'TextoPequenoPaquete'),
+        parrafo('Estado', 'TextoPequenoPaquete'),
+    ]]
+    for indice, cita in enumerate(citas, start=1):
+        sesiones.append([
+            parrafo(indice, 'TextoPequenoPaquete'),
+            parrafo(cita.fecha.strftime('%d/%m/%Y'), 'TextoPequenoPaquete'),
+            parrafo(
+                f'{cita.hora_inicio:%H:%M} - {cita.hora_fin:%H:%M}',
+                'TextoPequenoPaquete',
+            ),
+            parrafo(cita.get_estado_display(), 'TextoPequenoPaquete'),
+        ])
+    if not citas:
+        sesiones.append([
+            parrafo('No hay sesiones programadas.', 'TextoPequenoPaquete'), '', '', '',
+        ])
+
+    tabla_estilo = TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#e3f4f2')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor('#17324d')),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('GRID', (0, 0), (-1, -1), 0.35, colors.HexColor('#d9e5e8')),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('ALIGN', (-1, 1), (-1, -1), 'RIGHT'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 6),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+        ('TOPPADDING', (0, 0), (-1, -1), 5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+    ])
+
+    contenido = [
+        Paragraph(f'Resumen del paquete #{paquete.pk}', estilos['TituloPaquete']),
+        parrafo(f'Generado el {timezone.localtime().strftime("%d/%m/%Y %H:%M")}'),
+        Paragraph('Datos del tratamiento', estilos['SeccionPaquete']),
+    ]
+    datos_paquete = [
+        [etiqueta_pdf('Paciente'), parrafo(paquete.paciente.nombres_apellidos),
+         etiqueta_pdf('DNI'), parrafo(paquete.paciente.dni)],
+        [etiqueta_pdf('Servicio'), parrafo(paquete.get_servicio_display()),
+         etiqueta_pdf('Especialista'), parrafo(paquete.especialista)],
+        [etiqueta_pdf('Estado'), parrafo(paquete.get_estado_display()),
+         etiqueta_pdf('Inicio'), parrafo(paquete.fecha_inicio.strftime('%d/%m/%Y'))],
+        [etiqueta_pdf('Progreso'), parrafo(
+            f'{paquete.sesiones_usadas} usadas de {paquete.sesiones_total}; '
+            f'{paquete.sesiones_restantes} restantes'
+        ), etiqueta_pdf('Vencimiento'), parrafo(
+            paquete.fecha_vencimiento.strftime('%d/%m/%Y')
+            if paquete.fecha_vencimiento else 'Sin vencimiento'
+        )],
+    ]
+    contenido.extend([
+        Table(datos_paquete, colWidths=[25 * mm, 62 * mm, 25 * mm, 58 * mm],
+              style=TableStyle([
+                  ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                  ('GRID', (0, 0), (-1, -1), 0.35, colors.HexColor('#d9e5e8')),
+                  ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#f5f8f9')),
+                  ('BACKGROUND', (2, 0), (2, -1), colors.HexColor('#f5f8f9')),
+                  ('LEFTPADDING', (0, 0), (-1, -1), 6),
+                  ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+                  ('TOPPADDING', (0, 0), (-1, -1), 6),
+                  ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+              ])),
+        Paragraph('Resumen de pago', estilos['SeccionPaquete']),
+        Table([[
+                  resumen_pdf('Precio total', f'S/ {paquete.precio_paquete:.2f}'),
+                  resumen_pdf('Pagado', f'S/ {paquete.monto_pagado:.2f}'),
+                  resumen_pdf('Saldo pendiente', f'S/ {paquete.saldo_pendiente:.2f}'),
+        ]], colWidths=[57 * mm] * 3, style=TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f5f8f9')),
+            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#d9e5e8')),
+            ('INNERGRID', (0, 0), (-1, -1), 0.35, colors.HexColor('#d9e5e8')),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 8),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+            ('TOPPADDING', (0, 0), (-1, -1), 8),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+        ])),
+        Paragraph('Historial de pagos', estilos['SeccionPaquete']),
+        Table(historia_pagos, colWidths=[34 * mm, 50 * mm, 66 * mm, 21 * mm],
+              repeatRows=1, style=tabla_estilo),
+        Paragraph('Sesiones programadas', estilos['SeccionPaquete']),
+        Table(sesiones, colWidths=[15 * mm, 40 * mm, 55 * mm, 61 * mm],
+              repeatRows=1, style=tabla_estilo),
+    ])
+    if paquete.observaciones:
+        contenido.extend([
+            Paragraph('Observaciones', estilos['SeccionPaquete']),
+            parrafo(paquete.observaciones),
+        ])
+
+    documento.build(
+        contenido,
+        onFirstPage=dar_formato_pagina,
+        onLaterPages=dar_formato_pagina,
+    )
+    respuesta = HttpResponse(buffer.getvalue(), content_type='application/pdf')
+    respuesta['Content-Disposition'] = f'attachment; filename="paquete-{paquete.pk}.pdf"'
+    return respuesta
 
 
 @never_cache

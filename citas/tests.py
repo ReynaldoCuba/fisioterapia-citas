@@ -580,6 +580,34 @@ class AplicacionSeguraTests(TestCase):
         self.assertEqual(paquete.monto_pagado, Decimal('40.00'))
         self.assertFalse(paquete.transacciones_pago.exists())
 
+    def test_campos_monetarios_nuevos_inician_vacios(self):
+        formulario_nuevo = PaqueteForm()
+        self.assertIsNone(formulario_nuevo['precio_paquete'].value())
+        self.assertIsNone(formulario_nuevo['pago_inicial'].value())
+
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=2,
+            precio_paquete=Decimal('100.00'),
+        )
+        formulario_edicion = PaqueteForm(instance=paquete)
+        self.assertEqual(
+            formulario_edicion['precio_paquete'].value(),
+            Decimal('100.00'),
+        )
+        self.assertIsNone(formulario_edicion['pago_inicial'].value())
+
+        client = Client()
+        client.force_login(self.admin)
+        respuesta_citas = client.get(reverse('lista_citas'))
+        self.assertNotContains(
+            respuesta_citas,
+            'id="inputMontoPagado" class="form-control" placeholder="0.00" value="0"',
+        )
+        self.assertContains(respuesta_citas, "inputMontoPagado.value = ''")
+
     def test_crear_paquete_con_sesion_invalida_muestra_error_y_revierte_todo(self):
         client = Client()
         client.force_login(self.admin)
@@ -851,7 +879,19 @@ class AplicacionSeguraTests(TestCase):
             paciente=self.patient, sesiones_total=4, precio_paquete=Decimal('200.00')
         )
         paquete_url = reverse('detalle_paquete', args=[paquete.pk])
-        self.assertEqual(client.get(paquete_url).status_code, 200)
+        detalle_response = client.get(paquete_url)
+        self.assertEqual(detalle_response.status_code, 200)
+        self.assertContains(detalle_response, 'Descargar PDF')
+        pdf_response = client.get(
+            reverse('descargar_paquete_pdf', args=[paquete.pk])
+        )
+        self.assertEqual(pdf_response.status_code, 200)
+        self.assertEqual(pdf_response['Content-Type'], 'application/pdf')
+        self.assertIn(
+            f'attachment; filename="paquete-{paquete.pk}.pdf"',
+            pdf_response['Content-Disposition'],
+        )
+        self.assertTrue(pdf_response.content.startswith(b'%PDF-'))
         response = client.post(
             reverse('editar_paquete', args=[paquete.pk]),
             {
@@ -874,6 +914,10 @@ class AplicacionSeguraTests(TestCase):
         )
         update_url = reverse('actualizar_pago', args=[self.appointment.pk])
         client.force_login(self.receptionist)
+        self.assertEqual(
+            client.get(reverse('descargar_paquete_pdf', args=[paquete.pk])).status_code,
+            403,
+        )
         self.assertEqual(
             client.post(update_url, {'monto_total': '100', 'monto': '1'}).status_code,
             403,
