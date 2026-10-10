@@ -33,7 +33,7 @@
             <th>Servicio</th>
             <th>Estado</th>
             {% if es_admin %}<th>Pago</th>{% endif %}
-            <th></th>
+            <th>Acciones</th>
         </tr>
     </thead>
     <tbody>
@@ -49,50 +49,54 @@
                 {% endif %}
             </td>
             <td><span class="badge bg-secondary">{{ cita.get_estado_display }}</span></td>
-            {% if es_admin %}<td class="text-nowrap">
+            {% if es_admin %}<td class="citas-pago-celda">
                 {% if cita.paquete %}
-                <div class="citas-pago-paquete">
-                    <span class="badge {% if cita.paquete.estado_pago == 'PAGADO' %}bg-success{% elif cita.paquete.estado_pago == 'PARCIAL' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                <div class="citas-pago-panel">
+                    <span class="badge citas-pago-estado {% if cita.paquete.estado_pago == 'PAGADO' %}bg-success{% elif cita.paquete.estado_pago == 'PARCIAL' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
                         {% if cita.paquete.estado_pago == 'PAGADO' %}Pagado{% elif cita.paquete.estado_pago == 'PARCIAL' %}Parcial{% else %}Sin pago{% endif %}
                     </span>
-                    <span class="small text-muted d-block">
-                        S/ {{ cita.paquete.monto_pagado|floatformat:2 }} pagado /
-                        S/ {{ cita.paquete.precio_paquete|floatformat:2 }}
-                    </span>
-                    <span class="small text-danger d-block">
-                        Saldo: S/ {{ cita.paquete.saldo_pendiente|floatformat:2 }}
-                    </span>
-                    <a class="small" href="{% url 'detalle_paquete' cita.paquete.pk %}">
-                        Ver historial del paquete
+                    <div class="citas-pago-metricas">
+                        <div><span>Pagado</span><strong>S/ {{ cita.paquete.monto_pagado|floatformat:2 }}</strong></div>
+                        <div><span>Total</span><strong>S/ {{ cita.paquete.precio_paquete|floatformat:2 }}</strong></div>
+                        <div class="citas-pago-saldo"><span>Saldo</span><strong>S/ {{ cita.paquete.saldo_pendiente|floatformat:2 }}</strong></div>
+                    </div>
+                    <a class="citas-pago-enlace" href="{% url 'detalle_paquete' cita.paquete.pk %}">
+                        Ver pagos del paquete
                     </a>
                 </div>
                 {% else %}
-                <span class="citas-pago">
-                    {% if cita.estado_pago == 'PAGADO' %}
-                    <span class="badge bg-success">Pagado</span>
-                    {% elif cita.estado_pago == 'PARCIAL' %}
-                    <span class="badge bg-warning text-dark">Parcial</span>
-                    {% else %}
-                    <span class="badge bg-danger">No pagó</span>
-                    {% endif %}
-                    <span class="small text-muted">{{ cita.monto_pagado }}/{{ cita.monto_total }}</span>
-                </span>
-                <details class="small">
-                    <summary>Historial ({{ cita.transacciones_pago.count }})</summary>
-                    {% for pago in cita.transacciones_pago.all %}
-                      <div>S/ {{ pago.monto|floatformat:2 }}
-                        {% if pago.es_heredado %}· saldo heredado, fecha desconocida
-                        {% elif pago.fecha_pago %}· {{ pago.fecha_pago|date:"d/m/Y H:i" }}{% endif %}
-                      </div>
-                    {% empty %}<div class="text-muted">Sin transacciones</div>{% endfor %}
-                </details>
-                <button type="button" class="btn btn-sm btn-outline-secondary btn-editar-pago"
-                        data-url="{% url 'actualizar_pago' cita.pk %}"
-                        data-paciente="{{ cita.paciente.nombres_apellidos }}"
-                        data-total="{{ cita.monto_total }}"
-                        data-pagado="{{ cita.monto_pagado }}"
-                        title="Editar pago">✎</button>
-                        {% endif %}
+                <div class="citas-pago-panel">
+                    <span class="badge citas-pago-estado {% if cita.estado_pago == 'PAGADO' %}bg-success{% elif cita.estado_pago == 'PARCIAL' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                        {% if cita.estado_pago == 'PAGADO' %}Pagado{% elif cita.estado_pago == 'PARCIAL' %}Parcial{% else %}Sin pago{% endif %}
+                    </span>
+                    <div class="citas-pago-metricas">
+                        <div><span>Pagado</span><strong>S/ {{ cita.monto_pagado|floatformat:2 }}</strong></div>
+                        <div><span>Total</span><strong>S/ {{ cita.monto_total|floatformat:2 }}</strong></div>
+                        <div class="citas-pago-saldo"><span>Saldo</span><strong>S/ {{ cita.saldo_pendiente|floatformat:2 }}</strong></div>
+                    </div>
+                    <div class="citas-pago-acciones">
+                        <details class="citas-pago-historial">
+                            <summary>Historial ({{ cita.transacciones_pago.count }})</summary>
+                            <div class="citas-pago-historial-lista">
+                                {% for pago in cita.transacciones_pago.all %}
+                                  <div>
+                                    <strong>S/ {{ pago.monto|floatformat:2 }}</strong>
+                                    <span>{% if pago.es_heredado %}Saldo heredado · fecha desconocida
+                                    {% elif pago.fecha_pago %}{{ pago.fecha_pago|date:"d/m/Y H:i" }}{% endif %}</span>
+                                  </div>
+                                {% empty %}<p class="mb-0 text-muted">Sin transacciones registradas.</p>{% endfor %}
+                            </div>
+                        </details>
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-editar-pago"
+                                data-url="{% url 'actualizar_pago' cita.pk %}"
+                                data-paciente="{{ cita.paciente.nombres_apellidos }}"
+                                data-total="{{ cita.monto_total }}"
+                                data-pagado="{{ cita.monto_pagado }}"
+                                aria-label="Registrar abono para {{ cita.paciente.nombres_apellidos }}"
+                                title="Registrar abono">+ Abonar</button>
+                    </div>
+                </div>
+                {% endif %}
             </td>{% endif %}
             <td class="text-nowrap citas-acciones">
                 <a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>

@@ -79,6 +79,20 @@ class EspecialistaForm(forms.ModelForm):
 
 
 class CitaForm(forms.ModelForm):
+    pago_inicial = forms.DecimalField(
+        label='Abono inicial (S/)',
+        required=False,
+        min_value=Decimal('0'),
+        max_digits=8,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.01',
+            'min': '0',
+            'placeholder': '0.00',
+        }),
+    )
+
     class Meta:
         model = Cita
         fields = [
@@ -108,14 +122,18 @@ class CitaForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
         self.fields['monto_total'].required = False
-        if not (
+        es_admin = bool(
             user
             and (
                 user.is_superuser
                 or user.groups.filter(name=settings.GRUPO_ADMINISTRADORES).exists()
             )
-        ):
+        )
+        if not es_admin:
             self.fields.pop('monto_total')
+            self.fields.pop('pago_inicial')
+        elif self.instance.pk:
+            self.fields.pop('pago_inicial')
         if not self.instance.pk:
             self.initial['monto_total'] = None
 
@@ -131,6 +149,14 @@ class CitaForm(forms.ModelForm):
                 'especialista',
                 'El especialista seleccionado no corresponde al servicio de la cita.',
             )
+        if 'pago_inicial' in self.fields:
+            pago_inicial = limpio.get('pago_inicial') or Decimal('0')
+            monto_total = limpio.get('monto_total') or Decimal('0')
+            if pago_inicial > monto_total:
+                self.add_error(
+                    'pago_inicial',
+                    'El abono inicial no puede superar el monto total de la cita.',
+                )
         return limpio
 
 

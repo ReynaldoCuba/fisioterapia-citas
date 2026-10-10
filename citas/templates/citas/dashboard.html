@@ -86,12 +86,14 @@
                    {% if es_admin %}data-paquete-url="{% url 'detalle_paquete' espacio.cita.paquete.pk %}"{% endif %}{% endif %}
                    {% if es_admin %}{% if espacio.cita.paquete %}data-pago-etiqueta="PAGO DEL PAQUETE"
                    data-pago="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:2 }} pagado de S/ {{ espacio.cita.paquete.precio_paquete|floatformat:2 }} · saldo S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:2 }}"
-                   data-paquete-pago="true"
                    data-pago-pagado="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:2 }}"
                    data-pago-total="S/ {{ espacio.cita.paquete.precio_paquete|floatformat:2 }}"
                    data-pago-saldo="S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:2 }}"
-                   {% else %}data-pago-etiqueta="ESTADO DE PAGO"
-                   data-pago="{{ espacio.cita.monto_pagado }}/{{ espacio.cita.monto_total }} ({{ espacio.cita.get_estado_pago_display }})"{% endif %}{% endif %}>
+                   {% else %}data-pago-etiqueta="PAGO DE LA CITA"
+                   data-pago="S/ {{ espacio.cita.monto_pagado|floatformat:2 }} pagado de S/ {{ espacio.cita.monto_total|floatformat:2 }} · saldo S/ {{ espacio.cita.saldo_pendiente|floatformat:2 }}"
+                   data-pago-pagado="S/ {{ espacio.cita.monto_pagado|floatformat:2 }}"
+                   data-pago-total="S/ {{ espacio.cita.monto_total|floatformat:2 }}"
+                   data-pago-saldo="S/ {{ espacio.cita.saldo_pendiente|floatformat:2 }}"{% endif %}{% endif %}>
                 <span class="icono-candado">🔒</span>
                 <span class="nombre-truncado">{{ espacio.paciente_nombre }}</span>
               </div>
@@ -173,9 +175,8 @@
             <div class="detalle-campo">
               <span class="detalle-campo-icono">S/</span>
               <div>
-                <span id="detallePagoEtiqueta" class="detalle-campo-etiqueta">ESTADO DE PAGO</span>
-                <p id="detallePago" class="detalle-campo-valor mb-0"></p>
-                  <div id="detallePagoPaquete" class="detalle-pago-paquete" hidden>
+                <span id="detallePagoEtiqueta" class="detalle-campo-etiqueta">PAGO DE LA CITA</span>
+                  <div id="detallePagoResumen" class="detalle-pago-resumen">
                     <div class="detalle-pago-metrica detalle-pago-pagado">
                       <span>Pagado</span>
                       <strong id="detallePagoPagado"></strong>
@@ -228,19 +229,9 @@
         }
         {% if es_admin %}
         document.getElementById('detallePagoEtiqueta').textContent = elemento.dataset.pagoEtiqueta;
-        const pagoIndividual = document.getElementById('detallePago');
-        const resumenPaquete = document.getElementById('detallePagoPaquete');
-        if (elemento.dataset.paquetePago === 'true') {
-          pagoIndividual.hidden = true;
-          resumenPaquete.hidden = false;
-          document.getElementById('detallePagoPagado').textContent = elemento.dataset.pagoPagado;
-          document.getElementById('detallePagoTotal').textContent = elemento.dataset.pagoTotal;
-          document.getElementById('detallePagoSaldo').textContent = elemento.dataset.pagoSaldo;
-        } else {
-          resumenPaquete.hidden = true;
-          pagoIndividual.hidden = false;
-          pagoIndividual.textContent = elemento.dataset.pago;
-        }
+        document.getElementById('detallePagoPagado').textContent = elemento.dataset.pagoPagado;
+        document.getElementById('detallePagoTotal').textContent = elemento.dataset.pagoTotal;
+        document.getElementById('detallePagoSaldo').textContent = elemento.dataset.pagoSaldo;
         {% endif %}
         modalDetalle.show();
       });

@@ -210,6 +210,10 @@ class Cita(models.Model):
     def __str__(self):
         return f'{self.paciente} - {self.fecha} {self.hora_inicio}'
 
+    @property
+    def saldo_pendiente(self):
+        return max(self.monto_total - self.monto_pagado, 0)
+
     def clean(self):
         errores = {}
 

@@ -88,12 +88,19 @@
         </div>
         <div class="row">
         <div class="col-md-6 mb-3">
-            <label class="form-label">Monto total (S/)</label>
+            <label for="{{ formulario.monto_total.id_for_label }}" class="form-label">Monto total (S/)</label>
             {{ formulario.monto_total }}
             {{ formulario.monto_total.errors }}
         </div>
         <div class="col-md-6 mb-3">
-            <small class="text-muted">Los pagos y abonos se registran desde la agenda.</small>
+            {% if modo == 'crear' %}
+                <label for="{{ formulario.pago_inicial.id_for_label }}" class="form-label">Abono inicial (S/) <span class="text-muted">(opcional)</span></label>
+                {{ formulario.pago_inicial }}
+                {{ formulario.pago_inicial.errors }}
+                <small class="form-text text-muted">El abono no puede superar el monto total. Los pagos posteriores se registran desde la agenda.</small>
+            {% else %}
+                <small class="text-muted">Los pagos y abonos posteriores se registran desde la agenda.</small>
+            {% endif %}
         </div>
         </div>
     </div>{% endif %}

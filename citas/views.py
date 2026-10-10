@@ -2,6 +2,7 @@ import logging
 from html import escape
 from io import BytesIO
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -484,6 +485,8 @@ def crear_cita(request):
         if formulario.is_valid():
             cita = formulario.save(commit=False)
             cita.creado_por = request.user
+            pago_inicial = formulario.cleaned_data.get('pago_inicial') or Decimal('0')
+            cita.monto_pagado = pago_inicial
             try:
                 cita.full_clean()
             except ValidationError as error:
@@ -491,8 +494,17 @@ def crear_cita(request):
                     for texto in lista_errores:
                         formulario.add_error(None if campo == '__all__' else campo, texto)
             else:
-                cita.save()
-                registrar_auditoria(request, 'cita_creada', 'Cita', cita.pk)
+                with transaction.atomic():
+                    cita.save()
+                    if pago_inicial:
+                        TransaccionPago.objects.create(
+                            cita=cita,
+                            monto=pago_inicial,
+                            metodo='OTRO',
+                            fecha_pago=timezone.now(),
+                            registrado_por=request.user,
+                        )
+                    registrar_auditoria(request, 'cita_creada', 'Cita', cita.pk)
                 messages.success(request, 'Cita registrada correctamente.')
                 return redirect('lista_citas')
     else:

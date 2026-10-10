@@ -199,7 +199,8 @@ a {
 }
 
 .citas-tabla-contenedor {
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
     background-color: white;
     border: 1px solid #e1eceb;
     border-radius: 14px;
@@ -207,7 +208,7 @@ a {
 }
 
 .citas-tabla {
-    min-width: 940px;
+    min-width: 1120px;
 }
 
 .citas-tabla th {
@@ -269,41 +270,171 @@ a {
     white-space: nowrap;
 }
 
-.citas-pago-paquete {
-    min-width: 150px;
-    line-height: 1.5;
+.citas-pago-celda {
+    min-width: 250px;
 }
 
-.citas-pago-paquete .badge {
-    margin-bottom: 0.25rem;
+.citas-pago-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    min-width: 225px;
+    padding: 0.65rem;
+    background: #f8fbfb;
+    border: 1px solid #e2eeec;
+    border-radius: 10px;
 }
 
-.citas-pago-paquete a {
-    display: inline-block;
-    margin-top: 0.2rem;
+.citas-pago-estado {
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.citas-pago-metricas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(58px, 1fr));
+    gap: 0.3rem;
+    width: 100%;
+}
+
+.citas-pago-metricas > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
+    padding: 0.38rem;
+    background: #fff;
+    border: 1px solid #e5edee;
+    border-radius: 7px;
+}
+
+.citas-pago-metricas span {
+    color: #71808a;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+}
+
+.citas-pago-metricas strong {
+    color: #26373e;
+    font-size: 0.78rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.citas-pago-metricas .citas-pago-saldo strong {
+    color: #dc3545;
+}
+
+.citas-pago-metricas > div:first-child strong {
+    color: #009b91;
+}
+
+.citas-pago-enlace,
+.citas-pago-historial summary {
     color: #087d75;
+    font-size: 0.75rem;
     font-weight: 600;
     text-decoration: none;
+    cursor: pointer;
 }
 
-.citas-pago-paquete a:hover {
+.citas-pago-enlace:hover,
+.citas-pago-historial summary:hover {
+    color: #006d67;
     text-decoration: underline;
 }
 
-.citas-pago {
-    display: inline-flex;
+.citas-pago-acciones {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
-    margin-right: 0.3rem;
+    gap: 0.45rem;
+    width: 100%;
+}
+
+.citas-pago-historial {
+    position: relative;
+}
+
+.citas-pago-historial summary {
+    list-style: none;
+}
+
+.citas-pago-historial summary::-webkit-details-marker {
+    display: none;
+}
+
+.citas-pago-historial summary::before {
+    content: "▸";
+    display: inline-block;
+    margin-right: 0.2rem;
+    transition: transform 0.15s ease;
+}
+
+.citas-pago-historial[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.citas-pago-historial-lista {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    min-width: 210px;
+    max-width: 280px;
+    padding: 0.55rem 0.7rem;
+    background: white;
+    border: 1px solid #dce9e8;
+    border-radius: 8px;
+    box-shadow: 0 5px 16px rgba(21, 67, 78, 0.12);
+    font-size: 0.75rem;
+}
+
+.citas-pago-historial-lista > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid #edf2f2;
+}
+
+.citas-pago-historial-lista > div:last-child {
+    border-bottom: 0;
+}
+
+.citas-pago-historial-lista > div span {
+    color: #71808a;
+    text-align: right;
 }
 
 .citas-acciones {
-    min-width: 225px;
+    min-width: 260px;
+}
+
+.citas-acciones > * {
+    margin: 0.12rem;
+}
+
+.citas-acciones form {
+    display: inline-block;
 }
 
 .citas-vacio {
     height: 100px;
     color: #71808a !important;
+}
+
+@media (max-width: 575.98px) {
+    .citas-pago-panel {
+        min-width: 215px;
+    }
+
+    .citas-pago-metricas {
+        grid-template-columns: repeat(3, minmax(54px, 1fr));
+    }
 }
 
 /* --- Lista de pacientes --- */
@@ -1253,14 +1384,14 @@ a {
     font-weight: 600;
 }
 
-.detalle-pago-paquete {
+.detalle-pago-resumen {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.4rem;
     margin-top: 0.55rem;
 }
 
-.detalle-pago-paquete[hidden] {
+.detalle-pago-resumen[hidden] {
     display: none;
 }
 
@@ -1303,7 +1434,7 @@ a {
 }
 
 @media (max-width: 575.98px) {
-    .detalle-pago-paquete {
+    .detalle-pago-resumen {
         grid-template-columns: 1fr;
     }
 }
