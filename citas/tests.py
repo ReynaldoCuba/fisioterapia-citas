@@ -874,6 +874,19 @@ class AplicacionSeguraTests(TestCase):
         self.assertNotContains(response, '17.50/100.00')
         self.assertNotContains(response, 'ESTADO DE PAGO')
 
+    def test_encabezado_semanal_muestra_septiembre(self):
+        client = Client()
+        client.force_login(self.admin)
+
+        response = client.get(
+            reverse('lista_citas_semana'),
+            {'fecha': '2026-09-21'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'SEPTIEMBRE')
+        self.assertNotContains(response, 'SETIEMBRE')
+
     def test_detalle_cita_muestra_pago_del_paquete_vinculado(self):
         paquete = PaqueteSesiones.objects.create(
             paciente=self.patient,
