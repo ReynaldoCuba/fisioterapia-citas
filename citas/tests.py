@@ -1035,6 +1035,15 @@ class AplicacionSeguraTests(TestCase):
         detalle_response = client.get(paquete_url)
         self.assertEqual(detalle_response.status_code, 200)
         self.assertContains(detalle_response, 'Descargar PDF')
+        self.assertContains(detalle_response, 'Imprimir')
+        print_response = client.get(
+            reverse('imprimir_paquete', args=[paquete.pk])
+        )
+        self.assertEqual(print_response.status_code, 200)
+        self.assertContains(print_response, f'INFORMACIÓN DEL PAQUETE Nº {paquete.pk}')
+        self.assertContains(print_response, 'window.print()')
+        self.assertContains(print_response, 'Historial de pagos')
+        self.assertContains(print_response, 'Sesiones programadas')
         pdf_response = client.get(
             reverse('descargar_paquete_pdf', args=[paquete.pk])
         )
@@ -1072,9 +1081,30 @@ class AplicacionSeguraTests(TestCase):
             403,
         )
         self.assertEqual(
+            client.get(reverse('imprimir_paquete', args=[paquete.pk])).status_code,
+            403,
+        )
+        self.assertEqual(
             client.post(update_url, {'monto_total': '100', 'monto': '1'}).status_code,
             403,
         )
+
+    def test_ficha_paciente_muestra_departamento_provincia_y_distrito(self):
+        self.patient.departamento = 'Lima'
+        self.patient.provincia = 'Lima'
+        self.patient.distrito = 'Miraflores'
+        self.patient.save(update_fields=['departamento', 'provincia', 'distrito'])
+        client = Client()
+        client.force_login(self.admin)
+
+        response = client.get(reverse('detalle_paciente', args=[self.patient.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'DEPARTAMENTO')
+        self.assertContains(response, 'Lima')
+        self.assertContains(response, 'PROVINCIA')
+        self.assertContains(response, 'DISTRITO')
+        self.assertContains(response, 'Miraflores')
 
     def test_historia_clinica_restringida_y_fuera_de_vistas_generales(self):
         nota = NotaClinica.objects.create(

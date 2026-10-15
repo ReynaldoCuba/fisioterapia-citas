@@ -10,6 +10,9 @@
     <p class="mb-0">{{ paquete.paciente.nombres_apellidos }}</p>
   </div>
   <div class="paquetes-detalle-acciones">
+    <a href="{% url 'imprimir_paquete' paquete.pk %}" class="btn btn-light" target="_blank" rel="noopener">
+      Imprimir
+    </a>
     <a href="{% url 'descargar_paquete_pdf' paquete.pk %}" class="btn btn-light">
       Descargar PDF
     </a>

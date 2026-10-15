@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INFORMACIÓN DEL PAQUETE Nº {{ paquete.pk }}</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; color: #26373e; }
+    body { margin: 0; background: #eef2f4; }
+    .barra-acciones { display: flex; justify-content: center; gap: 0.75rem; padding: 1rem; }
+    .barra-acciones button, .barra-acciones a {
+      padding: 0.65rem 1rem; color: #fff; background: #009f98; border: 0;
+      border-radius: 0.5rem; font-size: 1rem; text-decoration: none; cursor: pointer;
+    }
+    main { max-width: 900px; margin: 0 auto 2rem; padding: 2rem; background: #fff; }
+    h1 { margin: 0; color: #17324d; text-align: center; font-size: 21pt; }
+    h2 { margin: 1.6rem 0 0.65rem; color: #008f91; font-size: 12.8pt; }
+    main { font-size: 11pt; }
+    .subtitulo, .nota { color: #667788; }
+    .datos, .resumen-pago { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1.2rem; }
+    .dato { padding: 0.65rem; background: #f5f8f9; border: 1px solid #d9e5e8; border-radius: 0.4rem; }
+    .dato span, .metrica span { display: block; margin-bottom: 0.25rem; color: #667788; font-size: 8.4pt; font-weight: 700; text-transform: uppercase; }
+    .resumen-pago { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .metrica { padding: 0.8rem; background: #f5f8f9; border: 1px solid #d9e5e8; border-radius: 0.4rem; }
+    .metrica strong { font-size: 11.6pt; }
+    .saldo { color: #c0393b; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.55rem 0.65rem; border: 1px solid #d9e5e8; text-align: left; }
+    th { background: #e3f4f2; color: #17324d; }
+    .nota { white-space: pre-wrap; }
+    @media print {
+      @page { size: A4; margin: 18mm; }
+      body { background: #fff; }
+      .barra-acciones { display: none !important; }
+      main { max-width: none; margin: 0; padding: 0; }
+      h2, table, .resumen-pago, .datos { break-inside: avoid; }
+      th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+    @media (max-width: 600px) {
+      main { padding: 1rem; }
+      .datos, .resumen-pago { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="barra-acciones">
+    <button type="button" id="imprimir-paquete">Imprimir paquete</button>
+    <a href="{% url 'detalle_paquete' paquete.pk %}">Volver al paquete</a>
+  </div>
+  <main>
+    <h1>INFORMACIÓN DEL PAQUETE Nº {{ paquete.pk }}</h1>
+    <p class="subtitulo">{{ paquete.paciente.nombres_apellidos }} · Generado {{ fecha_impresion|date:"d/m/Y H:i" }}</p>
+
+    <h2>Información del tratamiento</h2>
+    <div class="datos">
+      <div class="dato"><span>Paciente</span><strong>{{ paquete.paciente.nombres_apellidos }}</strong></div>
+      <div class="dato"><span>DNI</span><strong>{{ paquete.paciente.dni }}</strong></div>
+      <div class="dato"><span>Servicio</span><strong>{{ paquete.get_servicio_display|default:"—" }}</strong></div>
+      <div class="dato"><span>Especialista</span><strong>{{ paquete.especialista|default:"—" }}</strong></div>
+      <div class="dato"><span>Estado</span><strong>{{ paquete.get_estado_display }}</strong></div>
+      <div class="dato"><span>Progreso</span><strong>{{ paquete.sesiones_usadas }} usadas de {{ paquete.sesiones_total }} ({{ paquete.sesiones_restantes }} restantes)</strong></div>
+      <div class="dato"><span>Fecha de inicio</span><strong>{{ paquete.fecha_inicio|date:"d/m/Y" }}</strong></div>
+      <div class="dato"><span>Fecha de vencimiento</span><strong>{% if paquete.fecha_vencimiento %}{{ paquete.fecha_vencimiento|date:"d/m/Y" }}{% else %}Sin vencimiento{% endif %}</strong></div>
+    </div>
+
+    <h2>Resumen de pago</h2>
+    <div class="resumen-pago">
+      <div class="metrica"><span>Precio total</span><strong>S/ {{ paquete.precio_paquete|floatformat:2 }}</strong></div>
+      <div class="metrica"><span>Pagado</span><strong>S/ {{ paquete.monto_pagado|floatformat:2 }}</strong></div>
+      <div class="metrica"><span>Saldo pendiente</span><strong class="saldo">S/ {{ paquete.saldo_pendiente|floatformat:2 }}</strong></div>
+    </div>
+
+    <h2>Historial de pagos</h2>
+    <table>
+      <thead><tr><th>Fecha</th><th>Detalle</th><th>Registrado por</th><th>Importe</th></tr></thead>
+      <tbody>
+        {% for pago in pagos %}
+          <tr>
+            <td>{% if pago.fecha_pago %}{{ pago.fecha_pago|date:"d/m/Y H:i" }}{% else %}Fecha desconocida{% endif %}</td>
+            <td>{% if pago.es_heredado %}Saldo heredado{% else %}Abono registrado{% endif %}</td>
+            <td>{% if pago.registrado_por %}{{ pago.registrado_por.get_full_name|default:pago.registrado_por.username }}{% else %}—{% endif %}</td>
+            <td>S/ {{ pago.monto|floatformat:2 }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4">No hay pagos registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>Sesiones programadas</h2>
+    <table>
+      <thead><tr><th>N.º</th><th>Fecha</th><th>Horario</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for cita in citas %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ cita.fecha|date:"d/m/Y" }}</td>
+            <td>{{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</td>
+            <td>{{ cita.get_estado_display }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4">No hay sesiones programadas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if paquete.observaciones %}
+      <h2>Observaciones</h2>
+      <p class="nota">{{ paquete.observaciones }}</p>
+    {% endif %}
+  </main>
+  <script>
+    document.getElementById('imprimir-paquete').addEventListener('click', function () {
+      window.print();
+    });
+    window.addEventListener('load', function () {
+      window.print();
+    });
+  </script>
+</body>
+</html>

@@ -1021,6 +1021,29 @@ def detalle_paquete(request, pk):
 
 @never_cache
 @solo_administrador
+def imprimir_paquete(request, pk):
+    """Muestra una versión lista para imprimir desde el navegador."""
+    paquete = get_object_or_404(
+        PaqueteSesiones.objects.select_related(
+            'paciente', 'especialista', 'creado_por',
+        ),
+        pk=pk,
+    )
+    paquete.sincronizar_progreso()
+    pagos = paquete.transacciones_pago.select_related('registrado_por').order_by(
+        'registrado_en', 'pk',
+    )
+    citas = paquete.citas.order_by('fecha', 'hora_inicio')
+    return render(request, 'citas/paquete_imprimir.html', {
+        'paquete': paquete,
+        'pagos': pagos,
+        'citas': citas,
+        'fecha_impresion': timezone.localtime(),
+    })
+
+
+@never_cache
+@solo_administrador
 def descargar_paquete_pdf(request, pk):
     """Genera un resumen PDF del paquete, sus pagos y sus sesiones."""
     paquete = get_object_or_404(
@@ -1041,11 +1064,11 @@ def descargar_paquete_pdf(request, pk):
     documento = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        rightMargin=18 * mm,
-        leftMargin=18 * mm,
-        topMargin=19 * mm,
-        bottomMargin=18 * mm,
-        title=f'Resumen del paquete {paquete.pk}',
+        rightMargin=20 * mm,
+        leftMargin=20 * mm,
+        topMargin=20 * mm,
+        bottomMargin=20 * mm,
+        title=f'INFORMACIÓN DEL PAQUETE Nº {paquete.pk}',
         author='Sistema de citas',
     )
     estilos = getSampleStyleSheet()
@@ -1053,6 +1076,8 @@ def descargar_paquete_pdf(request, pk):
         name='TituloPaquete',
         parent=estilos['Title'],
         alignment=TA_CENTER,
+        fontSize=21,
+        leading=24,
         textColor=colors.HexColor('#17324d'),
         spaceAfter=4 * mm,
     ))
@@ -1060,44 +1085,48 @@ def descargar_paquete_pdf(request, pk):
         name='SeccionPaquete',
         parent=estilos['Heading2'],
         textColor=colors.HexColor('#008f91'),
-        fontSize=12,
-        leading=15,
+        fontSize=12.8,
+        leading=15.4,
         spaceBefore=4 * mm,
         spaceAfter=2 * mm,
     ))
     estilos.add(ParagraphStyle(
         name='TextoPaquete',
         parent=estilos['BodyText'],
-        fontSize=9,
-        leading=12,
+        fontSize=11,
+        leading=13.2,
     ))
     estilos.add(ParagraphStyle(
         name='TextoPequenoPaquete',
         parent=estilos['BodyText'],
-        fontSize=8,
-        leading=10,
+        fontSize=11,
+        leading=13.2,
     ))
 
     def parrafo(valor, estilo='TextoPaquete'):
         return Paragraph(escape(str(valor or '—')), estilos[estilo])
 
     def etiqueta_pdf(valor):
-        return Paragraph(f'<b>{escape(str(valor))}</b>', estilos['TextoPaquete'])
+        return Paragraph(
+            f'<font size="8.4"><b>{escape(str(valor))}</b></font>',
+            estilos['TextoPaquete'],
+        )
 
     def resumen_pdf(etiqueta, valor):
         return Paragraph(
-            f'<b>{escape(etiqueta)}</b><br/>{escape(str(valor))}',
+            f'<font size="8.4"><b>{escape(etiqueta)}</b></font><br/>'
+            f'<font size="11.6">{escape(str(valor))}</font>',
             estilos['TextoPaquete'],
         )
 
     def dar_formato_pagina(canvas, doc):
         canvas.saveState()
         canvas.setStrokeColor(colors.HexColor('#d9e5e8'))
-        canvas.line(18 * mm, 14 * mm, A4[0] - 18 * mm, 14 * mm)
-        canvas.setFont('Helvetica', 8)
+        canvas.line(20 * mm, 14 * mm, A4[0] - 20 * mm, 14 * mm)
+        canvas.setFont('Helvetica', 8.4)
         canvas.setFillColor(colors.HexColor('#667788'))
-        canvas.drawString(18 * mm, 9 * mm, f'Paquete #{paquete.pk} · Documento informativo')
-        canvas.drawRightString(A4[0] - 18 * mm, 9 * mm, f'Página {doc.page}')
+        canvas.drawString(20 * mm, 9 * mm, f'Paquete #{paquete.pk} · Documento informativo')
+        canvas.drawRightString(A4[0] - 20 * mm, 9 * mm, f'Página {doc.page}')
         canvas.restoreState()
 
     historia_pagos = [
@@ -1164,7 +1193,7 @@ def descargar_paquete_pdf(request, pk):
     ])
 
     contenido = [
-        Paragraph(f'Resumen del paquete #{paquete.pk}', estilos['TituloPaquete']),
+        Paragraph(f'INFORMACIÓN DEL PAQUETE Nº {paquete.pk}', estilos['TituloPaquete']),
         parrafo(f'Generado el {timezone.localtime().strftime("%d/%m/%Y %H:%M")}'),
         Paragraph('Datos del tratamiento', estilos['SeccionPaquete']),
     ]
@@ -1211,10 +1240,10 @@ def descargar_paquete_pdf(request, pk):
             ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
         ])),
         Paragraph('Historial de pagos', estilos['SeccionPaquete']),
-        Table(historia_pagos, colWidths=[34 * mm, 50 * mm, 66 * mm, 21 * mm],
+        Table(historia_pagos, colWidths=[34 * mm, 50 * mm, 65 * mm, 21 * mm],
               repeatRows=1, style=tabla_estilo),
         Paragraph('Sesiones programadas', estilos['SeccionPaquete']),
-        Table(sesiones, colWidths=[15 * mm, 40 * mm, 55 * mm, 61 * mm],
+        Table(sesiones, colWidths=[15 * mm, 40 * mm, 54 * mm, 61 * mm],
               repeatRows=1, style=tabla_estilo),
     ])
     if paquete.observaciones:

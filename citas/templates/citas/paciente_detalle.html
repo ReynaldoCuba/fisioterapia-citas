@@ -34,6 +34,9 @@
         <div class="col-md-3"><div class="paciente-detalle-campo"><span>ESTADO CIVIL</span><strong>{{ paciente.get_estado_civil_display|default:"—" }}</strong></div></div>
         <div class="col-md-3"><div class="paciente-detalle-campo"><span>NACIONALIDAD</span><strong>{{ paciente.nacionalidad }}</strong></div></div>
         <div class="col-md-3"><div class="paciente-detalle-campo"><span>OCUPACIÓN</span><strong>{{ paciente.ocupacion|default:"—" }}</strong></div></div>
+        <div class="col-md-4"><div class="paciente-detalle-campo"><span>DEPARTAMENTO</span><strong>{{ paciente.departamento|default:"—" }}</strong></div></div>
+        <div class="col-md-4"><div class="paciente-detalle-campo"><span>PROVINCIA</span><strong>{{ paciente.provincia|default:"—" }}</strong></div></div>
+        <div class="col-md-4"><div class="paciente-detalle-campo"><span>DISTRITO</span><strong>{{ paciente.distrito|default:"—" }}</strong></div></div>
         <div class="col-12"><div class="paciente-detalle-campo"><span>DOMICILIO</span><strong>{{ paciente.domicilio|default:"—" }}</strong></div></div>
     </div>
 </div>

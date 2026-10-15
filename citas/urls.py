@@ -46,6 +46,7 @@ urlpatterns = [
     path('paquetes/', views.lista_paquetes, name='lista_paquetes'),
     path('paquetes/nuevo/', views.crear_paquete, name='crear_paquete'),
     path('paquetes/<int:pk>/pdf/', views.descargar_paquete_pdf, name='descargar_paquete_pdf'),
+    path('paquetes/<int:pk>/imprimir/', views.imprimir_paquete, name='imprimir_paquete'),
     path('paquetes/<int:pk>/', views.detalle_paquete, name='detalle_paquete'),
     path('paquetes/<int:pk>/abonos/', views.registrar_abono_paquete, name='registrar_abono_paquete'),
     path('paquetes/<int:pk>/editar/', views.editar_paquete, name='editar_paquete'),
