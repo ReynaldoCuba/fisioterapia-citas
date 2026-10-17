@@ -4,10 +4,10 @@
 <div class="recepcionistas-encabezado">
     <div>
         <span class="recepcionistas-etiqueta">GESTIÓN DE ACCESOS</span>
-        <h2 class="mb-1">RECEPCIONISTAS</h2>
+        <h2 class="mb-1">ADMISIONISTAS</h2>
         <p class="mb-0">Administra los usuarios autorizados para la recepción.</p>
     </div>
-    <a href="{% url 'crear_recepcionista' %}" class="btn btn-primary">+ NUEVO RECEPCIONISTA</a>
+    <a href="{% url 'crear_recepcionista' %}" class="btn btn-primary">+ NUEVO ADMISIONISTA</a>
 </div>
 
 <div class="table-responsive recepcionistas-tabla-contenedor">
@@ -38,7 +38,7 @@
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="4" class="recepcionistas-vacio text-center">No hay recepcionistas registrados.</td></tr>
+        <tr><td colspan="4" class="recepcionistas-vacio text-center">No hay admisionistas registrados.</td></tr>
         {% endfor %}
     </tbody>
 </table>
