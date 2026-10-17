@@ -72,12 +72,12 @@
         </div>
       </div>
       <dl class="paquete-pago-lista mb-0">
-        <div><dt>Precio del paquete</dt><dd>S/ {{ paquete.precio_paquete|floatformat:2 }}</dd></div>
-        <div><dt>Monto pagado</dt><dd class="paquete-monto-pagado">S/ {{ paquete.monto_pagado|floatformat:2 }}</dd></div>
+        <div><dt>Precio del paquete</dt><dd>S/ {{ paquete.precio_paquete|floatformat:"2u" }}</dd></div>
+        <div><dt>Monto pagado</dt><dd class="paquete-monto-pagado">S/ {{ paquete.monto_pagado|floatformat:"2u" }}</dd></div>
         <div class="paquete-saldo">
           <dt>Saldo pendiente</dt>
           <dd class="{% if paquete.saldo_pendiente > 0 %}text-danger{% else %}paquete-monto-pagado{% endif %}">
-            S/ {{ paquete.saldo_pendiente|floatformat:2 }}
+            S/ {{ paquete.saldo_pendiente|floatformat:"2u" }}
           </dd>
         </div>
       </dl>
@@ -99,7 +99,7 @@
       {% for pago in pagos %}
         <div class="d-flex justify-content-between small py-1">
           <span>{% if pago.es_heredado %}Saldo heredado{% else %}Abono registrado{% endif %}</span>
-          <strong>S/ {{ pago.monto|floatformat:2 }}</strong>
+          <strong>S/ {{ pago.monto|floatformat:"2u" }}</strong>
         </div>
         <div class="text-muted small">
           {% if pago.fecha_pago %}{{ pago.fecha_pago|date:"d/m/Y H:i" }}{% else %}Fecha original desconocida{% endif %}
@@ -134,9 +134,6 @@
 
         <dt>Fecha de inicio</dt>
         <dd>{{ paquete.fecha_inicio|date:"d/m/Y" }}</dd>
-
-        <dt>Fecha de vencimiento</dt>
-        <dd>{% if paquete.fecha_vencimiento %}{{ paquete.fecha_vencimiento|date:"d/m/Y" }}{% else %}<span class="text-muted">Sin vencimiento</span>{% endif %}</dd>
 
         <dt>Registrado por</dt>
         <dd class="col-7">
@@ -177,7 +174,7 @@
       <div class="modal-body">
         <div class="paquete-abono-saldo">
           <span>Saldo pendiente</span>
-          <strong>S/ {{ paquete.saldo_pendiente|floatformat:2 }}</strong>
+          <strong>S/ {{ paquete.saldo_pendiente|floatformat:"2u" }}</strong>
         </div>
         <label for="montoAbonoPaquete" class="form-label modal-pago-campo-etiqueta">
           IMPORTE DEL ABONO (S/)

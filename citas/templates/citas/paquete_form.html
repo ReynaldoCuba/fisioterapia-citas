@@ -66,8 +66,8 @@
         </div>
         {% if modo == 'editar' %}
           <div class="paquete-pago-resumen">
-            <span>Pagado a la fecha <strong>S/ {{ paquete.monto_pagado|floatformat:2 }}</strong></span>
-            <span>Saldo pendiente <strong>S/ {{ paquete.saldo_pendiente|floatformat:2 }}</strong></span>
+            <span>Pagado a la fecha <strong>S/ {{ paquete.monto_pagado|floatformat:"2u" }}</strong></span>
+            <span>Saldo pendiente <strong>S/ {{ paquete.saldo_pendiente|floatformat:"2u" }}</strong></span>
           </div>
         {% endif %}
         <div class="row">

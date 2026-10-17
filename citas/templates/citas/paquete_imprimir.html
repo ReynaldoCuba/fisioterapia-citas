@@ -65,9 +65,9 @@
 
     <h2>Resumen de pago</h2>
     <div class="resumen-pago">
-      <div class="metrica"><span>Precio total</span><strong>S/ {{ paquete.precio_paquete|floatformat:2 }}</strong></div>
-      <div class="metrica"><span>Pagado</span><strong>S/ {{ paquete.monto_pagado|floatformat:2 }}</strong></div>
-      <div class="metrica"><span>Saldo pendiente</span><strong class="saldo">S/ {{ paquete.saldo_pendiente|floatformat:2 }}</strong></div>
+      <div class="metrica"><span>Precio total</span><strong>S/ {{ paquete.precio_paquete|floatformat:"2u" }}</strong></div>
+      <div class="metrica"><span>Pagado</span><strong>S/ {{ paquete.monto_pagado|floatformat:"2u" }}</strong></div>
+      <div class="metrica"><span>Saldo pendiente</span><strong class="saldo">S/ {{ paquete.saldo_pendiente|floatformat:"2u" }}</strong></div>
     </div>
 
     <h2>Historial de pagos</h2>
@@ -79,7 +79,7 @@
             <td>{% if pago.fecha_pago %}{{ pago.fecha_pago|date:"d/m/Y H:i" }}{% else %}Fecha desconocida{% endif %}</td>
             <td>{% if pago.es_heredado %}Saldo heredado{% else %}Abono registrado{% endif %}</td>
             <td>{% if pago.registrado_por %}{{ pago.registrado_por.get_full_name|default:pago.registrado_por.username }}{% else %}—{% endif %}</td>
-            <td>S/ {{ pago.monto|floatformat:2 }}</td>
+            <td>S/ {{ pago.monto|floatformat:"2u" }}</td>
           </tr>
         {% empty %}
           <tr><td colspan="4">No hay pagos registrados.</td></tr>

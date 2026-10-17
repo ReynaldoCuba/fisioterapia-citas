@@ -85,15 +85,15 @@
                    {% if espacio.cita.paquete %}data-paquete="Paquete #{{ espacio.cita.paquete.pk }}"
                    {% if es_admin %}data-paquete-url="{% url 'detalle_paquete' espacio.cita.paquete.pk %}"{% endif %}{% endif %}
                    {% if es_admin %}{% if espacio.cita.paquete %}data-pago-etiqueta="PAGO DEL PAQUETE"
-                   data-pago="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:2 }} pagado de S/ {{ espacio.cita.paquete.precio_paquete|floatformat:2 }} · saldo S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:2 }}"
-                   data-pago-pagado="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:2 }}"
-                   data-pago-total="S/ {{ espacio.cita.paquete.precio_paquete|floatformat:2 }}"
-                   data-pago-saldo="S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:2 }}"
+                   data-pago="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:"2u" }} pagado de S/ {{ espacio.cita.paquete.precio_paquete|floatformat:"2u" }} · saldo S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:"2u" }}"
+                   data-pago-pagado="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:"2u" }}"
+                   data-pago-total="S/ {{ espacio.cita.paquete.precio_paquete|floatformat:"2u" }}"
+                   data-pago-saldo="S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:"2u" }}"
                    {% else %}data-pago-etiqueta="PAGO DE LA CITA"
-                   data-pago="S/ {{ espacio.cita.monto_pagado|floatformat:2 }} pagado de S/ {{ espacio.cita.monto_total|floatformat:2 }} · saldo S/ {{ espacio.cita.saldo_pendiente|floatformat:2 }}"
-                   data-pago-pagado="S/ {{ espacio.cita.monto_pagado|floatformat:2 }}"
-                   data-pago-total="S/ {{ espacio.cita.monto_total|floatformat:2 }}"
-                   data-pago-saldo="S/ {{ espacio.cita.saldo_pendiente|floatformat:2 }}"{% endif %}{% endif %}>
+                   data-pago="S/ {{ espacio.cita.monto_pagado|floatformat:"2u" }} pagado de S/ {{ espacio.cita.monto_total|floatformat:"2u" }} · saldo S/ {{ espacio.cita.saldo_pendiente|floatformat:"2u" }}"
+                   data-pago-pagado="S/ {{ espacio.cita.monto_pagado|floatformat:"2u" }}"
+                   data-pago-total="S/ {{ espacio.cita.monto_total|floatformat:"2u" }}"
+                   data-pago-saldo="S/ {{ espacio.cita.saldo_pendiente|floatformat:"2u" }}"{% endif %}{% endif %}>
                 <span class="icono-candado">🔒</span>
                 <span class="nombre-truncado">{{ espacio.paciente_nombre }}</span>
               </div>

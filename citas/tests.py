@@ -392,9 +392,9 @@ class AplicacionSeguraTests(TestCase):
         self.assertEqual(paquete.monto_pagado, Decimal('45.00'))
         self.assertEqual(paquete.transacciones_pago.count(), 2)
         detalle = client.get(reverse('detalle_paquete', args=[paquete.pk]))
-        self.assertContains(detalle, 'S/ 45,00')
-        self.assertContains(detalle, 'S/ 55,00')
-        self.assertContains(detalle, 'S/ 20,00')
+        self.assertContains(detalle, 'S/ 45.00')
+        self.assertContains(detalle, 'S/ 55.00')
+        self.assertContains(detalle, 'S/ 20.00')
 
         response = client.post(
             reverse('registrar_abono_paquete', args=[paquete.pk]),
@@ -532,8 +532,8 @@ class AplicacionSeguraTests(TestCase):
 
         response = client.get(reverse('detalle_paquete', args=[paquete.pk]))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'S/ 35,00')
-        for monto in ('40,00', '15,00', '10,00'):
+        self.assertContains(response, 'S/ 35.00')
+        for monto in ('40.00', '15.00', '10.00'):
             self.assertContains(response, f'S/ {monto}')
 
     def test_formulario_paquete_rechaza_abono_mayor_al_saldo_y_oculta_metodo_vencimiento(self):
@@ -776,8 +776,9 @@ class AplicacionSeguraTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Paquete #1')
         self.assertContains(response, 'Pagado')
-        self.assertContains(response, 'S/ 90,00')
-        self.assertContains(response, 'S/ 60,00')
+        self.assertContains(response, 'S/ 90.00')
+        self.assertContains(response, 'S/ 60.00')
+        self.assertNotContains(response, 'Fecha de vencimiento')
         self.assertContains(response, 'Ver pagos del paquete')
         self.assertContains(response, 'citas-pago-metricas')
         self.assertContains(response, reverse('detalle_paquete', args=[paquete.pk]))
@@ -797,9 +798,9 @@ class AplicacionSeguraTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'citas-pago-panel')
-        self.assertContains(response, 'S/ 30,00')
-        self.assertContains(response, 'S/ 90,00')
-        self.assertContains(response, 'S/ 60,00')
+        self.assertContains(response, 'S/ 30.00')
+        self.assertContains(response, 'S/ 90.00')
+        self.assertContains(response, 'S/ 60.00')
         self.assertContains(response, 'Historial (0)')
         self.assertContains(response, '+ Abonar')
 
@@ -907,11 +908,11 @@ class AplicacionSeguraTests(TestCase):
         self.assertContains(response, 'data-pago-etiqueta="PAGO DEL PAQUETE"')
         self.assertContains(
             response,
-            'data-pago="S/ 30,00 pagado de S/ 90,00 · saldo S/ 60,00"',
+            'data-pago="S/ 30.00 pagado de S/ 90.00 · saldo S/ 60.00"',
         )
-        self.assertContains(response, 'data-pago-pagado="S/ 30,00"')
-        self.assertContains(response, 'data-pago-total="S/ 90,00"')
-        self.assertContains(response, 'data-pago-saldo="S/ 60,00"')
+        self.assertContains(response, 'data-pago-pagado="S/ 30.00"')
+        self.assertContains(response, 'data-pago-total="S/ 90.00"')
+        self.assertContains(response, 'data-pago-saldo="S/ 60.00"')
         self.assertContains(response, 'data-paquete="Paquete #1"')
         self.assertContains(response, 'data-paquete-url="/paquetes/1/"')
         self.assertContains(response, 'PAQUETE DE SESIONES')
@@ -931,9 +932,9 @@ class AplicacionSeguraTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'data-pago-etiqueta="PAGO DE LA CITA"')
-        self.assertContains(response, 'data-pago-pagado="S/ 30,00"')
-        self.assertContains(response, 'data-pago-total="S/ 90,00"')
-        self.assertContains(response, 'data-pago-saldo="S/ 60,00"')
+        self.assertContains(response, 'data-pago-pagado="S/ 30.00"')
+        self.assertContains(response, 'data-pago-total="S/ 90.00"')
+        self.assertContains(response, 'data-pago-saldo="S/ 60.00"')
         self.assertContains(response, 'id="detallePagoResumen"')
         self.assertContains(response, 'Saldo pendiente')
 
@@ -958,7 +959,7 @@ class AplicacionSeguraTests(TestCase):
         self.assertContains(response, 'PAQUETE DE SESIONES')
         self.assertNotContains(response, 'data-pago=')
         self.assertNotContains(response, '30,00 pagado')
-        self.assertNotContains(response, 'saldo S/ 60,00')
+        self.assertNotContains(response, 'saldo S/ 60.00')
 
     def test_dashboard_muestra_chips_para_cupos_ocupados_en_todas_las_especialidades(self):
         especialistas_fisio = [

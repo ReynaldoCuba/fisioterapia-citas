@@ -56,9 +56,9 @@
                         {% if cita.paquete.estado_pago == 'PAGADO' %}Pagado{% elif cita.paquete.estado_pago == 'PARCIAL' %}Parcial{% else %}Sin pago{% endif %}
                     </span>
                     <div class="citas-pago-metricas">
-                        <div><span>Pagado</span><strong>S/ {{ cita.paquete.monto_pagado|floatformat:2 }}</strong></div>
-                        <div><span>Total</span><strong>S/ {{ cita.paquete.precio_paquete|floatformat:2 }}</strong></div>
-                        <div class="citas-pago-saldo"><span>Saldo</span><strong>S/ {{ cita.paquete.saldo_pendiente|floatformat:2 }}</strong></div>
+                        <div><span>Pagado</span><strong>S/ {{ cita.paquete.monto_pagado|floatformat:"2u" }}</strong></div>
+                        <div><span>Total</span><strong>S/ {{ cita.paquete.precio_paquete|floatformat:"2u" }}</strong></div>
+                        <div class="citas-pago-saldo"><span>Saldo</span><strong>S/ {{ cita.paquete.saldo_pendiente|floatformat:"2u" }}</strong></div>
                     </div>
                     <a class="citas-pago-enlace" href="{% url 'detalle_paquete' cita.paquete.pk %}">
                         Ver pagos del paquete
@@ -70,9 +70,9 @@
                         {% if cita.estado_pago == 'PAGADO' %}Pagado{% elif cita.estado_pago == 'PARCIAL' %}Parcial{% else %}Sin pago{% endif %}
                     </span>
                     <div class="citas-pago-metricas">
-                        <div><span>Pagado</span><strong>S/ {{ cita.monto_pagado|floatformat:2 }}</strong></div>
-                        <div><span>Total</span><strong>S/ {{ cita.monto_total|floatformat:2 }}</strong></div>
-                        <div class="citas-pago-saldo"><span>Saldo</span><strong>S/ {{ cita.saldo_pendiente|floatformat:2 }}</strong></div>
+                        <div><span>Pagado</span><strong>S/ {{ cita.monto_pagado|floatformat:"2u" }}</strong></div>
+                        <div><span>Total</span><strong>S/ {{ cita.monto_total|floatformat:"2u" }}</strong></div>
+                        <div class="citas-pago-saldo"><span>Saldo</span><strong>S/ {{ cita.saldo_pendiente|floatformat:"2u" }}</strong></div>
                     </div>
                     <div class="citas-pago-acciones">
                         <details class="citas-pago-historial">
@@ -80,7 +80,7 @@
                             <div class="citas-pago-historial-lista">
                                 {% for pago in cita.transacciones_pago.all %}
                                   <div>
-                                    <strong>S/ {{ pago.monto|floatformat:2 }}</strong>
+                                    <strong>S/ {{ pago.monto|floatformat:"2u" }}</strong>
                                     <span>{% if pago.es_heredado %}Saldo heredado · fecha desconocida
                                     {% elif pago.fecha_pago %}{{ pago.fecha_pago|date:"d/m/Y H:i" }}{% endif %}</span>
                                   </div>
