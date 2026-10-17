@@ -40,7 +40,7 @@
                 <li class="nav-item"><a class="nav-link nav-pill-fisana {% if request.resolver_match.url_name == 'lista_especialistas' or request.resolver_match.url_name == 'crear_especialista' or request.resolver_match.url_name == 'editar_especialista' or request.resolver_match.url_name == 'alternar_activo_especialista' %}active{% endif %}" href="{% url 'lista_especialistas' %}">ESPECIALISTAS</a></li>
                 {% endif %}
                 {% if es_admin %}
-                <li class="nav-item"><a class="nav-link nav-pill-fisana {% if request.resolver_match.url_name == 'lista_recepcionistas' or request.resolver_match.url_name == 'crear_recepcionista' or request.resolver_match.url_name == 'cambiar_password_recepcionista' or request.resolver_match.url_name == 'alternar_activo_recepcionista' %}active{% endif %}" href="{% url 'lista_recepcionistas' %}">RECEPCIONISTAS</a></li>
+                <li class="nav-item"><a class="nav-link nav-pill-fisana {% if request.resolver_match.url_name == 'lista_recepcionistas' or request.resolver_match.url_name == 'crear_recepcionista' or request.resolver_match.url_name == 'cambiar_password_recepcionista' or request.resolver_match.url_name == 'alternar_activo_recepcionista' %}active{% endif %}" href="{% url 'lista_recepcionistas' %}">ADMISIONISTAS</a></li>
                 {% endif %}
                 {% endif %}
                 {% if puede_ver_historia_clinica %}<li class="nav-item"><a class="nav-link nav-pill-fisana {% if request.resolver_match.url_name == 'lista_pacientes_clinicos' or request.resolver_match.url_name == 'historia_clinica' %}active{% endif %}" href="{% url 'lista_pacientes_clinicos' %}">HISTORIA CLÍNICA</a></li>{% endif %}
