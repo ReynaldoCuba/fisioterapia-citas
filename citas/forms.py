@@ -122,14 +122,17 @@ class CitaForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
         self.fields['monto_total'].required = False
-        es_admin = bool(
+        
+        puede_ver_pagos = bool(
             user
             and (
                 user.is_superuser
-                or user.groups.filter(name=settings.GRUPO_ADMINISTRADORES).exists()
+                or user.groups.filter(
+                    name__in=[settings.GRUPO_ADMINISTRADORES, settings.GRUPO_RECEPCIONISTAS]
+                ).exists()
             )
         )
-        if not es_admin:
+        if not puede_ver_pagos:
             self.fields.pop('monto_total')
             self.fields.pop('pago_inicial')
         elif self.instance.pk:

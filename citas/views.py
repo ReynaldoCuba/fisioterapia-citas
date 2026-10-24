@@ -688,7 +688,7 @@ def reprogramar_cita(request, pk):
     })
 
 @never_cache
-@solo_administrador
+@solo_personal_operativo
 @require_POST
 def actualizar_pago(request, pk):
     cita = get_object_or_404(Cita, pk=pk)
@@ -843,7 +843,7 @@ def alternar_activo_recepcionista(request, pk):
 # ---------------------------------------------------------------------------
 
 @never_cache
-@solo_administrador
+@login_required
 def lista_paquetes(request):
     """Lista todos los paquetes con filtros por estado y búsqueda por paciente."""
     estado_filtro = request.GET.get('estado', '')
@@ -873,7 +873,7 @@ def lista_paquetes(request):
 
 
 @never_cache
-@solo_administrador
+@login_required
 def crear_paquete(request):
     """Crea un nuevo paquete de sesiones, generando una cita real por cada sesión."""
     paciente_id = request.GET.get('paciente')
@@ -1002,7 +1002,7 @@ def crear_paquete(request):
 
 
 @never_cache
-@solo_administrador
+@login_required
 def detalle_paquete(request, pk):
     """Muestra el detalle de un paquete y las citas (sesiones) vinculadas."""
     paquete = get_object_or_404(
@@ -1020,7 +1020,7 @@ def detalle_paquete(request, pk):
 
 
 @never_cache
-@solo_administrador
+@login_required
 def imprimir_paquete(request, pk):
     """Muestra una versión lista para imprimir desde el navegador."""
     paquete = get_object_or_404(
@@ -1043,7 +1043,7 @@ def imprimir_paquete(request, pk):
 
 
 @never_cache
-@solo_administrador
+@login_required
 def descargar_paquete_pdf(request, pk):
     """Genera un resumen PDF del paquete, sus pagos y sus sesiones."""
     paquete = get_object_or_404(
@@ -1263,7 +1263,7 @@ def descargar_paquete_pdf(request, pk):
 
 
 @never_cache
-@solo_administrador
+@login_required
 @require_POST
 def registrar_abono_paquete(request, pk):
     formulario = RegistrarAbonoPaqueteForm(request.POST)
@@ -1304,7 +1304,7 @@ def registrar_abono_paquete(request, pk):
 
 
 @never_cache
-@solo_administrador
+@login_required
 @require_POST
 def accion_paquete(request, pk, accion):
     """Cancela un paquete completo (accion: 'cancelar')."""
@@ -1326,7 +1326,7 @@ def accion_paquete(request, pk, accion):
 
 
 @never_cache
-@solo_administrador
+@login_required
 def editar_paquete(request, pk):
     """Edita los datos de un paquete existente."""
     paquete = get_object_or_404(PaqueteSesiones, pk=pk)
