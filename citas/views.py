@@ -74,7 +74,7 @@ def redireccion_referer_local(request, destino_predeterminado):
 
 # Horario de atención de la clínica (ajusta estos valores según tu horario real)
 HORA_INICIO_ATENCION = time(8, 0)
-HORA_FIN_ATENCION = time(19, 0)
+HORA_FIN_ATENCION = time(20, 0)
 MESES_NOMBRE = (
     '', 'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
     'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE',
