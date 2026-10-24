@@ -196,12 +196,27 @@ def dashboard(request):
                         'paciente_nombre': cita_ocupante.paciente.nombres_apellidos.split()[0],
                         'cita': cita_ocupante,
                     })
-                cupos_restantes = max(capacidad - len(espacios), 0)
-                for especialista_disponible in especialistas_libres[:cupos_restantes]:
-                    espacios.append({
-                        'ocupado': False,
-                        'especialista': especialista_disponible,
-                    })
+
+                # Rellenar hasta la capacidad con especialistas que aún tengan cupo propio
+                citas_por_especialista = {}
+                for c in citas_en_esta_hora:
+                    citas_por_especialista[c.especialista_id] = citas_por_especialista.get(c.especialista_id, 0) + 1
+
+                # Primero los que están completamente libres, luego los que tienen algo de cupo
+                candidatos = sorted(
+                    especialistas_de_esta_especialidad,
+                    key=lambda e: citas_por_especialista.get(e.id, 0),
+                )
+                while len(espacios) < capacidad:
+                    asignado = False
+                    for e in candidatos:
+                        if citas_por_especialista.get(e.id, 0) < capacidad:
+                            espacios.append({'ocupado': False, 'especialista': e})
+                            citas_por_especialista[e.id] = citas_por_especialista.get(e.id, 0) + 1
+                            asignado = True
+                            break
+                    if not asignado:
+                        break
 
             fila['celdas'].append({
                 'especialista_libre': especialista_libre,
