@@ -11,6 +11,8 @@ ESPECIALIDAD_CHOICES = [
     ('MEDICINA_GENERAL', 'Medicina General'),
     ('NUTRICION', 'Nutrición'),
     ('NEUROLOGIA', 'Neurología'),
+    ('DESCARGA_MUSCULAR', 'Descarga Muscular'),
+    ('MASAJE', 'Masaje'),
 ]
 # Cuántos pacientes se pueden atender en simultáneo por cada especialidad.
 # Si una especialidad no aparece aquí, se asume cupo de 1 (un paciente a la vez).
@@ -117,7 +119,16 @@ MOTIVO_CHOICES = [
     ('MEDICINA_GENERAL', 'Medicina General'),
     ('NUTRICION', 'Nutrición'),
     ('NEUROLOGIA', 'Neurología'),
+    ('DESCARGA_MUSCULAR', 'Descarga Muscular'),
+    ('MASAJE', 'Masaje'),
 ]
+
+TIPO_SESION_CHOICES = [
+    ('CUERPO_COMPLETO', 'Cuerpo completo'),
+    ('MEDIO_CUERPO', 'Medio cuerpo'),
+]
+# Servicios que piden elegir el tipo de sesión.
+SERVICIOS_CON_TIPO_SESION = {'DESCARGA_MUSCULAR', 'MASAJE'}
 
 class Cita(models.Model):
     """Una reserva/cita entre un paciente y un Especialista."""
@@ -151,6 +162,9 @@ class Cita(models.Model):
     )
     motivo = models.CharField(
         'Servicio', max_length=30, choices=MOTIVO_CHOICES, blank=True
+    )
+    tipo_sesion = models.CharField(
+        'Tipo de sesión', max_length=20, choices=TIPO_SESION_CHOICES, blank=True
     )
     observaciones = models.TextField('Observaciones', blank=True)
 
@@ -213,7 +227,15 @@ class Cita(models.Model):
     @property
     def saldo_pendiente(self):
         return max(self.monto_total - self.monto_pagado, 0)
-
+    
+    @property
+    def servicio_detalle(self):
+        """Servicio con su tipo de sesión, ej. 'Masaje · Medio cuerpo'."""
+        nombre = self.get_motivo_display()
+        if nombre and self.tipo_sesion:
+            return f'{nombre} · {self.get_tipo_sesion_display()}'
+        return nombre
+        
     def clean(self):
         errores = {}
 

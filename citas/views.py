@@ -657,6 +657,7 @@ def reprogramar_cita(request, pk):
                 estado='PENDIENTE',
                 paquete=cita.paquete,
                 motivo=cita.motivo,
+                tipo_sesion=cita.tipo_sesion,
                 observaciones=datos['observaciones'] or cita.observaciones,
                 monto_total=cita.monto_total,
                 monto_pagado=cita.monto_pagado,

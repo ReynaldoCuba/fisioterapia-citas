@@ -43,7 +43,7 @@
             <td><a class="citas-paciente" href="{% url 'detalle_paciente' cita.paciente.pk %}">{{ cita.paciente.nombres_apellidos }}</a></td>
             <td>{{ cita.especialista }}</td>
             <td>
-                <span class="citas-servicio">{{ cita.motivo|default:"—" }}</span>
+                <span class="citas-servicio">{{ cita.servicio_detalle|default:"—" }}</span>
                 {% if cita.paquete %}
                 <span class="citas-paquete-insignia">Paquete #{{ cita.paquete.pk }}</span>
                 {% endif %}

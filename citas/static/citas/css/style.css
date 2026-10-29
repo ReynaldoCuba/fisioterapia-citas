@@ -1021,14 +1021,14 @@ a {
 }
 
 .inicio-tabla-contenedor {
-    overflow: hidden;
+    overflow: auto;
     border: 1px solid #dce9e8;
     border-radius: 14px;
     box-shadow: 0 4px 16px rgba(21, 67, 78, 0.06);
 }
 
 .inicio-tabla {
-    min-width: 1050px;
+    min-width: 1250px;
     margin-bottom: 0 !important;
     border-color: #dce9e8 !important;
 }
@@ -1049,7 +1049,7 @@ a {
 .inicio-cupo-ocupado {
     min-width: 0;
     height: 100%;
-    background-color: var(--bs-danger-bg-subtle, #f8d7da);
+    background-color: transparent;
     border-radius: 0.25rem;
 }
 
@@ -1058,8 +1058,12 @@ a {
 }
 
 .inicio-tabla .btn-sm {
-    min-width: 118px;
+    min-width: 0;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+    font-size: 0.82rem;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 @media (max-width: 768px) {
@@ -1208,9 +1212,9 @@ a {
     padding: 0.25rem 0.25rem;
     background-color: #ff674c;
     color: #ffffff;
-    border: 1px solid #d8dde3;
+    border: 1px solid transparent;
     border-radius: 10px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: none;
     font-size: 0.875rem;
     line-height: 1.5;
     font-weight: 600;
@@ -3255,4 +3259,83 @@ a {
     .paquete-form-acciones .btn {
         flex: 1 1 100%;
     }
+}
+
+
+/* ===== Buscador de pacientes en el formulario de cita ===== */
+.paciente-buscador {
+    position: relative;
+}
+
+.paciente-buscador-campo {
+    position: relative;
+}
+
+.paciente-buscador-campo .form-control {
+    padding-right: 2.25rem;
+}
+
+.paciente-buscador-limpiar {
+    position: absolute;
+    top: 50%;
+    right: 0.6rem;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: #6c757d;
+    font-size: 1.4rem;
+    line-height: 1;
+    padding: 0 0.25rem;
+    cursor: pointer;
+}
+
+.paciente-buscador-limpiar:hover {
+    color: var(--fisana-teal);
+}
+
+.paciente-resultados {
+    position: absolute;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    max-height: 280px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.25rem;
+    list-style: none;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.paciente-resultados li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.paciente-resultados li small {
+    color: #6c757d;
+    white-space: nowrap;
+}
+
+.paciente-resultados li.activo,
+.paciente-resultados li[data-id]:hover {
+    background: #e6f6f5;
+}
+
+.paciente-resultado-nombre {
+    font-weight: 600;
+}
+
+.paciente-resultados .paciente-resultados-vacio {
+    display: block;
+    color: #6c757d;
+    cursor: default;
 }

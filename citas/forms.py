@@ -6,7 +6,9 @@ from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from .models import Cita, Paciente, Especialista, PaqueteSesiones
+from .models import (
+    Cita, Paciente, Especialista, PaqueteSesiones, SERVICIOS_CON_TIPO_SESION,
+)
 
 FECHA_NACIMIENTO_MINIMA = date(1920, 1, 1)
 
@@ -97,7 +99,7 @@ class CitaForm(forms.ModelForm):
         model = Cita
         fields = [
             'paciente', 'especialista', 'fecha', 'hora_inicio', 'hora_fin',
-            'estado', 'motivo', 'monto_total',
+            'estado', 'motivo', 'tipo_sesion', 'monto_total',
         ]
         widgets = {
             'paciente': forms.Select(attrs={'class': 'form-select'}),
@@ -107,6 +109,7 @@ class CitaForm(forms.ModelForm):
             'hora_fin': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
             'estado': forms.Select(attrs={'class': 'form-select'}),
             'motivo': forms.Select(attrs={'class': 'form-select'}),
+            'tipo_sesion': forms.Select(attrs={'class': 'form-select'}),
             'monto_total': forms.NumberInput(
                 attrs={
                     'class': 'form-control',
@@ -160,6 +163,13 @@ class CitaForm(forms.ModelForm):
                     'pago_inicial',
                     'El abono inicial no puede superar el monto total de la cita.',
                 )
+                
+        if servicio in SERVICIOS_CON_TIPO_SESION:
+            if not limpio.get('tipo_sesion'):
+                self.add_error('tipo_sesion', 'Selecciona si es cuerpo completo o medio cuerpo.')
+        else:
+            limpio['tipo_sesion'] = ''
+
         return limpio
 
 

@@ -42,7 +42,7 @@
           <strong class="semana-cita-hora">{{ cita.hora_inicio|time:"H:i" }}</strong>
           <span class="semana-cita-paciente">{{ cita.paciente.nombres_apellidos }}</span>
           <span class="semana-cita-especialista">{{ cita.especialista }}</span>
-          <span class="badge bg-secondary">{{ cita.get_motivo_display|default:"—" }}</span>
+          <span class="badge bg-secondary">{{ cita.servicio_detalle|default:"—" }}</span>
         </a>
         {% empty %}
         <p class="semana-sin-citas">Sin citas</p>

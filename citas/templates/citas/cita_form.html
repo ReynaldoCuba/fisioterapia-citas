@@ -26,8 +26,15 @@
         </div>
         <div class="row">
         <div class="col-md-6 mb-3">
-            <label class="form-label">Paciente</label>
-            {{ formulario.paciente }}
+            <label class="form-label" for="paciente-busqueda">Paciente</label>
+            <div class="paciente-buscador" id="paciente-buscador">
+                <div class="paciente-buscador-campo">
+                    <input type="text" id="paciente-busqueda" class="form-control" placeholder="Buscar por nombre o DNI..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="paciente-resultados" aria-autocomplete="list" hidden>
+                    <button type="button" class="paciente-buscador-limpiar" id="paciente-limpiar" aria-label="Quitar paciente seleccionado" hidden>&times;</button>
+                </div>
+                <ul class="paciente-resultados" id="paciente-resultados" role="listbox" hidden></ul>
+                {{ formulario.paciente }}
+            </div>
             {{ formulario.paciente.errors }}
         </div>
         <div class="col-md-6 mb-3">
@@ -48,7 +55,12 @@
             <label class="form-label">Estado</label>
             {{ formulario.estado }}
         </div>
+        <div class="col-md-6 mb-3" id="grupo-tipo-sesion" hidden>
+            <label class="form-label" for="id_tipo_sesion">Tipo de sesión</label>
+            {{ formulario.tipo_sesion }}
+            {{ formulario.tipo_sesion.errors }}
         </div>
+        
     </div>
 
     <div class="cita-form-seccion">
@@ -114,6 +126,153 @@
 {{ especialidad_por_especialista|json_script:"especialidad-por-especialista" }}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    
+        // ----- Buscador de pacientes (nombre o DNI) -----
+    (function () {
+        const select = document.getElementById('id_paciente');
+        const input = document.getElementById('paciente-busqueda');
+        const lista = document.getElementById('paciente-resultados');
+        const btnLimpiar = document.getElementById('paciente-limpiar');
+        if (!select || !input || !lista) return;
+
+        const normalizar = function (t) {
+            return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        };
+
+        const pacientes = Array.from(select.options)
+            .filter(function (o) { return o.value; })
+            .map(function (o) {
+                const m = o.text.match(/^(.*) \(DNI (\d+)\)$/);
+                return {
+                    id: o.value,
+                    texto: o.text,
+                    nombre: m ? m[1] : o.text,
+                    dni: m ? m[2] : '',
+                    clave: normalizar(o.text),
+                };
+            });
+
+        // Se oculta el select (sigue siendo el campo que se envía) y se muestra el buscador.
+        select.style.display = 'none';
+        select.required = false;
+        input.hidden = false;
+        input.required = true;
+
+        let activo = -1;
+        let visibles = [];
+
+        function sincronizarValidez() {
+            input.setCustomValidity(select.value ? '' : 'Busca y selecciona un paciente de la lista.');
+            btnLimpiar.hidden = !input.value;
+        }
+
+        function abrir() {
+            lista.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        }
+
+        function cerrar() {
+            lista.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            activo = -1;
+        }
+
+        function marcarActivo(i) {
+            const items = lista.querySelectorAll('li[data-id]');
+            items.forEach(function (li, idx) {
+                li.classList.toggle('activo', idx === i);
+                li.setAttribute('aria-selected', idx === i ? 'true' : 'false');
+            });
+            activo = i;
+            if (items[i]) items[i].scrollIntoView({ block: 'nearest' });
+        }
+
+        function elegir(p) {
+            select.value = p.id;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            input.value = p.texto;
+            cerrar();
+            sincronizarValidez();
+        }
+
+        function dibujar() {
+            const terminos = normalizar(input.value).split(/\s+/).filter(Boolean);
+            visibles = pacientes.filter(function (p) {
+                return terminos.every(function (t) { return p.clave.indexOf(t) !== -1; });
+            });
+            lista.innerHTML = '';
+            if (!visibles.length) {
+                const vacio = document.createElement('li');
+                vacio.className = 'paciente-resultados-vacio';
+                vacio.textContent = 'No se encontraron pacientes.';
+                lista.appendChild(vacio);
+            } else {
+                visibles.forEach(function (p) {
+                    const li = document.createElement('li');
+                    li.dataset.id = p.id;
+                    li.setAttribute('role', 'option');
+                    const nombre = document.createElement('span');
+                    nombre.className = 'paciente-resultado-nombre';
+                    nombre.textContent = p.nombre;
+                    li.appendChild(nombre);
+                    if (p.dni) {
+                        const dni = document.createElement('small');
+                        dni.textContent = 'DNI ' + p.dni;
+                        li.appendChild(dni);
+                    }
+                    li.addEventListener('mousedown', function (e) {
+                        e.preventDefault();
+                        elegir(p);
+                    });
+                    lista.appendChild(li);
+                });
+            }
+            activo = -1;
+            abrir();
+        }
+
+        input.addEventListener('input', function () {
+            // Al editar el texto se descarta la selección previa hasta elegir otra.
+            if (select.value) {
+                select.value = '';
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            sincronizarValidez();
+            dibujar();
+        });
+        input.addEventListener('focus', dibujar);
+        input.addEventListener('blur', function () { cerrar(); });
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (lista.hidden) dibujar();
+                if (visibles.length) marcarActivo((activo + 1) % visibles.length);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (visibles.length) marcarActivo((activo - 1 + visibles.length) % visibles.length);
+            } else if (e.key === 'Enter') {
+                if (!lista.hidden && visibles.length) {
+                    e.preventDefault();
+                    elegir(visibles[activo >= 0 ? activo : (visibles.length === 1 ? 0 : -1)] || visibles[0]);
+                }
+            } else if (e.key === 'Escape') {
+                cerrar();
+            }
+        });
+        btnLimpiar.addEventListener('click', function () {
+            input.value = '';
+            select.value = '';
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            sincronizarValidez();
+            input.focus();
+        });
+
+        // Valor inicial (edición de cita o formulario reenviado con errores).
+        const inicial = pacientes.find(function (p) { return p.id === select.value; });
+        if (inicial) input.value = inicial.texto;
+        sincronizarValidez();
+    })();
+    
     const selectServicio = document.getElementById('id_motivo');
     const selectEspecialista = document.getElementById('id_especialista');
     const ayudaEspecialista = document.getElementById('ayuda-especialista');
@@ -163,6 +322,22 @@ document.addEventListener('DOMContentLoaded', function () {
     if (especialistaSeleccionadoOriginal) {
         selectEspecialista.value = especialistaSeleccionadoOriginal;
     }
+    // ----- Tipo de sesión (solo Descarga Muscular y Masaje) -----
+    const serviciosConTipo = ['DESCARGA_MUSCULAR', 'MASAJE'];
+    const grupoTipoSesion = document.getElementById('grupo-tipo-sesion');
+    const selectTipoSesion = document.getElementById('id_tipo_sesion');
+
+    function actualizarTipoSesion() {
+        const aplica = serviciosConTipo.includes(selectServicio.value);
+        grupoTipoSesion.hidden = !aplica;
+        selectTipoSesion.required = aplica;
+        if (!aplica) {
+            selectTipoSesion.value = '';
+        }
+    }
+
+    selectServicio.addEventListener('change', actualizarTipoSesion);
+    actualizarTipoSesion();
 });
 </script>
 {% endblock %}

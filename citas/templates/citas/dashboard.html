@@ -52,10 +52,12 @@
     <colgroup>
         <col style="width: 10%;">
         <col style="width: 30%;">
-        <col style="width: 15%;">
-        <col style="width: 15%;">
-        <col style="width: 15%;">
-        <col style="width: 15%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
     </colgroup>
     <thead>
         <tr>
@@ -80,7 +82,7 @@
                   <div class="btn-ocupado-pill btn-ver-cita w-100"
                    data-hora="{{ espacio.cita.hora_inicio|time:'H:i' }} - {{ espacio.cita.hora_fin|time:'H:i' }}"
                    data-paciente="{{ espacio.cita.paciente.nombres_apellidos }}"
-                   data-servicio="{{ espacio.cita.get_motivo_display }}"
+                   data-servicio="{{ espacio.cita.servicio_detalle }}"
                    data-especialista="{{ espacio.cita.especialista }}"
                    {% if espacio.cita.paquete %}data-paquete="Paquete #{{ espacio.cita.paquete.pk }}"
                    {% if es_personal_operativo %}data-paquete-url="{% url 'detalle_paquete' espacio.cita.paquete.pk %}"{% endif %}{% endif %}
@@ -98,7 +100,7 @@
                 <span class="nombre-truncado">{{ espacio.paciente_nombre }}</span>
               </div>
               {% else %}
-              <a href="{% url 'crear_cita' %}?especialista={{ espacio.especialista.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success w-100 px-1">{% if celda.capacidad > 1 %}Libre{% else %}Libre — Agendar{% endif %}</a>
+              <a href="{% url 'crear_cita' %}?especialista={{ espacio.especialista.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success w-100 px-1">{% if celda.capacidad > 1 %}Libre{% else %}Libre{% endif %}</a>
               {% endif %}
             </div>
             {% endfor %}
@@ -106,7 +108,7 @@
         </td>
         {% else %}
         <td class="bg-secondary-subtle">
-          <span class="text-muted small">Sin especialista registrado</span>
+          <span class="text-muted small">Sin especialista</span>
         </td>
         {% endif %}
 

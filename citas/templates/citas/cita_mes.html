@@ -60,7 +60,7 @@
             <a href="{% url 'editar_cita' cita.pk %}" class="mes-cita">
               <strong class="mes-cita-hora">{{ cita.hora_inicio|time:"H:i" }}</strong>
               <span class="mes-cita-paciente">{{ cita.paciente.nombres_apellidos }}</span>
-              <span class="mes-cita-detalle">{{ cita.especialista }} · {{ cita.get_motivo_display|default:"Sin servicio" }}</span>
+              <span class="mes-cita-detalle">{{ cita.especialista }} · {{ cita.servicio_detalle|default:"Sin servicio" }}</span>
               <span class="mes-cita-estado mes-cita-estado-{{ cita.estado|lower }}">{{ cita.get_estado_display }}</span>
             </a>
             {% empty %}
