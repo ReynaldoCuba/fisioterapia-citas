@@ -12,11 +12,18 @@ class PacienteForm(forms.ModelForm):
     class Meta:
         model = Paciente
         fields = [
-            'nombres_apellidos', 'dni', 'celular', 'fecha_nacimiento',
+            'nombres_apellidos', 'historia_clinica', 'dni', 'celular', 'fecha_nacimiento',
             'sexo', 'estado_civil', 'nacionalidad', 'ocupacion', 'domicilio',
         ]
         widgets = {
             'nombres_apellidos': forms.TextInput(attrs={'class': 'form-control', 'autofocus': True}),
+            'historia_clinica': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'H.C.L. 0744',
+                    'maxlength': 30,
+                }
+            ),
             'dni': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 8}),
             'celular': forms.TextInput(attrs={'class': 'form-control'}),
             'fecha_nacimiento': forms.DateInput(
@@ -42,6 +49,9 @@ class PacienteForm(forms.ModelForm):
         if not dni.isdigit() or len(dni) != 8:
             raise forms.ValidationError('El DNI debe tener 8 dígitos numéricos.')
         return dni
+
+    def clean_historia_clinica(self):
+        return (self.cleaned_data.get('historia_clinica') or '').strip() or None
 
     def clean_fecha_nacimiento(self):
         fecha = self.cleaned_data['fecha_nacimiento']
@@ -119,6 +129,17 @@ class CitaForm(forms.ModelForm):
 
     def clean_monto_pagado(self):
         return self.cleaned_data.get('monto_pagado') or Decimal('0')
+
+    def clean(self):
+        limpio = super().clean()
+        especialista = limpio.get('especialista')
+        motivo = limpio.get('motivo')
+        if especialista and motivo and especialista.especialidad != motivo:
+            self.add_error(
+                'especialista',
+                'El especialista seleccionado no atiende el servicio elegido.',
+            )
+        return limpio
 
 
 class ReprogramarCitaForm(forms.Form):

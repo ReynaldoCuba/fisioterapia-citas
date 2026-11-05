@@ -72,6 +72,28 @@ solo para administradores).
 Solo el administrador puede hacerlo, desde el menú **Especialistas** dentro
 del sistema (no es necesario usar el panel de Django para esto).
 
+Después de actualizar una instalación existente, aplica las migraciones antes
+de abrir **Nueva cita**. La migración `0009` convierte valores antiguos como
+`Medicina General` al código interno `MEDICINA_GENERAL`:
+
+```bash
+python manage.py migrate
+```
+
+Si la base local todavía no tiene especialistas, registra uno con datos reales
+del consultorio usando el comando siguiente (no uses nombres de ejemplo):
+
+```bash
+python manage.py registrar_especialista ^
+  --nombres "Nombres reales" ^
+  --apellidos "Apellidos reales" ^
+  --especialidad MEDICINA_GENERAL
+```
+
+El especialista se registra activo por defecto. Para Fisioterapia usa
+`--especialidad FISIOTERAPIA`; los códigos disponibles también se muestran con
+`python manage.py registrar_especialista --help`.
+
 ## 6. Estructura del proyecto
 
 ```

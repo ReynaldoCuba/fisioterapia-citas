@@ -21,7 +21,10 @@ from .forms import (
     CambiarPasswordForm, CitaForm, PacienteForm, RecepcionistaForm,
     EspecialistaForm, ReprogramarCitaForm,
 )
-from .models import CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES, Cita, Paciente, Especialista
+from .models import (
+    CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES,
+    Cita, Paciente, Especialista, normalizar_especialidad,
+)
 
 import calendar
 
@@ -204,7 +207,9 @@ def lista_pacientes(request):
     pacientes = Paciente.objects.all()
     if consulta:
         pacientes = pacientes.filter(
-            Q(nombres_apellidos__icontains=consulta) | Q(dni__icontains=consulta)
+            Q(nombres_apellidos__icontains=consulta)
+            | Q(historia_clinica__icontains=consulta)
+            | Q(dni__icontains=consulta)
         )
 
     paginador = Paginator(pacientes, 15)
@@ -388,7 +393,8 @@ def crear_cita(request):
         formulario = CitaForm(initial=inicial)
 
     especialidad_por_especialista = {
-        str(e.pk): e.especialidad for e in Especialista.objects.filter(activo=True)
+        str(e.pk): normalizar_especialidad(e.especialidad)
+        for e in Especialista.objects.filter(activo=True)
     }
     return render(
         request, 'citas/cita_form.html',
@@ -421,7 +427,8 @@ def editar_cita(request, pk):
         formulario = CitaForm(instance=cita)
 
     especialidad_por_especialista = {
-        str(e.pk): e.especialidad for e in Especialista.objects.filter(activo=True)
+        str(e.pk): normalizar_especialidad(e.especialidad)
+        for e in Especialista.objects.filter(activo=True)
     }
     return render(
         request, 'citas/cita_form.html',

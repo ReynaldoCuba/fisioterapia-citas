@@ -5,8 +5,8 @@ from .models import Cita, Paciente, Especialista
 
 @admin.register(Paciente)
 class PacienteAdmin(admin.ModelAdmin):
-    list_display = ('nombres_apellidos', 'dni', 'celular', 'edad', 'sexo', 'fecha_registro')
-    search_fields = ('nombres_apellidos', 'dni')
+    list_display = ('nombres_apellidos', 'historia_clinica', 'dni', 'celular', 'edad', 'sexo', 'fecha_registro')
+    search_fields = ('nombres_apellidos', 'historia_clinica', 'dni')
     list_filter = ('sexo', 'estado_civil')
 
 

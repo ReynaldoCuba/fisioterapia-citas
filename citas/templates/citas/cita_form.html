@@ -131,8 +131,6 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('especialidad-por-especialista').textContent
     );
 
-    const especialistaSeleccionadoOriginal = selectEspecialista.value;
-
     function filtrarEspecialistas() {
         const servicioElegido = selectServicio.value;
         let hayCoincidencias = false;
@@ -168,10 +166,6 @@ document.addEventListener('DOMContentLoaded', function () {
     selectServicio.addEventListener('change', filtrarEspecialistas);
 
     filtrarEspecialistas();
-
-    if (especialistaSeleccionadoOriginal) {
-        selectEspecialista.value = especialistaSeleccionadoOriginal;
-    }
 });
 </script>
 {% endblock %}

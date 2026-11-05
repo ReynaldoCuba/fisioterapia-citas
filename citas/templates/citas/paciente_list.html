@@ -13,7 +13,7 @@
 <form method="get" class="pacientes-buscador">
     <div class="pacientes-buscador-campo">
         <label for="buscar-paciente">Buscar paciente</label>
-        <input type="text" name="q" class="form-control" placeholder="Buscar por nombre o DNI..." value="{{ consulta }}">
+        <input type="text" name="q" class="form-control" placeholder="Buscar por nombre, H.C.L. o DNI..." value="{{ consulta }}">
     </div>
     <div>
         <button type="submit" class="btn btn-outline-primary">Buscar</button>
@@ -25,6 +25,7 @@
     <thead>
         <tr>
             <th>Nombres y apellidos</th>
+            <th>Historia clínica</th>
             <th>DNI</th>
             <th>Celular</th>
             <th>Edad</th>
@@ -36,6 +37,7 @@
         {% for paciente in pagina %}
         <tr class="pacientes-tabla-fila">
             <td class="pacientes-nombre">{{ paciente.nombres_apellidos }}</td>
+            <td>{{ paciente.historia_clinica|default:"—" }}</td>
             <td>{{ paciente.dni }}</td>
             <td>{{ paciente.celular }}</td>
             <td>{{ paciente.edad }}</td>
@@ -46,7 +48,7 @@
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="pacientes-vacio text-center">No se encontraron pacientes.</td></tr>
+        <tr><td colspan="7" class="pacientes-vacio text-center">No se encontraron pacientes.</td></tr>
         {% endfor %}
     </tbody>
 </table>
