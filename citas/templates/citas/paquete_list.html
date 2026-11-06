@@ -82,7 +82,7 @@
           <a href="{% url 'detalle_paciente' paquete.paciente.pk %}" class="paquetes-paciente">
             {{ paquete.paciente.nombres_apellidos }}
           </a>
-          <div class="text-muted small">DNI {{ paquete.paciente.dni }}</div>
+          <div class="text-muted small">DNI {{ paquete.paciente.dni|default:"Pendiente" }}</div>
         </td>
         <td>{{ paquete.get_servicio_display|default:"—" }}</td>
         <td class="paquetes-progreso-celda">
@@ -134,7 +134,7 @@
         <a href="{% url 'detalle_paciente' paquete.paciente.pk %}" class="paquetes-paciente">
           {{ paquete.paciente.nombres_apellidos }}
         </a>
-        <div class="text-muted small">DNI {{ paquete.paciente.dni }}</div>
+        <div class="text-muted small">DNI {{ paquete.paciente.dni|default:"Pendiente" }}</div>
       </div>
       {% if paquete.estado == 'ACTIVO' %}
         <span class="badge paquetes-badge paquetes-badge-activo">Activo</span>

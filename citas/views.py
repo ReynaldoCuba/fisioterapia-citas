@@ -14,7 +14,7 @@ from django.contrib.auth.models import Group, User
 
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -506,13 +506,16 @@ def crear_cita(request):
             pago_inicial = formulario.cleaned_data.get('pago_inicial') or Decimal('0')
             cita.monto_pagado = pago_inicial
             try:
-                cita.full_clean()
-            except ValidationError as error:
-                for campo, lista_errores in error.message_dict.items():
-                    for texto in lista_errores:
-                        formulario.add_error(None if campo == '__all__' else campo, texto)
-            else:
                 with transaction.atomic():
+                    if formulario.cleaned_data['paciente_mode'] == 'nuevo':
+                        paciente = Paciente.objects.create(
+                            nombres_apellidos=formulario.cleaned_data['nuevo_paciente_nombre'],
+                            dni=formulario.cleaned_data['nuevo_paciente_dni'] or None,
+                            nacionalidad='',
+                            creado_por=request.user,
+                        )
+                        cita.paciente = paciente
+                    cita.full_clean()
                     cita.save()
                     if pago_inicial:
                         TransaccionPago.objects.create(
@@ -523,6 +526,24 @@ def crear_cita(request):
                             registrado_por=request.user,
                         )
                     registrar_auditoria(request, 'cita_creada', 'Cita', cita.pk)
+            except ValidationError as error:
+                for campo, lista_errores in error.message_dict.items():
+                    for texto in lista_errores:
+                        formulario.add_error(None if campo == '__all__' else campo, texto)
+            except IntegrityError:
+                dni = formulario.cleaned_data['nuevo_paciente_dni']
+                if (
+                    formulario.cleaned_data['paciente_mode'] == 'nuevo'
+                    and dni
+                    and Paciente.objects.filter(dni=dni).exists()
+                ):
+                    formulario.add_error(
+                        'nuevo_paciente_dni',
+                        'Este DNI ya está registrado. Busca y selecciona al paciente existente.',
+                    )
+                else:
+                    raise
+            else:
                 messages.success(request, 'Cita registrada correctamente.')
                 return redirect('lista_citas')
     else:
@@ -574,7 +595,9 @@ def editar_cita(request, pk):
     estado_original = cita.estado
 
     if request.method == 'POST':
-        formulario = CitaForm(request.POST, instance=cita, user=request.user)
+        formulario = CitaForm(
+            request.POST, instance=cita, user=request.user, allow_new_patient=False
+        )
         if formulario.is_valid():
             cita_actualizada = formulario.save(commit=False)
 
@@ -601,7 +624,9 @@ def editar_cita(request, pk):
                 messages.success(request, 'Cita actualizada correctamente.')
                 return redirect('lista_citas')
     else:
-        formulario = CitaForm(instance=cita, user=request.user)
+        formulario = CitaForm(
+            instance=cita, user=request.user, allow_new_patient=False
+        )
 
     especialidad_por_especialista = {
         str(e.pk): normalizar_especialidad(e.especialidad)

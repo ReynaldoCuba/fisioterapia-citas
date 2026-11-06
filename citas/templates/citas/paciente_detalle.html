@@ -27,13 +27,13 @@
     </div>
     <div class="row g-3">
         <div class="col-md-3"><div class="paciente-detalle-campo"><span>HISTORIA CLÍNICA</span><strong>{{ paciente.historia_clinica|default:"—" }}</strong></div></div>
-        <div class="col-md-3"><div class="paciente-detalle-campo"><span>DNI</span><strong>{{ paciente.dni }}</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>DNI</span><strong>{{ paciente.dni|default:"Pendiente" }}</strong></div></div>
         <div class="col-md-3"><div class="paciente-detalle-campo"><span>CELULAR</span><strong>{{ paciente.celular|default:"—" }}</strong></div></div>
         <div class="col-md-3"><div class="paciente-detalle-campo"><span>EDAD</span><strong>{{ paciente.edad }} años</strong></div></div>
-        <div class="col-md-3"><div class="paciente-detalle-campo"><span>SEXO</span><strong>{{ paciente.get_sexo_display }}</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>SEXO</span><strong>{{ paciente.get_sexo_display|default:"Pendiente" }}</strong></div></div>
         <div class="col-md-3"><div class="paciente-detalle-campo"><span>FECHA DE NACIMIENTO</span><strong>{{ paciente.fecha_nacimiento|date:"d/m/Y" }}</strong></div></div>
         <div class="col-md-3"><div class="paciente-detalle-campo"><span>ESTADO CIVIL</span><strong>{{ paciente.get_estado_civil_display|default:"—" }}</strong></div></div>
-        <div class="col-md-3"><div class="paciente-detalle-campo"><span>NACIONALIDAD</span><strong>{{ paciente.nacionalidad }}</strong></div></div>
+        <div class="col-md-3"><div class="paciente-detalle-campo"><span>NACIONALIDAD</span><strong>{{ paciente.nacionalidad|default:"—" }}</strong></div></div>
         <div class="col-md-3"><div class="paciente-detalle-campo"><span>OCUPACIÓN</span><strong>{{ paciente.ocupacion|default:"—" }}</strong></div></div>
         <div class="col-md-4"><div class="paciente-detalle-campo"><span>DEPARTAMENTO</span><strong>{{ paciente.departamento|default:"—" }}</strong></div></div>
         <div class="col-md-4"><div class="paciente-detalle-campo"><span>PROVINCIA</span><strong>{{ paciente.provincia|default:"—" }}</strong></div></div>

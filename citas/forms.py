@@ -26,7 +26,7 @@ class PacienteForm(forms.ModelForm):
             'historia_clinica': forms.TextInput(
                 attrs={
                     'class': 'form-control',
-                    'placeholder': 'H.C.L. 0744',
+                    'placeholder': 'H.C.L. 0000',
                     'maxlength': 30,
                 }
             ),
@@ -54,7 +54,9 @@ class PacienteForm(forms.ModelForm):
         }
 
     def clean_dni(self):
-        dni = self.cleaned_data['dni'].strip()
+        dni = (self.cleaned_data.get('dni') or '').strip()
+        if not dni:
+            return None
         if not dni.isdigit() or len(dni) != 8:
             raise forms.ValidationError('El DNI debe tener 8 dígitos numéricos.')
         return dni
@@ -91,6 +93,36 @@ class EspecialistaForm(forms.ModelForm):
 
 
 class CitaForm(forms.ModelForm):
+    paciente_mode = forms.ChoiceField(
+        label='Paciente',
+        choices=[
+            ('existente', 'Elegir paciente registrado'),
+            ('nuevo', 'Registrar paciente nuevo'),
+        ],
+        required=False,
+        initial='existente',
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_paciente_mode'}),
+    )
+    nuevo_paciente_nombre = forms.CharField(
+        label='Nombre completo',
+        required=False,
+        max_length=200,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'maxlength': 200,
+            'autocomplete': 'name',
+        }),
+    )
+    nuevo_paciente_dni = forms.CharField(
+        label='DNI (opcional)',
+        required=False,
+        max_length=8,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'maxlength': 8,
+            'inputmode': 'numeric',
+        }),
+    )
     pago_inicial = forms.DecimalField(
         label='Abono inicial (S/)',
         required=False,
@@ -132,8 +164,13 @@ class CitaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
+        self.allow_new_patient = kwargs.pop('allow_new_patient', True)
         super().__init__(*args, **kwargs)
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
+        self.fields['paciente'].required = False
+        if not self.allow_new_patient:
+            self.fields['paciente_mode'].choices = [('existente', 'Elegir paciente registrado')]
+            self.fields['paciente_mode'].initial = 'existente'
         self.fields['monto_total'].required = False
         
         puede_ver_pagos = bool(
@@ -156,8 +193,32 @@ class CitaForm(forms.ModelForm):
     def clean_monto_total(self):
         return self.cleaned_data.get('monto_total') or Decimal('0')
 
+    def clean_nuevo_paciente_dni(self):
+        dni = (self.cleaned_data.get('nuevo_paciente_dni') or '').strip()
+        if not dni:
+            return ''
+        if not dni.isdigit() or len(dni) != 8:
+            raise forms.ValidationError('El DNI debe tener 8 dígitos numéricos.')
+        if Paciente.objects.filter(dni=dni).exists():
+            raise forms.ValidationError(
+                'Este DNI ya está registrado. Busca y selecciona al paciente existente.'
+            )
+        return dni
+
     def clean(self):
         limpio = super().clean()
+        paciente_mode = limpio.get('paciente_mode') or 'existente'
+        if paciente_mode == 'nuevo':
+            nombre = (limpio.get('nuevo_paciente_nombre') or '').strip()
+            if not nombre:
+                self.add_error('nuevo_paciente_nombre', 'Ingresa el nombre completo del paciente.')
+            limpio['nuevo_paciente_nombre'] = nombre
+            if not self.allow_new_patient:
+                self.add_error('paciente_mode', 'No se puede registrar un paciente desde esta cita.')
+        elif paciente_mode == 'existente' and not limpio.get('paciente'):
+            self.add_error('paciente', 'Selecciona un paciente registrado.')
+        limpio['paciente_mode'] = paciente_mode
+
         especialista = limpio.get('especialista')
         servicio = limpio.get('motivo')
         if especialista and servicio and especialista.especialidad != servicio:

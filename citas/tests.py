@@ -1441,7 +1441,13 @@ class PacienteHistoriaClinicaViewTests(TestCase):
         respuesta = self.client.get(reverse('crear_paciente'))
 
         self.assertContains(respuesta, 'name="historia_clinica"')
-        self.assertContains(respuesta, 'placeholder="H.C.L. 0744"')
+        self.assertContains(respuesta, 'placeholder="H.C.L. 0000"')
+
+    def test_placeholder_no_reemplaza_historia_clinica_guardada(self):
+        campo = str(PacienteForm(instance=self.paciente)['historia_clinica'])
+
+        self.assertIn('placeholder="H.C.L. 0000"', campo)
+        self.assertIn('value="H.C.L. 0744"', campo)
 
     def test_lista_permite_buscar_por_historia_clinica(self):
         respuesta = self.client.get(
@@ -1451,6 +1457,51 @@ class PacienteHistoriaClinicaViewTests(TestCase):
 
         self.assertContains(respuesta, self.paciente.historia_clinica)
         self.assertContains(respuesta, self.paciente.nombres_apellidos)
+
+    def test_lista_muestra_alerta_solo_si_faltan_datos_personales_requeridos(self):
+        incompletos = [
+            {
+                'nombres_apellidos': 'Falta celular',
+                'celular': '',
+                'fecha_nacimiento': date(1990, 1, 1),
+                'sexo': 'F',
+            },
+            {
+                'nombres_apellidos': 'Falta nacimiento',
+                'celular': '999888777',
+                'fecha_nacimiento': None,
+                'sexo': 'F',
+            },
+            {
+                'nombres_apellidos': 'Falta sexo',
+                'celular': '999888777',
+                'fecha_nacimiento': date(1990, 1, 1),
+                'sexo': '',
+            },
+        ]
+        for datos in incompletos:
+            Paciente.objects.create(**datos)
+
+        Paciente.objects.create(
+            nombres_apellidos='Solo falta historia',
+            celular='999888777',
+            fecha_nacimiento=date(1990, 1, 1),
+            sexo='F',
+        )
+
+        for datos in incompletos:
+            with self.subTest(paciente=datos['nombres_apellidos']):
+                respuesta = self.client.get(
+                    reverse('lista_pacientes'),
+                    {'q': datos['nombres_apellidos']},
+                )
+                self.assertContains(respuesta, 'Datos incompletos')
+
+        respuesta = self.client.get(
+            reverse('lista_pacientes'),
+            {'q': 'Solo falta historia'},
+        )
+        self.assertNotContains(respuesta, 'Datos incompletos')
 
 
 class CitaFormEspecialistaTests(TestCase):
@@ -1504,3 +1555,196 @@ class CitaFormEspecialistaTests(TestCase):
         )
 
         self.assertEqual(especialista.especialidad, 'FISIOTERAPIA')
+
+
+class CitaPacienteProvisionalTests(TestCase):
+    def setUp(self):
+        usuario = User.objects.create_user(username='recepcion-citas', password='test-pass')
+        grupo, _ = Group.objects.get_or_create(name='Recepcionistas')
+        usuario.groups.add(grupo)
+        self.client.force_login(usuario)
+        self.especialista = Especialista.objects.create(
+            nombres='Ana',
+            apellidos='Fisio',
+            especialidad='FISIOTERAPIA',
+        )
+
+    def datos_cita(self, **cambios):
+        datos = {
+            'paciente_mode': 'nuevo',
+            'nuevo_paciente_nombre': 'Paciente Nuevo',
+            'nuevo_paciente_dni': '',
+            'especialista': self.especialista.pk,
+            'fecha': '2031-02-01',
+            'hora_inicio': '09:00',
+            'hora_fin': '10:00',
+            'estado': 'PENDIENTE',
+            'motivo': 'FISIOTERAPIA',
+            'tipo_sesion': '',
+        }
+        datos.update(cambios)
+        return datos
+
+    def test_crea_cita_y_ficha_provisional_sin_dni_ni_datos_pendientes(self):
+        respuesta = self.client.post(reverse('crear_cita'), self.datos_cita())
+
+        self.assertRedirects(respuesta, reverse('lista_citas'))
+        cita = Cita.objects.get()
+        paciente = cita.paciente
+        self.assertEqual(paciente.nombres_apellidos, 'Paciente Nuevo')
+        self.assertIsNone(paciente.dni)
+        self.assertIsNone(paciente.fecha_nacimiento)
+        self.assertEqual(paciente.sexo, '')
+        self.assertEqual(paciente.nacionalidad, '')
+        self.assertEqual(paciente.celular, '')
+        self.assertIsNone(paciente.historia_clinica)
+        self.assertEqual(paciente.estado_civil, '')
+        self.assertEqual(paciente.ocupacion, '')
+        self.assertEqual(paciente.domicilio, '')
+        self.assertEqual(paciente.departamento, '')
+        self.assertEqual(paciente.provincia, '')
+        self.assertEqual(paciente.distrito, '')
+
+    def test_nombre_completo_es_obligatorio_para_paciente_nuevo(self):
+        respuesta = self.client.post(
+            reverse('crear_cita'),
+            self.datos_cita(nuevo_paciente_nombre=''),
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'Ingresa el nombre completo del paciente.')
+        self.assertEqual(Paciente.objects.count(), 0)
+        self.assertEqual(Cita.objects.count(), 0)
+
+    def test_crea_ficha_provisional_con_dni_opcional(self):
+        respuesta = self.client.post(
+            reverse('crear_cita'),
+            self.datos_cita(nuevo_paciente_dni='87654321'),
+        )
+
+        self.assertRedirects(respuesta, reverse('lista_citas'))
+        self.assertEqual(Cita.objects.get().paciente.dni, '87654321')
+
+    def test_reutiliza_el_flujo_de_paciente_existente(self):
+        paciente = Paciente.objects.create(
+            nombres_apellidos='Paciente Registrado',
+            dni='12345678',
+            fecha_nacimiento=date(1990, 1, 1),
+            sexo='F',
+        )
+        respuesta = self.client.post(
+            reverse('crear_cita'),
+            self.datos_cita(paciente_mode='existente', paciente=paciente.pk),
+        )
+
+        self.assertRedirects(respuesta, reverse('lista_citas'))
+        self.assertEqual(Cita.objects.get().paciente, paciente)
+        self.assertEqual(Paciente.objects.count(), 1)
+
+    def test_dni_duplicado_muestra_error_y_no_crea_cita(self):
+        Paciente.objects.create(
+            nombres_apellidos='Paciente Registrado',
+            dni='12345678',
+            fecha_nacimiento=date(1990, 1, 1),
+            sexo='F',
+        )
+        respuesta = self.client.post(
+            reverse('crear_cita'),
+            self.datos_cita(nuevo_paciente_dni='12345678'),
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'Este DNI ya está registrado.')
+        self.assertEqual(Cita.objects.count(), 0)
+        self.assertEqual(Paciente.objects.count(), 1)
+
+    def test_dni_invalido_muestra_error_y_no_crea_cita(self):
+        respuesta = self.client.post(
+            reverse('crear_cita'),
+            self.datos_cita(nuevo_paciente_dni='1234'),
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'El DNI debe tener 8 dígitos numéricos.')
+        self.assertEqual(Cita.objects.count(), 0)
+        self.assertEqual(Paciente.objects.count(), 0)
+
+    def test_conflicto_de_cupo_no_guarda_la_ficha_provisional(self):
+        for indice in range(3):
+            paciente = Paciente.objects.create(
+                nombres_apellidos=f'Paciente Agendado {indice}',
+                dni=f'1234567{indice}',
+                fecha_nacimiento=date(1990, 1, 1),
+                sexo='F',
+            )
+            Cita.objects.create(
+                paciente=paciente,
+                especialista=self.especialista,
+                fecha=date(2031, 2, 1),
+                hora_inicio=time(9),
+                hora_fin=time(10),
+            )
+
+        respuesta = self.client.post(reverse('crear_cita'), self.datos_cita())
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'Ya se alcanzó el cupo máximo')
+        self.assertEqual(Cita.objects.count(), 3)
+        self.assertEqual(Paciente.objects.count(), 3)
+
+    def test_paciente_provisional_puede_completarse_despues(self):
+        paciente = Paciente.objects.create(
+            nombres_apellidos='Paciente Pendiente',
+            dni=None,
+            fecha_nacimiento=None,
+            sexo='',
+            nacionalidad='',
+        )
+        respuesta = self.client.post(reverse('editar_paciente', args=[paciente.pk]), {
+            'nombres_apellidos': 'Paciente Pendiente',
+            'dni': '12345678',
+            'historia_clinica': 'H.C.L. 0744',
+            'celular': '999888777',
+            'fecha_nacimiento': '1990-01-01',
+            'sexo': 'F',
+            'estado_civil': '',
+            'nacionalidad': 'Peruana',
+            'ocupacion': 'Terapeuta',
+            'domicilio': 'Calle 1',
+            'departamento': '',
+            'provincia': '',
+            'distrito': '',
+        })
+
+        self.assertRedirects(
+            respuesta, reverse('detalle_paciente', args=[paciente.pk])
+        )
+        actualizado = Paciente.objects.get(pk=paciente.pk)
+        self.assertEqual(actualizado.dni, '12345678')
+        self.assertEqual(actualizado.historia_clinica, 'H.C.L. 0744')
+        self.assertEqual(actualizado.fecha_nacimiento, date(1990, 1, 1))
+        self.assertEqual(actualizado.sexo, 'F')
+
+    def test_formulario_paciente_acepta_datos_opcionales_vacios(self):
+        formulario = PacienteForm(data={
+            'nombres_apellidos': 'Paciente sin datos',
+            'dni': '',
+            'historia_clinica': '',
+            'celular': '',
+            'fecha_nacimiento': '',
+            'sexo': '',
+            'estado_civil': '',
+            'nacionalidad': '',
+            'ocupacion': '',
+            'domicilio': '',
+            'departamento': '',
+            'provincia': '',
+            'distrito': '',
+        })
+
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        paciente = formulario.save()
+        self.assertIsNone(paciente.dni)
+        self.assertIsNone(paciente.fecha_nacimiento)
+        self.assertEqual(paciente.sexo, '')
+        self.assertEqual(paciente.nacionalidad, '')

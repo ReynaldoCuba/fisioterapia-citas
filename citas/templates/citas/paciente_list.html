@@ -36,9 +36,14 @@
     <tbody>
         {% for paciente in pagina %}
         <tr class="pacientes-tabla-fila">
-            <td class="pacientes-nombre">{{ paciente.nombres_apellidos }}</td>
+            <td class="pacientes-nombre">
+                {{ paciente.nombres_apellidos }}
+                {% if not paciente.celular or not paciente.fecha_nacimiento or not paciente.sexo %}
+                <span class="badge bg-warning text-dark ms-1" title="Completa los datos pendientes">Datos incompletos</span>
+                {% endif %}
+            </td>
             <td>{{ paciente.historia_clinica|default:"—" }}</td>
-            <td>{{ paciente.dni }}</td>
+            <td>{{ paciente.dni|default:"Pendiente" }}</td>
             <td>{{ paciente.celular }}</td>
             <td>{{ paciente.edad }}</td>
             <td>{{ paciente.get_sexo_display }}</td>

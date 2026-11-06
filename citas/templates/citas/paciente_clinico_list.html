@@ -14,7 +14,7 @@
     <a class="list-group-item list-group-item-action d-flex justify-content-between"
        href="{% url 'historia_clinica' paciente.pk %}">
       <span>{{ paciente.nombres_apellidos }}</span>
-      <span class="text-muted">DNI {{ paciente.dni }}</span>
+      <span class="text-muted">DNI {{ paciente.dni|default:"Pendiente" }}</span>
     </a>
   {% empty %}
     <p class="text-muted">No se encontraron pacientes.</p>

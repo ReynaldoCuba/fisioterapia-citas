@@ -123,7 +123,7 @@
         <dt>Paciente</dt>
         <dd>
           <a href="{% url 'detalle_paciente' paquete.paciente.pk %}">{{ paquete.paciente.nombres_apellidos }}</a>
-          <span class="d-block text-muted small">DNI {{ paquete.paciente.dni }}</span>
+          <span class="d-block text-muted small">DNI {{ paquete.paciente.dni|default:"Pendiente" }}</span>
         </dd>
 
         <dt>Especialista</dt>

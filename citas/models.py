@@ -92,14 +92,14 @@ class Paciente(models.Model):
     historia_clinica = models.CharField(
         'Historia clínica', max_length=30, unique=True, null=True, blank=True
     )
-    dni = models.CharField('DNI', max_length=8, unique=True)
+    dni = models.CharField('DNI', max_length=8, unique=True, null=True, blank=True)
     celular = models.CharField('Celular', max_length=15, blank=True)
-    fecha_nacimiento = models.DateField('Fecha de nacimiento')
-    sexo = models.CharField('Sexo', max_length=1, choices=SEXO_CHOICES)
+    fecha_nacimiento = models.DateField('Fecha de nacimiento', null=True, blank=True)
+    sexo = models.CharField('Sexo', max_length=1, choices=SEXO_CHOICES, blank=True)
     estado_civil = models.CharField(
         'Estado civil', max_length=20, choices=ESTADO_CIVIL_CHOICES, blank=True
     )
-    nacionalidad = models.CharField('Nacionalidad', max_length=60, default='Peruana')
+    nacionalidad = models.CharField('Nacionalidad', max_length=60, blank=True, default='Peruana')
     ocupacion = models.CharField('Ocupación', max_length=100, blank=True)
     domicilio = models.CharField('Domicilio', max_length=255, blank=True)
 
@@ -123,7 +123,9 @@ class Paciente(models.Model):
         ordering = ['nombres_apellidos']
 
     def __str__(self):
-        return f'{self.nombres_apellidos} (DNI {self.dni})'
+        if self.dni:
+            return f'{self.nombres_apellidos} (DNI {self.dni})'
+        return self.nombres_apellidos
 
     @property
     def edad(self):

@@ -54,7 +54,7 @@
     <h2>Información del tratamiento</h2>
     <div class="datos">
       <div class="dato"><span>Paciente</span><strong>{{ paquete.paciente.nombres_apellidos }}</strong></div>
-      <div class="dato"><span>DNI</span><strong>{{ paquete.paciente.dni }}</strong></div>
+      <div class="dato"><span>DNI</span><strong>{{ paquete.paciente.dni|default:"Pendiente" }}</strong></div>
       <div class="dato"><span>Servicio</span><strong>{{ paquete.get_servicio_display|default:"—" }}</strong></div>
       <div class="dato"><span>Especialista</span><strong>{{ paquete.especialista|default:"—" }}</strong></div>
       <div class="dato"><span>Estado</span><strong>{{ paquete.get_estado_display }}</strong></div>

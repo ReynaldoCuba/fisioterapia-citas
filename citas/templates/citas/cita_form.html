@@ -26,8 +26,12 @@
         </div>
         <div class="row">
         <div class="col-md-6 mb-3">
-            <label class="form-label" for="paciente-busqueda">Paciente</label>
-            <div class="paciente-buscador" id="paciente-buscador">
+            <label class="form-label" for="id_paciente_mode">Paciente</label>
+            <div {% if modo != 'crear' %}hidden{% endif %}>
+                {{ formulario.paciente_mode }}
+                {{ formulario.paciente_mode.errors }}
+            </div>
+            <div class="paciente-buscador" id="paciente-existente">
                 <div class="paciente-buscador-campo">
                     <input type="text" id="paciente-busqueda" class="form-control" placeholder="Buscar por nombre o DNI..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="paciente-resultados" aria-autocomplete="list" hidden>
                     <button type="button" class="paciente-buscador-limpiar" id="paciente-limpiar" aria-label="Quitar paciente seleccionado" hidden>&times;</button>
@@ -36,6 +40,15 @@
                 {{ formulario.paciente }}
             </div>
             {{ formulario.paciente.errors }}
+        </div>
+        <div class="col-md-6 mb-3" id="nuevo-paciente-campos" hidden>
+            <label for="{{ formulario.nuevo_paciente_nombre.id_for_label }}" class="form-label">Nombre completo</label>
+            {{ formulario.nuevo_paciente_nombre }}
+            {{ formulario.nuevo_paciente_nombre.errors }}
+            <label for="{{ formulario.nuevo_paciente_dni.id_for_label }}" class="form-label mt-2">DNI <span class="text-muted">(opcional, recomendado)</span></label>
+            {{ formulario.nuevo_paciente_dni }}
+            {{ formulario.nuevo_paciente_dni.errors }}
+            <small class="form-text text-muted">La ficha se creará con estos datos y podrás completarla después en Pacientes.</small>
         </div>
         <div class="col-md-6 mb-3">
             <label class="form-label">Servicio</label>
@@ -129,11 +142,16 @@ document.addEventListener('DOMContentLoaded', function () {
     
         // ----- Buscador de pacientes (nombre o DNI) -----
     (function () {
+        const modo = document.getElementById('id_paciente_mode');
         const select = document.getElementById('id_paciente');
         const input = document.getElementById('paciente-busqueda');
         const lista = document.getElementById('paciente-resultados');
         const btnLimpiar = document.getElementById('paciente-limpiar');
-        if (!select || !input || !lista) return;
+        const existentes = document.getElementById('paciente-existente');
+        const nuevos = document.getElementById('nuevo-paciente-campos');
+        const nombreNuevo = document.getElementById('id_nuevo_paciente_nombre');
+        const dniNuevo = document.getElementById('id_nuevo_paciente_dni');
+        if (!select || !input || !lista || !modo) return;
 
         const normalizar = function (t) {
             return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -154,16 +172,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Se oculta el select (sigue siendo el campo que se envía) y se muestra el buscador.
         select.style.display = 'none';
-        select.required = false;
         input.hidden = false;
-        input.required = true;
 
         let activo = -1;
         let visibles = [];
 
         function sincronizarValidez() {
-            input.setCustomValidity(select.value ? '' : 'Busca y selecciona un paciente de la lista.');
+            const usaExistente = modo.value === 'existente';
+            select.required = false;
+            input.required = usaExistente;
+            nombreNuevo.required = !usaExistente;
+            input.setCustomValidity(
+                !usaExistente || select.value
+                    ? ''
+                    : 'Busca y selecciona un paciente de la lista.'
+            );
             btnLimpiar.hidden = !input.value;
+            existentes.hidden = !usaExistente;
+            nuevos.hidden = usaExistente;
         }
 
         function abrir() {
@@ -266,6 +292,12 @@ document.addEventListener('DOMContentLoaded', function () {
             sincronizarValidez();
             input.focus();
         });
+        modo.addEventListener('change', sincronizarValidez);
+        if (dniNuevo) {
+            dniNuevo.addEventListener('input', function () {
+                dniNuevo.value = dniNuevo.value.replace(/\D/g, '').slice(0, 8);
+            });
+        }
 
         // Valor inicial (edición de cita o formulario reenviado con errores).
         const inicial = pacientes.find(function (p) { return p.id === select.value; });
