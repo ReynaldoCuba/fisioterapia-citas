@@ -17,12 +17,19 @@ class PacienteForm(forms.ModelForm):
     class Meta:
         model = Paciente
         fields = [
-            'nombres_apellidos', 'dni', 'celular', 'fecha_nacimiento',
+            'nombres_apellidos', 'dni', 'historia_clinica', 'celular', 'fecha_nacimiento',
             'sexo', 'estado_civil', 'nacionalidad', 'ocupacion', 'domicilio',
             'departamento', 'provincia', 'distrito',
         ]
         widgets = {
             'nombres_apellidos': forms.TextInput(attrs={'class': 'form-control', 'autofocus': True}),
+            'historia_clinica': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'H.C.L. 0744',
+                    'maxlength': 30,
+                }
+            ),
             'dni': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 8}),
             'celular': forms.TextInput(attrs={'class': 'form-control'}),
             'fecha_nacimiento': forms.DateInput(
@@ -51,6 +58,9 @@ class PacienteForm(forms.ModelForm):
         if not dni.isdigit() or len(dni) != 8:
             raise forms.ValidationError('El DNI debe tener 8 dígitos numéricos.')
         return dni
+
+    def clean_historia_clinica(self):
+        return (self.cleaned_data.get('historia_clinica') or '').strip() or None
 
     def clean_fecha_nacimiento(self):
         fecha = self.cleaned_data['fecha_nacimiento']

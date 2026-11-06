@@ -43,6 +43,49 @@ DJANGO_SECURE_SSL_REDIRECT=1
 DJANGO_SECURE_HSTS_SECONDS=0
 ```
 
+Después de actualizar una instalación existente, aplica las migraciones antes
+de abrir **Nueva cita**. La migración `0017` convierte valores antiguos como
+`Medicina General` al código interno `MEDICINA_GENERAL`:
+
+```bash
+python manage.py migrate
+```
+
+Si la base local todavía no tiene especialistas, registra uno con datos reales
+del consultorio usando el comando siguiente (no uses nombres de ejemplo):
+
+```bash
+python manage.py registrar_especialista ^
+  --nombres "Nombres reales" ^
+  --apellidos "Apellidos reales" ^
+  --especialidad MEDICINA_GENERAL
+```
+
+El especialista se registra activo por defecto. Para Fisioterapia usa
+`--especialidad FISIOTERAPIA`; los códigos disponibles también se muestran con
+`python manage.py registrar_especialista --help`.
+
+## Estructura del proyecto
+
+```
+fisioterapia_citas/
+├── manage.py
+├── requirements.txt
+├── fisioterapia_citas/        # Configuración del proyecto Django
+│   ├── settings.py
+│   └── urls.py
+└── citas/                     # La aplicación principal
+    ├── models.py               # Paciente, Especialista, Cita
+    ├── forms.py
+    ├── views.py
+    ├── urls.py
+    ├── admin.py
+    ├── decorators.py           # Control de acceso admin/recepcionista
+    ├── context_processors.py
+    ├── management/commands/configurar_grupos.py
+    └── templates/citas/        # Todas las pantallas (HTML)
+```
+
 Activa primero HTTPS en el host y confirma que está operativo antes de poner `DJANGO_SECURE_SSL_REDIRECT=1`. Esto también marca las cookies de sesión y CSRF como seguras. Después de verificar HTTPS estable, puedes aumentar HSTS gradualmente; no actives `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS=1` salvo que todos los subdominios estén preparados para HTTPS. `DJANGO_SECURE_HSTS_PRELOAD=1` solo se habilita con HSTS de al menos un año y subdominios activos; úsalo únicamente si se acepta solicitar el preload permanente en navegadores. La opción `DJANGO_TRUST_X_FORWARDED_PROTO=1` solo se debe usar cuando el proxy confiable elimina/reemplaza ese encabezado y establece `X-Forwarded-Proto` correctamente. No se confía en encabezados proxy por defecto.
 
 En **PythonAnywhere**:

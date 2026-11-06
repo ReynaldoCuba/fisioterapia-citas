@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import unicodedata
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -14,6 +15,29 @@ ESPECIALIDAD_CHOICES = [
     ('DESCARGA_MUSCULAR', 'Descarga Muscular'),
     ('MASAJE', 'Masaje'),
 ]
+
+
+def normalizar_especialidad(valor):
+    """Convierte nombres legados de especialidad a los códigos actuales."""
+    if not valor:
+        return ''
+
+    valor_normalizado = unicodedata.normalize('NFKD', str(valor))
+    valor_normalizado = ''.join(
+        caracter for caracter in valor_normalizado
+        if not unicodedata.combining(caracter)
+    ).strip().upper().replace(' ', '_')
+    equivalencias = {
+        'FISIO': 'FISIOTERAPIA',
+        'FISIOTERAPEUTA': 'FISIOTERAPIA',
+        'FISIOTERAPIA': 'FISIOTERAPIA',
+        'PSICOLOGIA': 'PSICOLOGIA',
+        'PSICOLOGIA_CLINICA': 'PSICOLOGIA',
+        'MEDICINA_GENERAL': 'MEDICINA_GENERAL',
+        'NUTRICION': 'NUTRICION',
+        'NEUROLOGIA': 'NEUROLOGIA',
+    }
+    return equivalencias.get(valor_normalizado, str(valor).strip())
 # Cuántos pacientes se pueden atender en simultáneo por cada especialidad.
 # Si una especialidad no aparece aquí, se asume cupo de 1 (un paciente a la vez).
 CAPACIDAD_POR_ESPECIALIDAD = {
@@ -45,6 +69,7 @@ class Especialista(models.Model):
             self.nombres = self.nombres.strip().title()
         if self.apellidos:
             self.apellidos = self.apellidos.strip().title()
+        self.especialidad = normalizar_especialidad(self.especialidad)
         super().save(*args, **kwargs)
 
 class Paciente(models.Model):
@@ -64,6 +89,9 @@ class Paciente(models.Model):
     ]
 
     nombres_apellidos = models.CharField('Nombres y apellidos', max_length=200)
+    historia_clinica = models.CharField(
+        'Historia clínica', max_length=30, unique=True, null=True, blank=True
+    )
     dni = models.CharField('DNI', max_length=8, unique=True)
     celular = models.CharField('Celular', max_length=15, blank=True)
     fecha_nacimiento = models.DateField('Fecha de nacimiento')
@@ -111,6 +139,8 @@ class Paciente(models.Model):
     def save(self, *args, **kwargs):
         if self.nombres_apellidos:
             self.nombres_apellidos = self.nombres_apellidos.strip().title()
+        if self.historia_clinica is not None:
+            self.historia_clinica = self.historia_clinica.strip() or None
         super().save(*args, **kwargs)    
 
 MOTIVO_CHOICES = [

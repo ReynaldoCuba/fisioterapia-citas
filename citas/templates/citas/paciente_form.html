@@ -27,15 +27,20 @@
             </div>
         </div>
         <div class="row">
-        <div class="col-md-8 mb-3">
+        <div class="col-md-6 mb-3">
             <label class="form-label">Nombres y apellidos</label>
             {{ formulario.nombres_apellidos }}
             {{ formulario.nombres_apellidos.errors }}
         </div>
-        <div class="col-md-4 mb-3">
+        <div class="col-md-3 mb-3">
             <label class="form-label">DNI</label>
             {{ formulario.dni }}
             {{ formulario.dni.errors }}
+        </div>
+        <div class="col-md-3 mb-3">
+            <label class="form-label">Historia clínica</label>
+            {{ formulario.historia_clinica }}
+            {{ formulario.historia_clinica.errors }}
         </div>
         </div>
     </div>
