@@ -25,7 +25,7 @@
     <tr class="especialistas-tabla-fila">
       <td class="especialistas-nombre">{{ t.nombres }}</td>
       <td class="especialistas-nombre">{{ t.apellidos }}</td>
-      <td>{{ t.especialidad|default:"—" }}</td>
+      <td>{{ t.get_especialidad_display|default:"—" }}</td>
       <td>{{ t.celular|default:"—" }}</td>
       <td>
         {% if t.activo %}<span class="badge especialistas-estado-activo">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}

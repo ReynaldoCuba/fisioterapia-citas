@@ -957,6 +957,7 @@ def crear_paquete(request):
                 paquete.creado_por = request.user
 
                 citas_construidas = []
+                citas_reutilizadas = []
                 for i, datos in enumerate(sesiones_valores):
                     if not (datos['fecha'] and datos['hora_inicio'] and datos['hora_fin']):
                         error_sesiones = f'Falta la fecha u hora de la sesión {i + 1}.'
@@ -968,6 +969,20 @@ def crear_paquete(request):
                     except ValueError:
                         error_sesiones = f'La fecha u hora de la sesión {i + 1} no es válida.'
                         break
+                    
+                    cita_existente = Cita.objects.filter(
+                        paciente=formulario.cleaned_data['paciente'],
+                        especialista=formulario.cleaned_data['especialista'],
+                        fecha=fecha_sesion,
+                        hora_inicio=hora_inicio_sesion,
+                        hora_fin=hora_fin_sesion,
+                        paquete__isnull=True,
+                    ).exclude(estado__in=['CANCELADA', 'REPROGRAMADA']).first()
+                    if cita_existente:
+                        citas_reutilizadas.append(cita_existente)
+                        citas_construidas.append(cita_existente)
+                        continue
+
                     citas_construidas.append(Cita(
                         paciente=formulario.cleaned_data['paciente'],
                         especialista=formulario.cleaned_data['especialista'],
@@ -977,6 +992,21 @@ def crear_paquete(request):
                         motivo=formulario.cleaned_data['servicio'],
                         creado_por=request.user,
                     ))
+
+                traspaso_pagado = sum(
+                    (c.monto_pagado for c in citas_reutilizadas), Decimal('0')
+                )
+                if (
+                    not error_sesiones
+                    and traspaso_pagado
+                    and traspaso_pagado
+                    + (formulario.cleaned_data['pago_inicial'] or Decimal('0'))
+                    > (paquete.precio_paquete or Decimal('0'))
+                ):
+                    error_sesiones = (
+                        f'Las citas incluidas ya tienen S/ {traspaso_pagado:.2f} pagados, '
+                        'y eso más el abono inicial supera el precio del paquete.'
+                    )
 
                 if not error_sesiones:
                     paquete.fecha_inicio = min(c.fecha for c in citas_construidas)
@@ -997,6 +1027,19 @@ def crear_paquete(request):
                                     fecha_pago=timezone.now(),
                                     registrado_por=request.user,
                                 )
+
+                            for cita_pagada in citas_reutilizadas:
+                                if cita_pagada.monto_pagado:
+                                    cita_pagada.transacciones_pago.update(
+                                        cita=None, paquete=paquete
+                                    )
+                                    paquete.monto_pagado += cita_pagada.monto_pagado
+                                    paquete.save(
+                                        update_fields=['monto_pagado', 'actualizado_en']
+                                    )
+                                cita_pagada.monto_total = 0
+                                cita_pagada.monto_pagado = 0
+
                             for indice_sesion, cita_en_validacion in enumerate(citas_construidas):
                                 cita_en_validacion.paquete = paquete
                                 cita_en_validacion.full_clean()
@@ -1025,11 +1068,16 @@ def crear_paquete(request):
                                         texto,
                                     )
                     else:
-                        messages.success(
-                            request,
+                        mensaje = (
                             f'Paquete creado con {total_sesiones} sesiones para '
                             f'"{paquete.paciente.nombres_apellidos}".'
                         )
+                        if citas_reutilizadas:
+                            mensaje += (
+                                f' Se incluyeron {len(citas_reutilizadas)} cita(s) '
+                                f'ya registrada(s) como sesiones del paquete.'
+                            )
+                        messages.success(request, mensaje)
                         return redirect('detalle_paquete', pk=paquete.pk)
     else:
         formulario = PaqueteForm(initial=inicial)
@@ -1062,6 +1110,7 @@ def detalle_paquete(request, pk):
         'paquete': paquete,
         'citas': citas,
         'pagos': pagos,
+        'fecha_ultima_cita': paquete.fecha_ultima_cita,
     })
 
 
@@ -1084,6 +1133,7 @@ def imprimir_paquete(request, pk):
         'paquete': paquete,
         'pagos': pagos,
         'citas': citas,
+        'fecha_ultima_cita': paquete.fecha_ultima_cita,
         'fecha_impresion': timezone.localtime(),
     })
 
@@ -1105,6 +1155,7 @@ def descargar_paquete_pdf(request, pk):
         )
     )
     citas = list(paquete.citas.order_by('fecha', 'hora_inicio'))
+    fecha_ultima_cita = paquete.fecha_ultima_cita
 
     buffer = BytesIO()
     documento = SimpleDocTemplate(
@@ -1254,8 +1305,8 @@ def descargar_paquete_pdf(request, pk):
             f'{paquete.sesiones_usadas} usadas de {paquete.sesiones_total}; '
             f'{paquete.sesiones_restantes} restantes'
         ), etiqueta_pdf('Vencimiento'), parrafo(
-            paquete.fecha_vencimiento.strftime('%d/%m/%Y')
-            if paquete.fecha_vencimiento else 'Sin vencimiento'
+            fecha_ultima_cita.strftime('%d/%m/%Y')
+            if fecha_ultima_cita else 'Sin vencimiento'
         )],
     ]
     contenido.extend([

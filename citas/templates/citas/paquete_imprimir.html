@@ -60,7 +60,7 @@
       <div class="dato"><span>Estado</span><strong>{{ paquete.get_estado_display }}</strong></div>
       <div class="dato"><span>Progreso</span><strong>{{ paquete.sesiones_usadas }} usadas de {{ paquete.sesiones_total }} ({{ paquete.sesiones_restantes }} restantes)</strong></div>
       <div class="dato"><span>Fecha de inicio</span><strong>{{ paquete.fecha_inicio|date:"d/m/Y" }}</strong></div>
-      <div class="dato"><span>Fecha de vencimiento</span><strong>{% if paquete.fecha_vencimiento %}{{ paquete.fecha_vencimiento|date:"d/m/Y" }}{% else %}Sin vencimiento{% endif %}</strong></div>
+      <div class="dato"><span>Fecha de vencimiento</span><strong>{% if fecha_ultima_cita %}{{ fecha_ultima_cita|date:"d/m/Y" }}{% else %}Sin vencimiento{% endif %}</strong></div>
     </div>
 
     <h2>Resumen de pago</h2>

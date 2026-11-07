@@ -2,6 +2,7 @@ import sqlite3
 import tempfile
 from importlib import import_module
 from types import SimpleNamespace
+from unittest.mock import patch
 from datetime import date, time, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -1091,6 +1092,106 @@ class AplicacionSeguraTests(TestCase):
             403,
         )
 
+    def test_vencimiento_paquete_usa_ultima_cita_en_detalle_impresion_y_pdf(self):
+        from reportlab.platypus import Table as ReportLabTable
+
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=3,
+            precio_paquete=Decimal('90.00'),
+            fecha_vencimiento=date(2029, 1, 1),
+        )
+        citas = [
+            (date(2030, 5, 2), 'PENDIENTE'),
+            (date(2030, 5, 10), 'CONFIRMADA'),
+            (date(2030, 5, 20), 'CANCELADA'),
+        ]
+        for fecha, estado in citas:
+            Cita.objects.create(
+                paciente=self.patient,
+                especialista=self.specialist,
+                fecha=fecha,
+                hora_inicio=time(10),
+                hora_fin=time(11),
+                motivo='PSICOLOGIA',
+                estado=estado,
+                paquete=paquete,
+            )
+
+        client = Client()
+        client.force_login(self.admin)
+        detalle = client.get(reverse('detalle_paquete', args=[paquete.pk]))
+        self.assertContains(detalle, '<dd>10/05/2030</dd>', html=True)
+        impresion = client.get(reverse('imprimir_paquete', args=[paquete.pk]))
+        self.assertContains(impresion, '<strong>10/05/2030</strong>', html=True)
+
+        filas_pdf = []
+
+        def capturar_tabla(data, *args, **kwargs):
+            filas_pdf.extend([
+                [
+                    celda.getPlainText() if hasattr(celda, 'getPlainText') else str(celda)
+                    for celda in fila
+                ]
+                for fila in data
+            ])
+            return ReportLabTable(data, *args, **kwargs)
+
+        with patch('citas.views.Table', side_effect=capturar_tabla):
+            pdf = client.get(reverse('descargar_paquete_pdf', args=[paquete.pk]))
+
+        self.assertEqual(pdf.status_code, 200)
+        self.assertTrue(pdf.content.startswith(b'%PDF-'))
+        self.assertTrue(any(
+            any('Vencimiento' in celda for celda in fila)
+            and any('10/05/2030' in celda for celda in fila)
+            for fila in filas_pdf
+        ))
+
+    def test_paquete_sin_citas_muestra_sin_vencimiento_en_detalle_y_pdf(self):
+        from reportlab.platypus import Table as ReportLabTable
+
+        paquete = PaqueteSesiones.objects.create(
+            paciente=self.patient,
+            especialista=self.specialist,
+            servicio='PSICOLOGIA',
+            sesiones_total=3,
+            precio_paquete=Decimal('90.00'),
+            fecha_vencimiento=date(2029, 1, 1),
+        )
+        client = Client()
+        client.force_login(self.admin)
+
+        detalle = client.get(reverse('detalle_paquete', args=[paquete.pk]))
+        self.assertContains(detalle, '<dd>Sin vencimiento</dd>', html=True)
+        impresion = client.get(reverse('imprimir_paquete', args=[paquete.pk]))
+        self.assertContains(impresion, '<strong>Sin vencimiento</strong>', html=True)
+
+        filas_pdf = []
+
+        def capturar_tabla(data, *args, **kwargs):
+            filas_pdf.extend([
+                [
+                    celda.getPlainText() if hasattr(celda, 'getPlainText') else str(celda)
+                    for celda in fila
+                ]
+                for fila in data
+            ])
+            return ReportLabTable(data, *args, **kwargs)
+
+        with patch('citas.views.Table', side_effect=capturar_tabla):
+            pdf = client.get(reverse('descargar_paquete_pdf', args=[paquete.pk]))
+
+        self.assertEqual(pdf.status_code, 200)
+        self.assertTrue(pdf.content.startswith(b'%PDF-'))
+        self.assertTrue(any(
+            any('Vencimiento' in celda for celda in fila)
+            and any('Sin vencimiento' in celda for celda in fila)
+            for fila in filas_pdf
+        ))
+
     def test_ficha_paciente_muestra_departamento_provincia_y_distrito(self):
         self.patient.departamento = 'Lima'
         self.patient.provincia = 'Lima'
@@ -1350,7 +1451,7 @@ class VistaMensualCitasTests(TestCase):
         html = response.content.decode()
         self.assertIn('29', html)
         self.assertIn('09:00', html)
-        self.assertIn('Fisioterapia', html)
+        self.assertIn('TERAPIA FÍSICA Y REHABILITACIÓN', html)
 
     def test_limites_del_calendario_no_desbordan_el_anio(self):
         primero = self.client.get(
@@ -1555,6 +1656,21 @@ class CitaFormEspecialistaTests(TestCase):
         )
 
         self.assertEqual(especialista.especialidad, 'FISIOTERAPIA')
+
+    def test_lista_especialistas_muestra_etiqueta_sin_cambiar_codigo(self):
+        usuario = User.objects.create_superuser(
+            username='admin-especialistas',
+            email='admin-especialistas@example.com',
+            password='test-password',
+        )
+        client = Client()
+        client.force_login(usuario)
+
+        respuesta = client.get(reverse('lista_especialistas'))
+
+        self.assertContains(respuesta, 'TERAPIA FÍSICA Y REHABILITACIÓN')
+        self.assertNotContains(respuesta, 'FISIOTERAPIA')
+        self.assertEqual(self.especialista.especialidad, 'FISIOTERAPIA')
 
 
 class CitaPacienteProvisionalTests(TestCase):

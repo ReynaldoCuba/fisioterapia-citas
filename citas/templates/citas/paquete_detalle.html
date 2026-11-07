@@ -135,6 +135,9 @@
         <dt>Fecha de inicio</dt>
         <dd>{{ paquete.fecha_inicio|date:"d/m/Y" }}</dd>
 
+        <dt>Fecha de vencimiento</dt>
+        <dd>{% if fecha_ultima_cita %}{{ fecha_ultima_cita|date:"d/m/Y" }}{% else %}Sin vencimiento{% endif %}</dd>
+
         <dt>Registrado por</dt>
         <dd class="col-7">
           {% if paquete.creado_por %}

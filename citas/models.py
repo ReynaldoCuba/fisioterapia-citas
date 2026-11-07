@@ -7,7 +7,7 @@ from django.db import models
 from django.db.models import Q
 
 ESPECIALIDAD_CHOICES = [
-    ('FISIOTERAPIA', 'Fisioterapia'),
+    ('FISIOTERAPIA', 'TERAPIA FÍSICA Y REHABILITACIÓN'),
     ('PSICOLOGIA', 'Psicología'),
     ('MEDICINA_GENERAL', 'Medicina General'),
     ('NUTRICION', 'Nutrición'),
@@ -146,7 +146,7 @@ class Paciente(models.Model):
         super().save(*args, **kwargs)    
 
 MOTIVO_CHOICES = [
-    ('FISIOTERAPIA', 'Fisioterapia'),
+    ('FISIOTERAPIA', 'TERAPIA FÍSICA Y REHABILITACIÓN'),
     ('PSICOLOGIA', 'Psicología'),
     ('MEDICINA_GENERAL', 'Medicina General'),
     ('NUTRICION', 'Nutrición'),
@@ -292,7 +292,7 @@ class Cita(models.Model):
             )
 
         if self.fecha and self.hora_inicio and self.hora_fin and self.especialista_id:
-            # 1) El cupo total de la especialidad (ej. Fisioterapia = 3 pacientes en simultáneo)
+            # 1) El cupo total de la especialidad (ej. terapia física = 3 pacientes en simultáneo)
             capacidad = CAPACIDAD_POR_ESPECIALIDAD.get(
                 self.especialista.especialidad, CAPACIDAD_POR_DEFECTO
             )
@@ -472,6 +472,16 @@ class PaqueteSesiones(models.Model):
         elif self.monto_pagado > 0:
             return 'PARCIAL'
         return 'NO_PAGO'
+
+    @property
+    def fecha_ultima_cita(self):
+        """Fecha de la última sesión vigente del paquete, si existe."""
+        return (
+            self.citas.exclude(estado__in=['CANCELADA', 'REPROGRAMADA'])
+            .order_by('-fecha', '-hora_inicio', '-pk')
+            .values_list('fecha', flat=True)
+            .first()
+        )
 
     # ---- lógica de negocio ----
 
