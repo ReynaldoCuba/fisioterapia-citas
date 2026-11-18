@@ -1,0 +1,214 @@
+{% extends "citas/base.html" %}
+{% block titulo %}Paquetes de sesiones{% endblock %}
+
+{% block contenido %}
+<div class="paquetes-encabezado paquetes-lista-encabezado">
+  <div>
+    <span class="paquetes-etiqueta">SEGUIMIENTO DE TRATAMIENTOS</span>
+    <h2 class="mb-1">PAQUETES</h2>
+    <p class="mb-0">Consulta el avance y administra los paquetes de sesiones.</p>
+  </div>
+  <a href="{% url 'crear_paquete' %}" class="btn btn-primary paquetes-accion-principal">
+    <span aria-hidden="true">+</span> Nuevo paquete
+  </a>
+</div>
+
+<div class="row g-3 mb-4 paquetes-resumen" role="group" aria-label="Resumen de paquetes">
+  <div class="col-6 col-md-3">
+    <div class="paquetes-resumen-card">
+      <span class="paquetes-resumen-icono" aria-hidden="true">✓</span>
+      <div>
+        <div class="paquetes-resumen-valor">{{ total_activos }}</div>
+        <div class="paquetes-resumen-label">Activos</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="paquetes-resumen-card">
+      <span class="paquetes-resumen-icono paquetes-resumen-icono-completado" aria-hidden="true">★</span>
+      <div>
+        <div class="paquetes-resumen-valor">{{ total_completados }}</div>
+        <div class="paquetes-resumen-label">Completados</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form method="get" class="paquetes-filtros" role="search" aria-label="Buscar paquetes">
+  <div class="paquetes-filtro-busqueda">
+    <label for="buscar-paquete">Buscar paciente</label>
+    <input id="buscar-paquete" type="search" name="q" class="form-control"
+           placeholder="Nombre o DNI" value="{{ consulta }}">
+  </div>
+  <div class="paquetes-filtro-estado">
+    <label for="filtro-estado-paquete">Estado</label>
+    <select id="filtro-estado-paquete" name="estado" class="form-select">
+      <option value="">Todos los estados</option>
+      {% for valor, etiqueta in estados %}
+        <option value="{{ valor }}" {% if estado_filtro == valor %}selected{% endif %}>
+          {{ etiqueta }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="paquetes-filtro-acciones">
+    <button type="submit" class="btn btn-primary">Buscar</button>
+    {% if consulta or estado_filtro %}
+      <a href="{% url 'lista_paquetes' %}" class="btn btn-outline-secondary">Limpiar</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if pagina.object_list %}
+<div class="table-responsive paquetes-tabla-contenedor d-none d-md-block">
+  <table class="table paquetes-tabla mb-0">
+    <caption class="visually-hidden">Paquetes de sesiones y su estado actual</caption>
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Paciente</th>
+        <th scope="col">Servicio</th>
+        <th scope="col" class="text-center">Progreso</th>
+        <th scope="col" class="text-center">Estado</th>
+        <th scope="col" class="text-center">Pago</th>
+        <th scope="col" class="text-end">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for paquete in pagina %}
+      <tr>
+        <td class="text-muted small">{{ paquete.pk }}</td>
+        <td>
+          <a href="{% url 'detalle_paciente' paquete.paciente.pk %}" class="paquetes-paciente">
+            {{ paquete.paciente.nombres_apellidos }}
+          </a>
+          <div class="text-muted small">DNI {{ paquete.paciente.dni|default:"Pendiente" }}</div>
+        </td>
+        <td>{{ paquete.get_servicio_display|default:"—" }}</td>
+        <td class="paquetes-progreso-celda">
+          <div class="progress" role="progressbar"
+               aria-label="Progreso de sesiones del paquete #{{ paquete.pk }}"
+               aria-valuenow="{{ paquete.porcentaje_uso }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar
+              {% if paquete.porcentaje_uso == 100 %}bg-success
+              {% elif paquete.porcentaje_uso >= 70 %}bg-warning
+              {% else %}bg-primary{% endif %}"
+              style="width: {{ paquete.porcentaje_uso }}%">
+            </div>
+          </div>
+          <small>{{ paquete.sesiones_usadas }}/{{ paquete.sesiones_total }} sesiones</small>
+        </td>
+        <td class="text-center">
+          {% if paquete.estado == 'ACTIVO' %}
+            <span class="badge paquetes-badge paquetes-badge-activo">Activo</span>
+          {% elif paquete.estado == 'COMPLETADO' %}
+            <span class="badge paquetes-badge paquetes-badge-completado">Completado</span>
+          {% else %}
+            <span class="badge paquetes-badge paquetes-badge-cancelado">Cancelado</span>
+          {% endif %}
+        </td>
+        <td class="text-center">
+          {% if paquete.estado_pago == 'PAGADO' %}
+            <span class="badge paquetes-badge paquetes-badge-completado">Pagado</span>
+          {% elif paquete.estado_pago == 'PARCIAL' %}
+            <span class="badge paquetes-badge paquetes-badge-parcial">Parcial</span>
+          {% else %}
+            <span class="badge paquetes-badge paquetes-badge-pendiente">Sin pago</span>
+          {% endif %}
+        </td>
+        <td class="text-end">
+          <a href="{% url 'detalle_paquete' paquete.pk %}" class="btn btn-sm btn-outline-primary">Ver paquete</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="paquetes-lista-movil d-md-none">
+  {% for paquete in pagina %}
+  <article class="paquetes-tarjeta">
+    <div class="paquetes-tarjeta-cabecera">
+      <div>
+        <span class="paquetes-tarjeta-numero">PAQUETE #{{ paquete.pk }}</span>
+        <a href="{% url 'detalle_paciente' paquete.paciente.pk %}" class="paquetes-paciente">
+          {{ paquete.paciente.nombres_apellidos }}
+        </a>
+        <div class="text-muted small">DNI {{ paquete.paciente.dni|default:"Pendiente" }}</div>
+      </div>
+      {% if paquete.estado == 'ACTIVO' %}
+        <span class="badge paquetes-badge paquetes-badge-activo">Activo</span>
+      {% elif paquete.estado == 'COMPLETADO' %}
+        <span class="badge paquetes-badge paquetes-badge-completado">Completado</span>
+      {% else %}
+        <span class="badge paquetes-badge paquetes-badge-cancelado">Cancelado</span>
+      {% endif %}
+    </div>
+    <div class="paquetes-tarjeta-servicio">{{ paquete.get_servicio_display|default:"—" }}</div>
+    <div class="paquetes-progreso-movil">
+      <div class="d-flex justify-content-between small">
+        <span>Sesiones</span>
+        <span>{{ paquete.sesiones_usadas }}/{{ paquete.sesiones_total }}</span>
+      </div>
+      <div class="progress" role="progressbar"
+           aria-label="Progreso de sesiones del paquete #{{ paquete.pk }}"
+           aria-valuenow="{{ paquete.porcentaje_uso }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar
+          {% if paquete.porcentaje_uso == 100 %}bg-success
+          {% elif paquete.porcentaje_uso >= 70 %}bg-warning
+          {% else %}bg-primary{% endif %}"
+          style="width: {{ paquete.porcentaje_uso }}%">
+        </div>
+      </div>
+    </div>
+    <div class="paquetes-tarjeta-pie">
+      {% if paquete.estado_pago == 'PAGADO' %}
+        <span class="badge paquetes-badge paquetes-badge-completado">Pagado</span>
+      {% elif paquete.estado_pago == 'PARCIAL' %}
+        <span class="badge paquetes-badge paquetes-badge-parcial">Parcial</span>
+      {% else %}
+        <span class="badge paquetes-badge paquetes-badge-pendiente">Sin pago</span>
+      {% endif %}
+      <a href="{% url 'detalle_paquete' paquete.pk %}" class="btn btn-sm btn-outline-primary">Ver paquete</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+{% if pagina.has_other_pages %}
+<nav class="paquetes-paginacion" aria-label="Paginación de paquetes">
+  <ul class="pagination mb-0">
+    {% if pagina.has_previous %}
+      <li class="page-item">
+        <a class="page-link" aria-label="Página anterior"
+           href="?page={{ pagina.previous_page_number }}&amp;q={{ consulta|urlencode }}&amp;estado={{ estado_filtro|urlencode }}">Anterior</a>
+      </li>
+    {% endif %}
+    <li class="page-item disabled" aria-current="page">
+      <span class="page-link">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    </li>
+    {% if pagina.has_next %}
+      <li class="page-item">
+        <a class="page-link" aria-label="Página siguiente"
+           href="?page={{ pagina.next_page_number }}&amp;q={{ consulta|urlencode }}&amp;estado={{ estado_filtro|urlencode }}">Siguiente</a>
+      </li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<section class="paquetes-vacio" aria-live="polite">
+  <span class="paquetes-vacio-icono" aria-hidden="true">▤</span>
+  {% if consulta or estado_filtro %}
+    <h3>No encontramos paquetes</h3>
+    <p>Prueba con otro nombre, DNI o estado.</p>
+    <a href="{% url 'lista_paquetes' %}" class="btn btn-outline-primary">Limpiar filtros</a>
+  {% else %}
+    <h3>Aún no hay paquetes</h3>
+    <p>Cuando registres un paquete, su avance aparecerá aquí.</p>
+    <a href="{% url 'crear_paquete' %}" class="btn btn-primary">Crear paquete</a>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

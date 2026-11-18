@@ -1,4 +1,5 @@
 {% extends 'citas/base.html' %}
+{% load static %}
 {% block titulo %}{% if modo == 'crear' %}Nuevo paciente{% else %}Editar paciente{% endif %}{% endblock %}
 {% block contenido %}
 <div class="cita-form-encabezado paciente-form-encabezado">
@@ -26,15 +27,20 @@
             </div>
         </div>
         <div class="row">
-        <div class="col-md-8 mb-3">
+        <div class="col-md-6 mb-3">
             <label class="form-label">Nombres y apellidos</label>
             {{ formulario.nombres_apellidos }}
             {{ formulario.nombres_apellidos.errors }}
         </div>
-        <div class="col-md-4 mb-3">
+        <div class="col-md-3 mb-3">
             <label class="form-label">DNI</label>
             {{ formulario.dni }}
             {{ formulario.dni.errors }}
+        </div>
+        <div class="col-md-3 mb-3">
+            <label class="form-label">Historia clínica</label>
+            {{ formulario.historia_clinica }}
+            {{ formulario.historia_clinica.errors }}
         </div>
         </div>
     </div>
@@ -100,11 +106,121 @@
             {{ formulario.domicilio }}
             {{ formulario.domicilio.errors }}
         </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Departamento</label>
+                {{ formulario.departamento }}
+                {{ formulario.departamento.errors }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Provincia</label>
+                {{ formulario.provincia }}
+                {{ formulario.provincia.errors }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Distrito</label>
+                {{ formulario.distrito }}
+                {{ formulario.distrito.errors }}
+            </div>
+        </div>
     </div>
+
+
 
     <div class="cita-form-acciones">
         <a href="{% url 'lista_pacientes' %}" class="btn btn-outline-secondary">Cancelar</a>
         <button type="submit" class="btn btn-primary px-4">Guardar paciente</button>
     </div>
 </form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selectDepartamento = document.getElementById('id_departamento');
+    const selectProvincia = document.getElementById('id_provincia');
+    const selectDistrito = document.getElementById('id_distrito');
+
+    // Valores ya guardados (si estás editando un paciente existente)
+    const departamentoGuardado = selectDepartamento.getAttribute('data-inicial') || "{{ formulario.instance.departamento|default:'' }}";
+    const provinciaGuardada = selectProvincia.getAttribute('data-inicial') || "{{ formulario.instance.provincia|default:'' }}";
+    const distritoGuardado = selectDistrito.getAttribute('data-inicial') || "{{ formulario.instance.distrito|default:'' }}";
+
+    let departamentos = [];
+    let provincias = [];
+    let distritos = [];
+
+    function obtenerArray(data) {
+        if (Array.isArray(data)) {
+            return data;
+        }
+        for (const clave in data) {
+            if (Array.isArray(data[clave])) {
+                return data[clave];
+            }
+        }
+        return [];
+    }
+
+    function llenarSelect(select, opciones, textoVacio) {
+        select.innerHTML = '<option value="">' + textoVacio + '</option>';
+        opciones.forEach(function (opcion) {
+            const el = document.createElement('option');
+            el.value = opcion.nombre;
+            el.dataset.id = opcion.id;
+            el.textContent = opcion.nombre;
+            select.appendChild(el);
+        });
+    }
+
+    function actualizarProvincias(departamentoIdSeleccionado, provinciaAPreseleccionar) {
+        const filtradas = provincias.filter(p => String(p.departamento_id) === String(departamentoIdSeleccionado));
+        llenarSelect(selectProvincia, filtradas, '---------');
+        selectProvincia.disabled = filtradas.length === 0;
+        if (provinciaAPreseleccionar) {
+            selectProvincia.value = provinciaAPreseleccionar;
+        }
+        actualizarDistritos(selectProvincia.selectedOptions[0] ? selectProvincia.selectedOptions[0].dataset.id : null, distritoGuardado);
+    }
+
+    function actualizarDistritos(provinciaIdSeleccionada, distritoAPreseleccionar) {
+        const filtrados = distritos.filter(d => String(d.provincia_id) === String(provinciaIdSeleccionada));
+        llenarSelect(selectDistrito, filtrados, '---------');
+        selectDistrito.disabled = filtrados.length === 0;
+        if (distritoAPreseleccionar) {
+            selectDistrito.value = distritoAPreseleccionar;
+        }
+    }
+
+    Promise.all([
+        fetch("{% static 'citas/data/1_ubigeo_departamentos.json' %}").then(r => r.json()),
+        fetch("{% static 'citas/data/2_ubigeo_provincias.json' %}").then(r => r.json()),
+        fetch("{% static 'citas/data/3_ubigeo_distritos.json' %}").then(r => r.json()),
+    ]).then(function ([dataDepartamentos, dataProvincias, dataDistritos]) {
+        const arrDepartamentos = obtenerArray(dataDepartamentos);
+        const arrProvincias = obtenerArray(dataProvincias);
+        const arrDistritos = obtenerArray(dataDistritos);
+
+        departamentos = arrDepartamentos.map(d => ({ id: d.id, nombre: d.departamento }));
+        provincias = arrProvincias.map(p => ({ id: p.id, nombre: p.provincia, departamento_id: p.departamento_id }));
+        distritos = arrDistritos.map(d => ({ id: d.id, nombre: d.distrito, provincia_id: d.provincia_id }));
+        llenarSelect(selectDepartamento, departamentos, '---------');
+
+        if (departamentoGuardado) {
+            selectDepartamento.value = departamentoGuardado;
+        }
+        const idDepartamentoActual = selectDepartamento.selectedOptions[0] ? selectDepartamento.selectedOptions[0].dataset.id : null;
+        actualizarProvincias(idDepartamentoActual, provinciaGuardada);
+    });
+
+    selectDepartamento.addEventListener('change', function () {
+        const idSeleccionado = selectDepartamento.selectedOptions[0].dataset.id;
+        actualizarProvincias(idSeleccionado, null);
+    });
+
+    selectProvincia.addEventListener('change', function () {
+        const idSeleccionado = selectProvincia.selectedOptions[0] ? selectProvincia.selectedOptions[0].dataset.id : null;
+        actualizarDistritos(idSeleccionado, null);
+    });
+});
+</script>
 {% endblock %}

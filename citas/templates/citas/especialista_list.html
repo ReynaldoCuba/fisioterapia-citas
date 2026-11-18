@@ -25,16 +25,19 @@
     <tr class="especialistas-tabla-fila">
       <td class="especialistas-nombre">{{ t.nombres }}</td>
       <td class="especialistas-nombre">{{ t.apellidos }}</td>
-      <td>{{ t.especialidad|default:"—" }}</td>
+      <td>{{ t.get_especialidad_display|default:"—" }}</td>
       <td>{{ t.celular|default:"—" }}</td>
       <td>
         {% if t.activo %}<span class="badge especialistas-estado-activo">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}
       </td>
       <td class="especialistas-acciones">
         <a href="{% url 'editar_especialista' t.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
-        <a href="{% url 'alternar_activo_especialista' t.pk %}" class="btn btn-sm {% if t.activo %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
-          {% if t.activo %}Desactivar{% else %}Activar{% endif %}
-        </a>
+        <form method="post" action="{% url 'alternar_activo_especialista' t.pk %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm {% if t.activo %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+            {% if t.activo %}Desactivar{% else %}Activar{% endif %}
+          </button>
+        </form>
       </td>
     </tr>
     {% empty %}

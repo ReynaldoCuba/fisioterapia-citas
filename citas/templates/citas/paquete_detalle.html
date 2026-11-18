@@ -1,0 +1,246 @@
+{% extends 'citas/base.html' %}
+{% block titulo %}Paquete #{{ paquete.pk }}{% endblock %}
+
+{% block contenido %}
+<div class="paquetes-encabezado paquetes-encabezado-detalle">
+  <div>
+    <a href="{% url 'lista_paquetes' %}" class="paquetes-volver">← Paquetes</a>
+    <span class="paquetes-etiqueta">DETALLE DEL TRATAMIENTO</span>
+    <h2 class="mb-1">Paquete #{{ paquete.pk }}</h2>
+    <p class="mb-0">{{ paquete.paciente.nombres_apellidos }}</p>
+  </div>
+  <div class="paquetes-detalle-acciones">
+    <a href="{% url 'imprimir_paquete' paquete.pk %}" class="btn btn-light" target="_blank" rel="noopener">
+      Imprimir
+    </a>
+    <a href="{% url 'descargar_paquete_pdf' paquete.pk %}" class="btn btn-light">
+      Descargar PDF
+    </a>
+    <a href="{% url 'editar_paquete' paquete.pk %}" class="btn btn-light">Editar paquete</a>
+    {% if paquete.estado == 'ACTIVO' %}
+      <form method="post" action="{% url 'accion_paquete' paquete.pk 'cancelar' %}"
+            onsubmit="return confirm('¿Cancelar este paquete?')">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-light">Cancelar paquete</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4 paquetes-detalle-grid">
+  <div class="col-12 col-lg-5">
+    <section class="card paquete-detalle-card paquete-progreso-card" aria-labelledby="paquete-progreso-titulo">
+      <div class="paquete-detalle-card-titulo">
+        <span class="paquete-detalle-icono" aria-hidden="true">◷</span>
+        <div>
+          <h3 id="paquete-progreso-titulo">Progreso de sesiones</h3>
+          <p class="mb-0">Avance del paquete contratado</p>
+        </div>
+      </div>
+      <div class="paquete-progreso-estado">
+        {% if paquete.estado == 'ACTIVO' %}
+          <span class="badge paquetes-badge paquetes-badge-activo">Activo</span>
+        {% elif paquete.estado == 'COMPLETADO' %}
+          <span class="badge paquetes-badge paquetes-badge-completado">Completado</span>
+        {% else %}
+          <span class="badge paquetes-badge paquetes-badge-cancelado">Cancelado</span>
+        {% endif %}
+      </div>
+      <div class="paquete-progreso-restantes">{{ paquete.sesiones_restantes }}</div>
+      <div class="paquete-progreso-descripcion">sesiones restantes</div>
+      <div class="progress paquete-progreso-barra" role="progressbar"
+           aria-label="Sesiones completadas del paquete"
+           aria-valuenow="{{ paquete.porcentaje_uso }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar
+          {% if paquete.porcentaje_uso == 100 %}bg-success
+          {% elif paquete.porcentaje_uso >= 70 %}bg-warning
+          {% else %}bg-primary{% endif %}"
+          style="width: {{ paquete.porcentaje_uso }}%">
+        </div>
+      </div>
+      <p class="paquete-progreso-total mb-0">
+        <strong>{{ paquete.sesiones_usadas }}</strong> usadas de <strong>{{ paquete.sesiones_total }}</strong> contratadas
+      </p>
+    </section>
+
+    <section class="card paquete-detalle-card paquete-pago-card" aria-labelledby="paquete-pago-titulo">
+      <div class="paquete-detalle-card-titulo">
+        <span class="paquete-detalle-icono" aria-hidden="true">S/</span>
+        <div>
+          <h3 id="paquete-pago-titulo">Estado de pago</h3>
+          <p class="mb-0">Resumen del paquete</p>
+        </div>
+      </div>
+      <dl class="paquete-pago-lista mb-0">
+        <div><dt>Precio del paquete</dt><dd>S/ {{ paquete.precio_paquete|floatformat:"2u" }}</dd></div>
+        <div><dt>Monto pagado</dt><dd class="paquete-monto-pagado">S/ {{ paquete.monto_pagado|floatformat:"2u" }}</dd></div>
+        <div class="paquete-saldo">
+          <dt>Saldo pendiente</dt>
+          <dd class="{% if paquete.saldo_pendiente > 0 %}text-danger{% else %}paquete-monto-pagado{% endif %}">
+            S/ {{ paquete.saldo_pendiente|floatformat:"2u" }}
+          </dd>
+        </div>
+      </dl>
+      {% if paquete.estado_pago == 'PAGADO' %}
+        <span class="badge paquetes-badge paquetes-badge-completado">Pagado</span>
+      {% elif paquete.estado_pago == 'PARCIAL' %}
+        <span class="badge paquetes-badge paquetes-badge-parcial">Pago parcial</span>
+      {% else %}
+        <span class="badge paquetes-badge paquetes-badge-pendiente">Sin pago</span>
+      {% endif %}
+      {% if paquete.saldo_pendiente > 0 and paquete.estado != 'CANCELADO' %}
+        <button type="button" class="btn btn-primary paquete-registrar-abono mt-3"
+                data-bs-toggle="modal" data-bs-target="#modalRegistrarAbono">
+          + Registrar abono
+        </button>
+      {% endif %}
+      <hr>
+      <h6 class="text-muted">Historial de pagos</h6>
+      {% for pago in pagos %}
+        <div class="d-flex justify-content-between small py-1">
+          <span>{% if pago.es_heredado %}Saldo heredado{% else %}Abono registrado{% endif %}</span>
+          <strong>S/ {{ pago.monto|floatformat:"2u" }}</strong>
+        </div>
+        <div class="text-muted small">
+          {% if pago.fecha_pago %}{{ pago.fecha_pago|date:"d/m/Y H:i" }}{% else %}Fecha original desconocida{% endif %}
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No hay transacciones registradas.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <section class="card paquete-detalle-card paquete-informacion-card h-100" aria-labelledby="paquete-informacion-titulo">
+      <div class="paquete-detalle-card-titulo">
+        <span class="paquete-detalle-icono" aria-hidden="true">i</span>
+        <div>
+          <h3 id="paquete-informacion-titulo">Información del paquete</h3>
+          <p class="mb-0">Datos generales del tratamiento</p>
+        </div>
+      </div>
+      <dl class="paquete-informacion-lista mb-0">
+        <dt>Paciente</dt>
+        <dd>
+          <a href="{% url 'detalle_paciente' paquete.paciente.pk %}">{{ paquete.paciente.nombres_apellidos }}</a>
+          <span class="d-block text-muted small">DNI {{ paquete.paciente.dni|default:"Pendiente" }}</span>
+        </dd>
+
+        <dt>Especialista</dt>
+        <dd>{{ paquete.especialista|default:"—" }}</dd>
+
+        <dt>Servicio</dt>
+        <dd>{{ paquete.get_servicio_display|default:"—" }}</dd>
+
+        <dt>Fecha de inicio</dt>
+        <dd>{{ paquete.fecha_inicio|date:"d/m/Y" }}</dd>
+
+        <dt>Fecha de vencimiento</dt>
+        <dd>{% if fecha_ultima_cita %}{{ fecha_ultima_cita|date:"d/m/Y" }}{% else %}Sin vencimiento{% endif %}</dd>
+
+        <dt>Registrado por</dt>
+        <dd class="col-7">
+          {% if paquete.creado_por %}
+            {{ paquete.creado_por.get_full_name|default:paquete.creado_por.username }}
+          {% else %}
+            —
+          {% endif %}
+        </dd>
+
+        <dt>Creado el</dt>
+        <dd>{{ paquete.creado_en|date:"d/m/Y H:i" }}</dd>
+
+        {% if paquete.observaciones %}
+          <dt>Observaciones</dt>
+          <dd>{{ paquete.observaciones }}</dd>
+        {% endif %}
+      </dl>
+    </section>
+  </div>
+</div>
+
+{% if paquete.saldo_pendiente > 0 and paquete.estado != 'CANCELADO' %}
+<div class="modal fade" id="modalRegistrarAbono" tabindex="-1"
+     aria-labelledby="modalRegistrarAbonoTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{% url 'registrar_abono_paquete' paquete.pk %}"
+          class="modal-content paquete-abono-modal">
+      {% csrf_token %}
+      <div class="modal-header modal-pago-header">
+        <div>
+          <span class="modal-pago-etiqueta">PAQUETE #{{ paquete.pk }}</span>
+          <h5 id="modalRegistrarAbonoTitulo" class="modal-title mb-0">Registrar abono</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="paquete-abono-saldo">
+          <span>Saldo pendiente</span>
+          <strong>S/ {{ paquete.saldo_pendiente|floatformat:"2u" }}</strong>
+        </div>
+        <label for="montoAbonoPaquete" class="form-label modal-pago-campo-etiqueta">
+          IMPORTE DEL ABONO (S/)
+        </label>
+        <div class="input-group">
+          <span class="input-group-text">S/</span>
+          <input type="number" id="montoAbonoPaquete" name="monto"
+                 class="form-control" min="0.01" step="0.01"
+                 placeholder="0.00" inputmode="decimal" required autofocus>
+        </div>
+        <small class="text-muted d-block mt-2">
+          El abono se sumará al historial y no puede superar el saldo pendiente.
+        </small>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary">Guardar abono</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<section class="card paquete-detalle-card paquetes-sesiones-card" aria-labelledby="paquete-sesiones-titulo">
+  <div class="paquete-detalle-card-titulo">
+    <span class="paquete-detalle-icono" aria-hidden="true">▦</span>
+    <div>
+      <h3 id="paquete-sesiones-titulo">Sesiones del paquete</h3>
+      <p class="mb-0">Calendario de atenciones programadas</p>
+    </div>
+  </div>
+  <div class="table-responsive paquetes-tabla-contenedor">
+    <table class="table paquetes-tabla paquetes-sesiones-tabla mb-0">
+      <caption class="visually-hidden">Sesiones programadas para este paquete</caption>
+      <thead>
+        <tr>
+          <th scope="col">N.º</th>
+          <th scope="col">Fecha</th>
+          <th scope="col">Horario</th>
+          <th scope="col">Estado</th>
+          <th scope="col"><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cita in citas %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ cita.fecha|date:"d/m/Y" }}</td>
+            <td>{{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</td>
+            <td><span class="badge paquetes-badge paquetes-badge-default">{{ cita.get_estado_display }}</span></td>
+            <td><a href="{% url 'editar_cita' cita.pk %}" class="btn btn-sm btn-outline-primary">Ver / editar</a></td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5">
+              <div class="paquetes-sesiones-vacio">Este paquete todavía no tiene sesiones programadas.</div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

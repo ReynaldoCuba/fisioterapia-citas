@@ -1,0 +1,245 @@
+{% extends "citas/base.html" %}
+{% load static %}
+{% block titulo %}{% if modo == 'crear' %}Nuevo paquete{% else %}Editar paquete #{{ paquete.pk }}{% endif %}{% endblock %}
+
+{% block contenido %}
+<div class="cita-form-encabezado paquetes-encabezado-form">
+  <div>
+    <a href="{% url 'lista_paquetes' %}" class="paquetes-volver">← Paquetes</a>
+    <span class="cita-form-etiqueta">SEGUIMIENTO DE TRATAMIENTOS</span>
+    <h2 class="mb-1">{% if modo == 'crear' %}Nuevo paquete de sesiones{% else %}Editar paquete #{{ paquete.pk }}{% endif %}</h2>
+    <p class="mb-0">{% if modo == 'crear' %}Registra las sesiones y los datos del tratamiento.{% else %}Actualiza la información y el calendario de sesiones.{% endif %}</p>
+  </div>
+  <div class="cita-form-icono" aria-hidden="true">▤</div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-12 col-xl-10">
+    <form method="post" class="card cita-form-card paquete-form-card bg-white">
+      {% csrf_token %}
+
+      {% if formulario.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          {% for error in formulario.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+      {% endif %}
+
+      <section class="cita-form-seccion" aria-labelledby="paquete-datos-titulo">
+        <div class="cita-form-seccion-titulo">
+          <span class="cita-form-seccion-icono" aria-hidden="true">♙</span>
+          <div>
+            <h5 id="paquete-datos-titulo" class="mb-0">Datos del tratamiento</h5>
+            <small>Asigna el paquete al paciente y define el servicio.</small>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="paquete-paciente-busqueda" class="form-label">Paciente <span class="text-danger" aria-hidden="true">*</span></label>
+            <div class="paciente-buscador" data-paciente-buscador>
+              <div class="paciente-buscador-campo">
+                <input type="text" id="paquete-paciente-busqueda" data-paciente-busqueda class="form-control" placeholder="Buscar por nombre o DNI..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="paquete-paciente-resultados" aria-autocomplete="list" hidden>
+                <button type="button" class="paciente-buscador-limpiar" data-paciente-limpiar aria-label="Quitar paciente seleccionado" hidden>&times;</button>
+              </div>
+              <ul class="paciente-resultados" data-paciente-resultados id="paquete-paciente-resultados" role="listbox" hidden></ul>
+            {{ formulario.paciente }}
+            </div>
+            {% if formulario.paciente.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.paciente.errors|join:", " }}</div>{% endif %}
+          </div>
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.servicio.id_for_label }}" class="form-label">Servicio <span class="text-danger" aria-hidden="true">*</span></label>
+            {{ formulario.servicio }}
+            {% if formulario.servicio.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.servicio.errors|join:", " }}</div>{% endif %}
+          </div>
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.especialista.id_for_label }}" class="form-label">Especialista <span class="text-danger" aria-hidden="true">*</span></label>
+            {{ formulario.especialista }}
+            {% if formulario.especialista.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.especialista.errors|join:", " }}</div>{% endif %}
+            <small class="form-text text-muted" id="ayuda-especialista-paquete">Selecciona primero un servicio.</small>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label for="{{ formulario.sesiones_total.id_for_label }}" class="form-label">Número de sesiones <span class="text-danger" aria-hidden="true">*</span></label>
+            {{ formulario.sesiones_total }}
+            {% if formulario.sesiones_total.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.sesiones_total.errors|join:", " }}</div>{% endif %}
+          </div>
+        </div>
+      </section>
+
+      <section class="cita-form-seccion" aria-labelledby="paquete-pago-titulo">
+        <div class="cita-form-seccion-titulo">
+          <span class="cita-form-seccion-icono" aria-hidden="true">S/</span>
+          <div>
+            <h5 id="paquete-pago-titulo" class="mb-0">Información de pago</h5>
+            <small>Define el precio total y registra un abono o cuota cuando lo recibas.</small>
+          </div>
+        </div>
+        {% if modo == 'editar' %}
+          <div class="paquete-pago-resumen">
+            <span>Pagado a la fecha <strong>S/ {{ paquete.monto_pagado|floatformat:"2u" }}</strong></span>
+            <span>Saldo pendiente <strong>S/ {{ paquete.saldo_pendiente|floatformat:"2u" }}</strong></span>
+          </div>
+        {% endif %}
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <div class="modal-pago-campo">
+              <label for="{{ formulario.precio_paquete.id_for_label }}" class="modal-pago-campo-etiqueta">PRECIO DEL PAQUETE</label>
+              <div class="input-group">
+                <span class="input-group-text">S/</span>
+                {{ formulario.precio_paquete }}
+              </div>
+            </div>
+            {% if formulario.precio_paquete.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.precio_paquete.errors|join:", " }}</div>{% endif %}
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="modal-pago-campo">
+              <label for="{{ formulario.pago_inicial.id_for_label }}" class="modal-pago-campo-etiqueta">NUEVO ABONO O CUOTA (OPCIONAL)</label>
+              <div class="input-group">
+                <span class="input-group-text">S/</span>
+                {{ formulario.pago_inicial }}
+              </div>
+            </div>
+            {% if formulario.pago_inicial.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.pago_inicial.errors|join:", " }}</div>{% endif %}
+          </div>
+        </div>
+      </section>
+
+      <section class="cita-form-seccion" aria-labelledby="paquete-sesiones-titulo">
+        <div class="cita-form-seccion-titulo">
+          <span class="cita-form-seccion-icono" aria-hidden="true">◷</span>
+          <div>
+            <h5 id="paquete-sesiones-titulo" class="mb-0">Calendario de sesiones</h5>
+            <small>Completa una fecha y un horario para cada sesión.</small>
+          </div>
+        </div>
+        <p class="paquete-ayuda-sesiones">Las filas se generan según el número de sesiones indicado arriba.</p>
+        <div id="contenedor-sesiones" class="paquete-sesiones-lista" aria-live="polite"></div>
+        {% if error_sesiones %}
+          <div class="paquete-campo-error mt-2" role="alert">{{ error_sesiones }}</div>
+        {% endif %}
+      </section>
+
+      <section class="cita-form-seccion cita-form-seccion-final" aria-labelledby="paquete-observaciones-titulo">
+        <div class="cita-form-seccion-titulo">
+          <span class="cita-form-seccion-icono" aria-hidden="true">✎</span>
+          <div>
+            <h5 id="paquete-observaciones-titulo" class="mb-0">Observaciones</h5>
+            <small>Agrega cualquier detalle adicional del paquete.</small>
+          </div>
+        </div>
+        {{ formulario.observaciones }}
+        {% if formulario.observaciones.errors %}<div class="paquete-campo-error" role="alert">{{ formulario.observaciones.errors|join:", " }}</div>{% endif %}
+      </section>
+
+      <div class="cita-form-acciones paquete-form-acciones">
+        <a href="{% url 'lista_paquetes' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary px-4">
+          {% if modo == 'crear' %}Crear paquete{% else %}Guardar cambios{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{ especialidad_por_especialista|json_script:"especialidad-por-especialista-paquete" }}
+{{ sesiones_valores|json_script:"sesiones-previas" }}
+<script src="{% static 'citas/js/paciente-buscador.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selectServicio = document.getElementById('id_servicio');
+    const selectEspecialista = document.getElementById('id_especialista');
+    const ayudaEspecialista = document.getElementById('ayuda-especialista-paquete');
+    const especialidadPorEspecialista = JSON.parse(
+        document.getElementById('especialidad-por-especialista-paquete').textContent
+    );
+    const especialistas = Array.from(selectEspecialista.options);
+
+    function filtrarEspecialistas() {
+        const servicioElegido = selectServicio.value;
+        let hayCoincidencias = false;
+
+        especialistas.forEach(function (opcion) {
+            if (!opcion.value) {
+                opcion.hidden = false;
+                opcion.disabled = false;
+                return;
+            }
+            const coincide = especialidadPorEspecialista[opcion.value] === servicioElegido;
+            opcion.hidden = !coincide;
+            opcion.disabled = !coincide;
+            hayCoincidencias = hayCoincidencias || coincide;
+        });
+
+        if (!servicioElegido) {
+            selectEspecialista.value = '';
+            selectEspecialista.disabled = true;
+            ayudaEspecialista.textContent = 'Selecciona primero un servicio.';
+            return;
+        }
+
+        selectEspecialista.disabled = false;
+        if (especialidadPorEspecialista[selectEspecialista.value] !== servicioElegido) {
+            selectEspecialista.value = '';
+        }
+        ayudaEspecialista.textContent = hayCoincidencias
+            ? ''
+            : 'No hay especialistas activos para este servicio.';
+    }
+
+    selectServicio.addEventListener('change', filtrarEspecialistas);
+    filtrarEspecialistas();
+
+    const inputTotal = document.getElementById('id_sesiones_total');
+    const contenedor = document.getElementById('contenedor-sesiones');
+    const previas = JSON.parse(document.getElementById('sesiones-previas').textContent || '[]');
+
+    function generarFilas() {
+        const total = Math.min(parseInt(inputTotal.value, 10) || 0, 100);
+        contenedor.innerHTML = '';
+        for (let i = 0; i < total; i++) {
+            const valores = previas[i] || {};
+            const fila = document.createElement('div');
+            fila.className = 'row g-2 mb-2 align-items-end paquete-sesion-fila';
+
+            const numero = document.createElement('div');
+            numero.className = 'col-12 col-md-2';
+            const numeroTexto = document.createElement('span');
+            numeroTexto.className = 'paquete-sesion-numero';
+            numeroTexto.textContent = 'Sesión ' + (i + 1);
+            numero.appendChild(numeroTexto);
+            fila.appendChild(numero);
+
+            [
+                { campo: 'fecha', etiqueta: 'Fecha', tipo: 'date', clase: 'col-12 col-sm-6 col-md-4' },
+                { campo: 'hora_inicio', etiqueta: 'Hora de inicio', tipo: 'time', clase: 'col-6 col-sm-3 col-md-3' },
+                { campo: 'hora_fin', etiqueta: 'Hora de fin', tipo: 'time', clase: 'col-6 col-sm-3 col-md-3' }
+            ].forEach(function (definicion) {
+                const id = 'sesion-' + definicion.campo.replace('_', '-') + '-' + i;
+                const columna = document.createElement('div');
+                columna.className = definicion.clase;
+
+                const etiqueta = document.createElement('label');
+                etiqueta.className = 'form-label';
+                etiqueta.htmlFor = id;
+                etiqueta.textContent = definicion.etiqueta;
+
+                const campo = document.createElement('input');
+                campo.id = id;
+                campo.type = definicion.tipo;
+                campo.className = 'form-control';
+                campo.name = 'sesion_' + definicion.campo + '_' + i;
+                campo.value = valores[definicion.campo] || '';
+                campo.required = true;
+
+                columna.appendChild(etiqueta);
+                columna.appendChild(campo);
+                fila.appendChild(columna);
+            });
+
+            contenedor.appendChild(fila);
+        }
+    }
+
+    inputTotal.addEventListener('input', generarFilas);
+    generarFilas();
+});
+</script>
+{% endblock %}

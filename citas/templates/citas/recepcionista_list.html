@@ -1,13 +1,13 @@
 {% extends 'citas/base.html' %}
-{% block titulo %}Recepcionistas{% endblock %}
+{% block titulo %}Admisionistas{% endblock %}
 {% block contenido %}
 <div class="recepcionistas-encabezado">
     <div>
         <span class="recepcionistas-etiqueta">GESTIÓN DE ACCESOS</span>
-        <h2 class="mb-1">RECEPCIONISTAS</h2>
+        <h2 class="mb-1">ADMISIONISTAS</h2>
         <p class="mb-0">Administra los usuarios autorizados para la recepción.</p>
     </div>
-    <a href="{% url 'crear_recepcionista' %}" class="btn btn-primary">+ NUEVO RECEPCIONISTA</a>
+    <a href="{% url 'crear_recepcionista' %}" class="btn btn-primary">+ NUEVO ADMISIONISTA</a>
 </div>
 
 <div class="table-responsive recepcionistas-tabla-contenedor">
@@ -29,13 +29,16 @@
             </td>
             <td class="text-nowrap recepcionistas-acciones">
                 <a href="{% url 'cambiar_password_recepcionista' u.pk %}" class="btn btn-sm btn-primary">Cambiar contraseña</a>
-                <a href="{% url 'alternar_activo_recepcionista' u.pk %}" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
-                    {% if u.is_active %}Desactivar{% else %}Activar{% endif %}
-                </a>
+                <form method="post" action="{% url 'alternar_activo_recepcionista' u.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                        {% if u.is_active %}Desactivar{% else %}Activar{% endif %}
+                    </button>
+                </form>
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="4" class="recepcionistas-vacio text-center">No hay recepcionistas registrados.</td></tr>
+        <tr><td colspan="4" class="recepcionistas-vacio text-center">No hay admisionistas registrados.</td></tr>
         {% endfor %}
     </tbody>
 </table>

@@ -1,0 +1,39 @@
+{% extends 'citas/base.html' %}
+{% block titulo %}Historia clínica{% endblock %}
+{% block contenido %}
+<div class="mb-4">
+  <a href="{% url 'lista_pacientes_clinicos' %}" class="text-muted">← Pacientes</a>
+  <h2 class="mt-2">Historia clínica longitudinal</h2>
+  <p class="mb-0">{{ paciente.nombres_apellidos }} · DNI {{ paciente.dni|default:"Pendiente" }}</p>
+</div>
+
+<div class="card shadow-sm border-0 p-4 mb-4">
+  <h5>Registrar nota, evolución o tratamiento</h5>
+  <form method="post">
+    {% csrf_token %}
+    <label for="tipo" class="form-label">Tipo</label>
+    <select id="tipo" name="tipo" class="form-select mb-3" required>
+      {% for codigo, etiqueta in tipos_nota %}
+        <option value="{{ codigo }}">{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+    <label for="contenido" class="form-label">Contenido clínico</label>
+    <textarea id="contenido" name="contenido" class="form-control mb-3" rows="5" required></textarea>
+    <button type="submit" class="btn btn-primary">Guardar nota</button>
+  </form>
+</div>
+
+<h4>Seguimiento</h4>
+{% for nota in notas %}
+  <article class="card shadow-sm border-0 p-3 mb-3">
+    <div class="d-flex justify-content-between gap-3">
+      <strong>{{ nota.get_tipo_display }}</strong>
+      <time class="text-muted">{{ nota.creado_en|date:"d/m/Y H:i" }}</time>
+    </div>
+    <p class="my-3" style="white-space: pre-wrap">{{ nota.contenido }}</p>
+    <small class="text-muted">Profesional: {{ nota.profesional.get_full_name|default:nota.profesional.username }}</small>
+  </article>
+{% empty %}
+  <p class="text-muted">No hay notas clínicas registradas.</p>
+{% endfor %}
+{% endblock %}

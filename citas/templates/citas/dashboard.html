@@ -42,7 +42,8 @@
   </div>
   <div class="inicio-vistas">
     <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">VISTA DIARIA</a>
-    <a href="{% url 'lista_citas_semana' %}" class="btn btn-outline-secondary">VISTA SEMANAL</a>
+    <a href="{% url 'lista_citas_semana' %}?fecha={{ fecha|date:'Y-m-d' }}" class="btn btn-outline-secondary">VISTA SEMANAL</a>
+    <a href="{% url 'lista_citas_mes' %}?mes={{ fecha|date:'n' }}&anio={{ fecha|date:'Y' }}" class="btn btn-outline-secondary">VISTA MENSUAL</a>
   </div>
 </div>
 
@@ -51,10 +52,12 @@
     <colgroup>
         <col style="width: 10%;">
         <col style="width: 30%;">
-        <col style="width: 15%;">
-        <col style="width: 15%;">
-        <col style="width: 15%;">
-        <col style="width: 15%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
     </colgroup>
     <thead>
         <tr>
@@ -70,46 +73,42 @@
       <td class="fw-bold">{{ fila.hora|time:"H:i" }} - {{ fila.hora_fin|time:"H:i" }}</td>
       {% for celda in fila.celdas %}
 
-        {% if celda.capacidad > 1 and celda.hay_especialistas %}
+        {% if celda.hay_especialistas %}
         <td class="p-1 bg-success-subtle">
           <div class="d-flex h-100 gap-1">
             {% for espacio in celda.espacios %}
-            <div class="flex-fill p-1">
+            <div class="flex-fill p-1 {% if espacio.ocupado %}inicio-cupo-ocupado{% endif %}">
               {% if espacio.ocupado %}
                   <div class="btn-ocupado-pill btn-ver-cita w-100"
                    data-hora="{{ espacio.cita.hora_inicio|time:'H:i' }} - {{ espacio.cita.hora_fin|time:'H:i' }}"
                    data-paciente="{{ espacio.cita.paciente.nombres_apellidos }}"
-                   data-servicio="{{ espacio.cita.get_motivo_display }}"
+                   data-servicio="{{ espacio.cita.servicio_detalle }}"
                    data-especialista="{{ espacio.cita.especialista }}"
-                   data-pago="{{ espacio.cita.monto_pagado }}/{{ espacio.cita.monto_total }} ({{ espacio.cita.get_estado_pago_display }})">
+                   {% if espacio.cita.paquete %}data-paquete="Paquete #{{ espacio.cita.paquete.pk }}"
+                   {% if es_personal_operativo %}data-paquete-url="{% url 'detalle_paquete' espacio.cita.paquete.pk %}"{% endif %}{% endif %}
+                   {% if es_personal_operativo %}{% if espacio.cita.paquete %}data-pago-etiqueta="PAGO DEL PAQUETE"
+                   data-pago="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:"2u" }} pagado de S/ {{ espacio.cita.paquete.precio_paquete|floatformat:"2u" }} · saldo S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:"2u" }}"
+                   data-pago-pagado="S/ {{ espacio.cita.paquete.monto_pagado|floatformat:"2u" }}"
+                   data-pago-total="S/ {{ espacio.cita.paquete.precio_paquete|floatformat:"2u" }}"
+                   data-pago-saldo="S/ {{ espacio.cita.paquete.saldo_pendiente|floatformat:"2u" }}"
+                   {% else %}data-pago-etiqueta="PAGO DE LA CITA"
+                   data-pago="S/ {{ espacio.cita.monto_pagado|floatformat:"2u" }} pagado de S/ {{ espacio.cita.monto_total|floatformat:"2u" }} · saldo S/ {{ espacio.cita.saldo_pendiente|floatformat:"2u" }}"
+                   data-pago-pagado="S/ {{ espacio.cita.monto_pagado|floatformat:"2u" }}"
+                   data-pago-total="S/ {{ espacio.cita.monto_total|floatformat:"2u" }}"
+                   data-pago-saldo="S/ {{ espacio.cita.saldo_pendiente|floatformat:"2u" }}"{% endif %}{% endif %}>
                 <span class="icono-candado">🔒</span>
                 <span class="nombre-truncado">{{ espacio.paciente_nombre }}</span>
               </div>
               {% else %}
-              <a href="{% url 'crear_cita' %}?especialista={{ espacio.especialista.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success w-100 px-1">Libre</a>
+              <a href="{% url 'crear_cita' %}?especialista={{ espacio.especialista.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success w-100 px-1">{% if celda.capacidad > 1 %}Libre{% else %}Libre{% endif %}</a>
               {% endif %}
             </div>
             {% endfor %}
           </div>
         </td>
-        {% elif celda.especialista_libre %}
-        <td class="bg-success-subtle">
-          <a href="{% url 'crear_cita' %}?especialista={{ celda.especialista_libre.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success">Libre — Agendar</a>
-        </td>
-        {% elif celda.hay_especialistas %}
-        <td class="bg-danger-subtle">
-          <strong class="text-danger btn-ver-cita" style="cursor: pointer;"
-                  data-hora="{{ celda.cita_ocupante.hora_inicio|time:'H:i' }} - {{ celda.cita_ocupante.hora_fin|time:'H:i' }}"
-                  data-paciente="{{ celda.cita_ocupante.paciente.nombres_apellidos }}"
-                  data-servicio="{{ celda.cita_ocupante.get_motivo_display }}"
-                  data-especialista="{{ celda.cita_ocupante.especialista }}"
-                  data-pago="{{ celda.cita_ocupante.monto_pagado }}/{{ celda.cita_ocupante.monto_total }} ({{ celda.cita_ocupante.get_estado_pago_display }})">
-            Ocupado
-          </strong>
-        </td>
         {% else %}
         <td class="bg-secondary-subtle">
-          <span class="text-muted small">Sin especialista registrado</span>
+          <span class="text-muted small">Sin especialista</span>
         </td>
         {% endif %}
 
@@ -136,6 +135,15 @@
             <span class="detalle-campo-etiqueta">PACIENTE</span>
             <p id="detallePaciente" class="detalle-paciente-nombre mb-0"></p>
           </div>
+        </div>
+        <div id="detallePaqueteContenedor" class="detalle-paquete-vinculado" hidden>
+          <span class="detalle-paquete-icono" aria-hidden="true">▦</span>
+          <div>
+            <span class="detalle-campo-etiqueta">PAQUETE DE SESIONES</span>
+            <a id="detallePaquete" class="detalle-paquete-link"></a>
+            <span id="detallePaqueteTexto" class="detalle-campo-valor" hidden></span>
+          </div>
+          <span class="detalle-paquete-insignia">CITA INCLUIDA</span>
         </div>
         <div class="row g-3 mt-1">
           <div class="col-sm-6">
@@ -165,15 +173,28 @@
               </div>
             </div>
           </div>
-          <div class="col-sm-6">
+          {% if es_personal_operativo %}<div class="col-sm-6">
             <div class="detalle-campo">
               <span class="detalle-campo-icono">S/</span>
               <div>
-                <span class="detalle-campo-etiqueta">ESTADO DE PAGO</span>
-                <p id="detallePago" class="detalle-campo-valor mb-0"></p>
-              </div>
+                <span id="detallePagoEtiqueta" class="detalle-campo-etiqueta">PAGO DE LA CITA</span>
+                  <div id="detallePagoResumen" class="detalle-pago-resumen">
+                    <div class="detalle-pago-metrica detalle-pago-pagado">
+                      <span>Pagado</span>
+                      <strong id="detallePagoPagado"></strong>
+                    </div>
+                    <div class="detalle-pago-metrica detalle-pago-total">
+                      <span>Total</span>
+                      <strong id="detallePagoTotal"></strong>
+                    </div>
+                    <div class="detalle-pago-metrica detalle-pago-saldo">
+                      <span>Saldo pendiente</span>
+                      <strong id="detallePagoSaldo"></strong>
+                    </div>
+                  </div>
+                </div>
             </div>
-          </div>
+          </div>{% endif %}
         </div>
       </div>
       <div class="modal-footer">
@@ -192,7 +213,28 @@
         document.getElementById('detallePaciente').textContent = elemento.dataset.paciente;
         document.getElementById('detalleServicio').textContent = elemento.dataset.servicio;
         document.getElementById('detalleEspecialista').textContent = elemento.dataset.especialista;
-        document.getElementById('detallePago').textContent = elemento.dataset.pago;
+        const paqueteContenedor = document.getElementById('detallePaqueteContenedor');
+        const paqueteEnlace = document.getElementById('detallePaquete');
+        const paqueteTexto = document.getElementById('detallePaqueteTexto');
+        const pertenecePaquete = Boolean(elemento.dataset.paquete);
+        paqueteContenedor.hidden = !pertenecePaquete;
+        paqueteEnlace.hidden = !elemento.dataset.paqueteUrl;
+        paqueteTexto.hidden = Boolean(elemento.dataset.paqueteUrl) || !pertenecePaquete;
+        if (pertenecePaquete) {
+          paqueteEnlace.textContent = elemento.dataset.paquete;
+          paqueteTexto.textContent = elemento.dataset.paquete;
+          if (elemento.dataset.paqueteUrl) {
+            paqueteEnlace.href = elemento.dataset.paqueteUrl;
+          } else {
+            paqueteEnlace.removeAttribute('href');
+          }
+        }
+        {% if es_personal_operativo %}
+        document.getElementById('detallePagoEtiqueta').textContent = elemento.dataset.pagoEtiqueta;
+        document.getElementById('detallePagoPagado').textContent = elemento.dataset.pagoPagado;
+        document.getElementById('detallePagoTotal').textContent = elemento.dataset.pagoTotal;
+        document.getElementById('detallePagoSaldo').textContent = elemento.dataset.pagoSaldo;
+        {% endif %}
         modalDetalle.show();
       });
     });

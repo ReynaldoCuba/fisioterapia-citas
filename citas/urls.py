@@ -17,10 +17,13 @@ urlpatterns = [
     path('pacientes/nuevo/', views.crear_paciente, name='crear_paciente'),
     path('pacientes/<int:pk>/', views.detalle_paciente, name='detalle_paciente'),
     path('pacientes/<int:pk>/editar/', views.editar_paciente, name='editar_paciente'),
+    path('pacientes/<int:pk>/historia-clinica/', views.historia_clinica, name='historia_clinica'),
+    path('historia-clinica/', views.lista_pacientes_clinicos, name='lista_pacientes_clinicos'),
 
     # Citas
     path('citas/', views.lista_citas, name='lista_citas'),
     path('citas/semana/', views.lista_citas_semana, name='lista_citas_semana'),
+    path('citas/mes/', views.lista_citas_mes, name='lista_citas_mes'),
     path('citas/nueva/', views.crear_cita, name='crear_cita'),
     path('citas/<int:pk>/editar/', views.editar_cita, name='editar_cita'),
     path('citas/<int:pk>/estado/<str:nuevo_estado>/', views.cambiar_estado_cita, name='cambiar_estado_cita'),
@@ -39,5 +42,14 @@ urlpatterns = [
     path('recepcionistas/<int:pk>/password/', views.cambiar_password_recepcionista, name='cambiar_password_recepcionista'),
     path('recepcionistas/<int:pk>/alternar-activo/', views.alternar_activo_recepcionista, name='alternar_activo_recepcionista'),
 
+    # Paquetes de sesiones
+    path('paquetes/', views.lista_paquetes, name='lista_paquetes'),
+    path('paquetes/nuevo/', views.crear_paquete, name='crear_paquete'),
+    path('paquetes/<int:pk>/pdf/', views.descargar_paquete_pdf, name='descargar_paquete_pdf'),
+    path('paquetes/<int:pk>/imprimir/', views.imprimir_paquete, name='imprimir_paquete'),
+    path('paquetes/<int:pk>/', views.detalle_paquete, name='detalle_paquete'),
+    path('paquetes/<int:pk>/abonos/', views.registrar_abono_paquete, name='registrar_abono_paquete'),
+    path('paquetes/<int:pk>/editar/', views.editar_paquete, name='editar_paquete'),
+    path('paquetes/<int:pk>/accion/<str:accion>/', views.accion_paquete, name='accion_paquete'),
 
 ]

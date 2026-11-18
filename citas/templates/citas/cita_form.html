@@ -1,4 +1,5 @@
 {% extends 'citas/base.html' %}
+{% load static %}
 {% block titulo %}{% if modo == 'crear' %}Nueva cita{% else %}Editar cita{% endif %}{% endblock %}
 {% block contenido %}
 <div class="cita-form-encabezado">
@@ -26,9 +27,29 @@
         </div>
         <div class="row">
         <div class="col-md-6 mb-3">
-            <label class="form-label">Paciente</label>
-            {{ formulario.paciente }}
+            <label class="form-label" for="id_paciente_mode">Paciente</label>
+            <div {% if modo != 'crear' %}hidden{% endif %}>
+                {{ formulario.paciente_mode }}
+                {{ formulario.paciente_mode.errors }}
+            </div>
+            <div class="paciente-buscador" id="paciente-existente" data-paciente-buscador>
+                <div class="paciente-buscador-campo">
+                    <input type="text" id="paciente-busqueda" data-paciente-busqueda class="form-control" placeholder="Buscar por nombre o DNI..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="paciente-resultados" aria-autocomplete="list" hidden>
+                    <button type="button" class="paciente-buscador-limpiar" data-paciente-limpiar id="paciente-limpiar" aria-label="Quitar paciente seleccionado" hidden>&times;</button>
+                </div>
+                <ul class="paciente-resultados" data-paciente-resultados id="paciente-resultados" role="listbox" hidden></ul>
+                {{ formulario.paciente }}
+            </div>
             {{ formulario.paciente.errors }}
+        </div>
+        <div class="col-md-6 mb-3" id="nuevo-paciente-campos" hidden>
+            <label for="{{ formulario.nuevo_paciente_nombre.id_for_label }}" class="form-label">Nombre completo</label>
+            {{ formulario.nuevo_paciente_nombre }}
+            {{ formulario.nuevo_paciente_nombre.errors }}
+            <label for="{{ formulario.nuevo_paciente_dni.id_for_label }}" class="form-label mt-2">DNI <span class="text-muted">(opcional, recomendado)</span></label>
+            {{ formulario.nuevo_paciente_dni }}
+            {{ formulario.nuevo_paciente_dni.errors }}
+            <small class="form-text text-muted">La ficha se creará con estos datos y podrás completarla después en Pacientes.</small>
         </div>
         <div class="col-md-6 mb-3">
             <label class="form-label">Servicio</label>
@@ -48,7 +69,12 @@
             <label class="form-label">Estado</label>
             {{ formulario.estado }}
         </div>
+        <div class="col-md-6 mb-3" id="grupo-tipo-sesion" hidden>
+            <label class="form-label" for="id_tipo_sesion">Tipo de sesión</label>
+            {{ formulario.tipo_sesion }}
+            {{ formulario.tipo_sesion.errors }}
         </div>
+        
     </div>
 
     <div class="cita-form-seccion">
@@ -78,41 +104,32 @@
         </div>
     </div>
 
-    <div class="cita-form-seccion">
+    {% if es_admin %}<div class="cita-form-seccion">
         <div class="cita-form-seccion-titulo">
             <span class="cita-form-seccion-icono">S/</span>
             <div>
                 <h5 class="mb-0">Información de pago</h5>
-                <small>Registra los importes de la atención.</small>
+                <small>El monto de la atención se define aquí; los pagos se registran por separado.</small>
             </div>
         </div>
         <div class="row">
         <div class="col-md-6 mb-3">
-            <label class="form-label">Monto total (S/)</label>
+            <label for="{{ formulario.monto_total.id_for_label }}" class="form-label">Monto total (S/)</label>
             {{ formulario.monto_total }}
             {{ formulario.monto_total.errors }}
         </div>
         <div class="col-md-6 mb-3">
-            <label class="form-label">Monto pagado (S/)</label>
-            {{ formulario.monto_pagado }}
-            {{ formulario.monto_pagado.errors }}
+            {% if modo == 'crear' %}
+                <label for="{{ formulario.pago_inicial.id_for_label }}" class="form-label">Abono inicial (S/) <span class="text-muted">(opcional)</span></label>
+                {{ formulario.pago_inicial }}
+                {{ formulario.pago_inicial.errors }}
+                <small class="form-text text-muted">El abono no puede superar el monto total. Los pagos posteriores se registran desde la agenda.</small>
+            {% else %}
+                <small class="text-muted">Los pagos y abonos posteriores se registran desde la agenda.</small>
+            {% endif %}
         </div>
         </div>
-    </div>
-
-    <div class="cita-form-seccion cita-form-seccion-final">
-        <div class="cita-form-seccion-titulo">
-            <span class="cita-form-seccion-icono">✎</span>
-            <div>
-                <h5 class="mb-0">Observaciones</h5>
-                <small>Agrega información adicional si es necesario.</small>
-            </div>
-        </div>
-        <div class="mb-1">
-            {{ formulario.observaciones }}
-            {{ formulario.observaciones.errors }}
-        </div>
-    </div>
+    </div>{% endif %}
 
     <div class="cita-form-acciones">
         <a href="{% url 'lista_citas' %}" class="btn btn-outline-secondary">Cancelar</a>
@@ -121,6 +138,7 @@
 </form>
 
 {{ especialidad_por_especialista|json_script:"especialidad-por-especialista" }}
+<script src="{% static 'citas/js/paciente-buscador.js' %}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const selectServicio = document.getElementById('id_motivo');
@@ -130,8 +148,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const especialidadPorEspecialista = JSON.parse(
         document.getElementById('especialidad-por-especialista').textContent
     );
-
-    const especialistaSeleccionadoOriginal = selectEspecialista.value;
 
     function filtrarEspecialistas() {
         const servicioElegido = selectServicio.value;
@@ -170,12 +186,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
     filtrarEspecialistas();
 
-    if (
-        especialistaSeleccionadoOriginal &&
-        especialidadPorEspecialista[especialistaSeleccionadoOriginal] === selectServicio.value
-    ) {
-        selectEspecialista.value = especialistaSeleccionadoOriginal;
+    // ----- Tipo de sesión (solo Descarga Muscular y Masaje) -----
+    const serviciosConTipo = ['DESCARGA_MUSCULAR', 'MASAJE'];
+    const grupoTipoSesion = document.getElementById('grupo-tipo-sesion');
+    const selectTipoSesion = document.getElementById('id_tipo_sesion');
+
+    function actualizarTipoSesion() {
+        const aplica = serviciosConTipo.includes(selectServicio.value);
+        grupoTipoSesion.hidden = !aplica;
+        selectTipoSesion.required = aplica;
+        if (!aplica) {
+            selectTipoSesion.value = '';
+        }
     }
+
+    selectServicio.addEventListener('change', actualizarTipoSesion);
+    actualizarTipoSesion();
 });
 </script>
 {% endblock %}
