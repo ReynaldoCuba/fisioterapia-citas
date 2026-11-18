@@ -167,6 +167,7 @@ class CitaForm(forms.ModelForm):
         self.allow_new_patient = kwargs.pop('allow_new_patient', True)
         super().__init__(*args, **kwargs)
         self.fields['especialista'].queryset = Especialista.objects.filter(activo=True)
+        self.fields['especialista'].required = False
         self.fields['paciente'].required = False
         if not self.allow_new_patient:
             self.fields['paciente_mode'].choices = [('existente', 'Elegir paciente registrado')]

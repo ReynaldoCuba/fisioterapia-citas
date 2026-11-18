@@ -41,7 +41,7 @@
         <tr class="citas-tabla-fila">
             <td class="citas-horario">{{ cita.hora_inicio|time:"H:i" }} <span>—</span> {{ cita.hora_fin|time:"H:i" }}</td>
             <td><a class="citas-paciente" href="{% url 'detalle_paciente' cita.paciente.pk %}">{{ cita.paciente.nombres_apellidos }}</a></td>
-            <td>{{ cita.especialista }}</td>
+            <td>{{ cita.especialista|default:"Sin asignar" }}</td>
             <td>
                 <span class="citas-servicio">{{ cita.servicio_detalle|default:"—" }}</span>
                 {% if cita.paquete %}

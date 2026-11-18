@@ -59,10 +59,10 @@
 
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label class="form-label">Especialista</label>
+            <label class="form-label">Especialista <span class="text-muted">(opcional)</span></label>
             {{ formulario.especialista }}
             {{ formulario.especialista.errors }}
-            <small class="form-text text-muted" id="ayuda-especialista">Selecciona primero un servicio.</small>
+            <small class="form-text text-muted" id="ayuda-especialista">Puedes asignarlo después.</small>
         </div>
         <div class="col-md-6 mb-3">
             <label class="form-label">Estado</label>
@@ -150,6 +150,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function filtrarEspecialistas() {
         const servicioElegido = selectServicio.value;
+        if (!servicioElegido) {
+            Array.from(selectEspecialista.options).forEach(function (opcion) {
+                opcion.hidden = false;
+            });
+            selectEspecialista.disabled = false;
+            ayudaEspecialista.textContent = 'Opcional. Puedes asignarlo después.';
+            return;
+        }
+
         let hayCoincidencias = false;
 
         Array.from(selectEspecialista.options).forEach(function (opcion) {
@@ -165,20 +174,14 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        if (!servicioElegido) {
-            selectEspecialista.disabled = true;
+        selectEspecialista.disabled = false;
+        const especialistaActual = especialidadPorEspecialista[selectEspecialista.value];
+        if (especialistaActual !== servicioElegido) {
             selectEspecialista.value = '';
-            ayudaEspecialista.textContent = 'Selecciona primero un servicio.';
-        } else {
-            selectEspecialista.disabled = false;
-            const especialistaActual = especialidadPorEspecialista[selectEspecialista.value];
-            if (especialistaActual !== servicioElegido) {
-                selectEspecialista.value = '';
-            }
-            ayudaEspecialista.textContent = hayCoincidencias
-                ? ''
-                : 'No hay especialistas activos para este servicio.';
         }
+        ayudaEspecialista.textContent = hayCoincidencias
+            ? 'Opcional. Puedes asignarlo después.'
+            : 'No hay especialistas activos para este servicio.';
     }
 
     selectServicio.addEventListener('change', filtrarEspecialistas);

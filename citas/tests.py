@@ -1661,6 +1661,19 @@ class CitaFormEspecialistaTests(TestCase):
 
         self.assertTrue(formulario.is_valid(), formulario.errors)
 
+    def test_especialista_es_opcional_al_crear_una_cita(self):
+        datos = self.datos(self.especialista)
+        datos['especialista'] = ''
+        formulario = CitaForm(data=datos)
+
+        self.assertFalse(formulario.fields['especialista'].required)
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        cita = formulario.save(commit=False)
+        cita.full_clean()
+        cita.save()
+
+        self.assertIsNone(cita.especialista_id)
+
     def test_rechaza_especialista_de_otro_servicio(self):
         formulario = CitaForm(data=self.datos(self.otro_especialista))
 
@@ -1739,6 +1752,17 @@ class CitaPacienteProvisionalTests(TestCase):
         self.assertEqual(paciente.departamento, '')
         self.assertEqual(paciente.provincia, '')
         self.assertEqual(paciente.distrito, '')
+
+    def test_crea_cita_sin_especialista_y_dashboard_no_falla(self):
+        respuesta = self.client.post(
+            reverse('crear_cita'),
+            self.datos_cita(especialista=''),
+        )
+
+        self.assertRedirects(respuesta, reverse('lista_citas'))
+        cita = Cita.objects.get()
+        self.assertIsNone(cita.especialista_id)
+        self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
 
     def test_nombre_completo_es_obligatorio_para_paciente_nuevo(self):
         respuesta = self.client.post(

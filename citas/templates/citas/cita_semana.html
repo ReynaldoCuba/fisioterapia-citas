@@ -41,7 +41,7 @@
         <a href="{% url 'editar_cita' cita.pk %}" class="semana-cita">
           <strong class="semana-cita-hora">{{ cita.hora_inicio|time:"H:i" }}</strong>
           <span class="semana-cita-paciente">{{ cita.paciente.nombres_apellidos }}</span>
-          <span class="semana-cita-especialista">{{ cita.especialista }}</span>
+          <span class="semana-cita-especialista">{{ cita.especialista|default:"Sin asignar" }}</span>
           <span class="badge bg-secondary">{{ cita.servicio_detalle|default:"—" }}</span>
         </a>
         {% empty %}

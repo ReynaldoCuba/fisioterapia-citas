@@ -175,7 +175,8 @@ def dashboard(request):
 
             citas_en_esta_hora = [
                 c for c in citas_del_dia
-                if c.especialista.especialidad == codigo_especialidad
+                if c.especialista_id
+                and c.especialista.especialidad == codigo_especialidad
                 and c.hora_inicio <= hora < c.hora_fin
             ]
             especialistas_ocupados_ids = {c.especialista_id for c in citas_en_esta_hora}

@@ -184,7 +184,12 @@ class Cita(models.Model):
         Paciente, verbose_name='Paciente', on_delete=models.PROTECT, related_name='citas'
     )
     especialista = models.ForeignKey(
-        Especialista, verbose_name='Especialista', on_delete=models.PROTECT, related_name='citas'
+        Especialista,
+        verbose_name='Especialista',
+        on_delete=models.PROTECT,
+        related_name='citas',
+        null=True,
+        blank=True,
     )
     fecha = models.DateField('Fecha')
     hora_inicio = models.TimeField('Hora de inicio')
