@@ -918,6 +918,9 @@ class AplicacionSeguraTests(TestCase):
         self.assertEqual(respuesta_impresion.status_code, 200)
         self.assertContains(respuesta_impresion, 'window.print()')
         self.assertContains(respuesta_impresion, self.patient.nombres_apellidos)
+        self.assertContains(respuesta_impresion, 'Datos de la cita')
+        self.assertContains(respuesta_impresion, 'Resumen de pago')
+        self.assertContains(respuesta_impresion, 'class="numero-cita"')
 
         respuesta_pdf = client.get(
             reverse('descargar_cita_pdf', args=[self.appointment.pk])
