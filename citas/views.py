@@ -39,12 +39,12 @@ from .models import (
 
 import calendar
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Table, TableStyle,
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
 )
 
 logger = logging.getLogger('citas.audit')
@@ -677,56 +677,174 @@ def descargar_cita_pdf(request, pk):
         pagesize=A4,
         rightMargin=20 * mm,
         leftMargin=20 * mm,
-        topMargin=20 * mm,
-        bottomMargin=20 * mm,
+        topMargin=18 * mm,
+        bottomMargin=18 * mm,
         title=f'Cita {cita.pk}',
         author='Sistema de citas',
     )
     estilos = getSampleStyleSheet()
     estilos.add(ParagraphStyle(
+        name='KickerCita',
+        parent=estilos['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=8,
+        leading=10,
+        textColor=colors.HexColor('#008f91'),
+        tracking=1.1,
+    ))
+    estilos.add(ParagraphStyle(
         name='TituloCita',
         parent=estilos['Title'],
-        alignment=TA_CENTER,
+        alignment=TA_LEFT,
+        fontName='Helvetica-Bold',
+        fontSize=21,
+        leading=25,
         textColor=colors.HexColor('#17324d'),
-        spaceAfter=8 * mm,
+        spaceAfter=1.5 * mm,
+    ))
+    estilos.add(ParagraphStyle(
+        name='SubtituloCita',
+        parent=estilos['Normal'],
+        fontSize=9.5,
+        leading=13,
+        textColor=colors.HexColor('#667788'),
+    ))
+    estilos.add(ParagraphStyle(
+        name='EtiquetaCita',
+        parent=estilos['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=9,
+        leading=12,
+        textColor=colors.HexColor('#526675'),
+    ))
+    estilos.add(ParagraphStyle(
+        name='DatoCita',
+        parent=estilos['Normal'],
+        fontSize=10.5,
+        leading=14,
+        textColor=colors.HexColor('#243746'),
+    ))
+    estilos.add(ParagraphStyle(
+        name='ResumenPagoCita',
+        parent=estilos['Normal'],
+        fontSize=8.5,
+        leading=11,
+        textColor=colors.HexColor('#526675'),
+        alignment=TA_CENTER,
     ))
 
-    def parrafo(valor):
-        return Paragraph(escape(str(valor or '—')), estilos['Normal'])
+    def parrafo(valor, estilo='DatoCita'):
+        return Paragraph(escape(str(valor or '—')), estilos[estilo])
 
     pagos = cita.paquete if cita.paquete_id else cita
     filas = [
-        [parrafo('Paciente'), parrafo(cita.paciente.nombres_apellidos)],
-        [parrafo('DNI'), parrafo(cita.paciente.dni or 'Pendiente')],
-        [parrafo('Fecha'), parrafo(cita.fecha.strftime('%d/%m/%Y'))],
-        [parrafo('Horario'), parrafo(
+        [parrafo('Paciente', 'EtiquetaCita'), parrafo(cita.paciente.nombres_apellidos)],
+        [parrafo('DNI', 'EtiquetaCita'), parrafo(cita.paciente.dni or 'Pendiente')],
+        [parrafo('Fecha', 'EtiquetaCita'), parrafo(cita.fecha.strftime('%d/%m/%Y'))],
+        [parrafo('Horario', 'EtiquetaCita'), parrafo(
             f'{cita.hora_inicio.strftime("%H:%M")} - {cita.hora_fin.strftime("%H:%M")}'
         )],
-        [parrafo('Servicio'), parrafo(cita.servicio_detalle or 'Sin servicio')],
-        [parrafo('Especialista'), parrafo(cita.especialista or 'Sin asignar')],
-        [parrafo('Estado'), parrafo(cita.get_estado_display())],
-        [parrafo('Pagado'), parrafo(f'S/ {pagos.monto_pagado:.2f}')],
-        [parrafo('Total'), parrafo(f'S/ {pagos.precio_paquete if cita.paquete_id else pagos.monto_total:.2f}')],
-        [parrafo('Saldo pendiente'), parrafo(f'S/ {pagos.saldo_pendiente:.2f}')],
+        [parrafo('Servicio', 'EtiquetaCita'), parrafo(cita.servicio_detalle or 'Sin servicio')],
+        [parrafo('Especialista', 'EtiquetaCita'), parrafo(cita.especialista or 'Sin asignar')],
+        [parrafo('Estado', 'EtiquetaCita'), parrafo(cita.get_estado_display())],
     ]
     if cita.paquete_id:
-        filas.append([parrafo('Paquete'), parrafo(f'Paquete #{cita.paquete_id}')])
+        filas.append([
+            parrafo('Paquete', 'EtiquetaCita'),
+            parrafo(f'Paquete #{cita.paquete_id}'),
+        ])
 
-    tabla = Table(filas, colWidths=[42 * mm, 128 * mm])
+    tabla = Table(filas, colWidths=[38 * mm, 132 * mm], hAlign='LEFT')
     tabla.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#e3f4f2')),
-        ('TEXTCOLOR', (0, 0), (0, -1), colors.HexColor('#17324d')),
-        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#d9e5e8')),
+        ('BACKGROUND', (0, 0), (-1, -1), colors.white),
+        ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#f2f7f8')),
+        ('LINEBELOW', (0, 0), (-1, -1), 0.45, colors.HexColor('#d9e5e8')),
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('LEFTPADDING', (0, 0), (-1, -1), 8),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 8),
-        ('TOPPADDING', (0, 0), (-1, -1), 8),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+        ('LEFTPADDING', (0, 0), (-1, -1), 10),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 10),
+        ('TOPPADDING', (0, 0), (-1, -1), 9),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 9),
     ]))
+
+    def resumen_pago(etiqueta, importe):
+        return Paragraph(
+            f'<font size="8"><b>{escape(etiqueta.upper())}</b></font><br/>'
+            f'<font size="14"><b>S/ {importe:.2f}</b></font>',
+            estilos['ResumenPagoCita'],
+        )
+
+    resumen = Table(
+        [[
+            resumen_pago(
+                'Total',
+                pagos.precio_paquete if cita.paquete_id else pagos.monto_total,
+            ),
+            resumen_pago('Pagado', pagos.monto_pagado),
+            resumen_pago('Saldo pendiente', pagos.saldo_pendiente),
+        ]],
+        colWidths=[170 * mm / 3] * 3,
+        hAlign='LEFT',
+    )
+    resumen.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f2f7f8')),
+        ('BOX', (0, 0), (-1, -1), 0.6, colors.HexColor('#d9e5e8')),
+        ('INNERGRID', (0, 0), (-1, -1), 0.45, colors.HexColor('#d9e5e8')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 12),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
+    ]))
+
+    def dar_formato_pagina(canvas, doc):
+        canvas.saveState()
+        canvas.setFillColor(colors.HexColor('#008f91'))
+        canvas.rect(0, A4[1] - 4 * mm, A4[0], 4 * mm, fill=1, stroke=0)
+        canvas.setStrokeColor(colors.HexColor('#d9e5e8'))
+        canvas.line(20 * mm, 13 * mm, A4[0] - 20 * mm, 13 * mm)
+        canvas.setFont('Helvetica', 8)
+        canvas.setFillColor(colors.HexColor('#667788'))
+        canvas.drawString(20 * mm, 8 * mm, f'Cita #{cita.pk} · Documento informativo')
+        canvas.drawRightString(A4[0] - 20 * mm, 8 * mm, f'Página {doc.page}')
+        canvas.restoreState()
+
     documento.build([
+        Table(
+            [[
+                Paragraph('SISTEMA DE CITAS · FISIOTERAPIA', estilos['KickerCita']),
+                Paragraph(
+                    f'<font color="#667788" size="9">CITA</font><br/>'
+                    f'<font color="#17324d" size="13"><b>#{cita.pk}</b></font>',
+                    ParagraphStyle(
+                        'NumeroCita',
+                        parent=estilos['Normal'],
+                        alignment=TA_RIGHT,
+                        leading=15,
+                    ),
+                ),
+            ]],
+            colWidths=[130 * mm, 40 * mm],
+            hAlign='LEFT',
+            style=TableStyle([
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('LINEBELOW', (0, 0), (-1, -1), 0.8, colors.HexColor('#d9e5e8')),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 4 * mm),
+            ]),
+        ),
+        Spacer(1, 7 * mm),
         Paragraph('DETALLE DE CITA', estilos['TituloCita']),
+        Paragraph(
+            f'Información del paciente y atención · Generado '
+            f'{timezone.localtime().strftime("%d/%m/%Y %H:%M")}',
+            estilos['SubtituloCita'],
+        ),
+        Spacer(1, 6 * mm),
+        Paragraph('Datos de la cita', estilos['KickerCita']),
+        Spacer(1, 2 * mm),
         tabla,
-    ])
+        Spacer(1, 7 * mm),
+        Paragraph('Resumen de pago', estilos['KickerCita']),
+        Spacer(1, 2 * mm),
+        resumen,
+    ], onFirstPage=dar_formato_pagina, onLaterPages=dar_formato_pagina)
 
     respuesta = HttpResponse(buffer.getvalue(), content_type='application/pdf')
     respuesta['Content-Disposition'] = f'attachment; filename="cita-{cita.pk}.pdf"'

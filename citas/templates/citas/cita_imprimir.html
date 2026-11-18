@@ -5,26 +5,134 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Detalle de cita #{{ cita.pk }}</title>
   <style>
-    :root { color-scheme: light; font-family: Arial, sans-serif; color: #26373e; }
-    body { margin: 0; background: #eef2f4; }
-    .barra-acciones { display: flex; justify-content: center; gap: .75rem; padding: 1rem; }
-    .barra-acciones button, .barra-acciones a {
-      padding: .65rem 1rem; color: #fff; background: #009f98; border: 0;
-      border-radius: .5rem; font-size: 1rem; text-decoration: none; cursor: pointer;
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #243746;
+      background: #edf2f4;
     }
-    main { max-width: 760px; margin: 0 auto 2rem; padding: 2rem; background: #fff; }
-    h1 { margin: 0; color: #17324d; text-align: center; font-size: 21pt; }
-    .subtitulo { margin-bottom: 1.5rem; color: #667788; text-align: center; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf2f4; }
+    .barra-acciones {
+      display: flex;
+      justify-content: center;
+      gap: .75rem;
+      padding: 1rem;
+    }
+    .barra-acciones button, .barra-acciones a {
+      padding: .7rem 1.1rem;
+      color: #fff;
+      background: #008f91;
+      border: 0;
+      border-radius: .55rem;
+      font: inherit;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .barra-acciones button:hover, .barra-acciones a:hover { background: #007779; }
+    main {
+      max-width: 820px;
+      margin: 0 auto 2rem;
+      padding: 2.5rem 3rem;
+      background: #fff;
+      border-top: 5px solid #008f91;
+      box-shadow: 0 12px 35px rgb(23 50 77 / 10%);
+    }
+    .encabezado {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding-bottom: 1.3rem;
+      border-bottom: 1px solid #d9e5e8;
+    }
+    .marca, .seccion-titulo {
+      margin: 0;
+      color: #008f91;
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    h1 { margin: .55rem 0 .35rem; color: #17324d; font-size: 1.8rem; }
+    .subtitulo { margin: 0; color: #667788; font-size: .92rem; }
+    .numero-cita {
+      min-width: 100px;
+      padding: .65rem .85rem;
+      background: #f2f7f8;
+      border: 1px solid #d9e5e8;
+      border-radius: .65rem;
+      color: #17324d;
+      text-align: center;
+    }
+    .numero-cita span { display: block; color: #667788; font-size: .72rem; }
+    .numero-cita strong { display: block; margin-top: .15rem; font-size: 1.15rem; }
+    .seccion { margin-top: 1.6rem; }
+    .seccion-titulo { margin-bottom: .65rem; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { padding: .7rem; border: 1px solid #d9e5e8; text-align: left; }
-    th { width: 32%; background: #e3f4f2; color: #17324d; }
+    th, td { padding: .8rem .9rem; border-bottom: 1px solid #e4ebed; text-align: left; }
+    th {
+      width: 31%;
+      background: #f4f8f9;
+      color: #526675;
+      font-size: .86rem;
+      font-weight: 600;
+    }
+    td { color: #243746; font-size: .95rem; }
+    tr:first-child th { border-top-left-radius: .45rem; }
+    tr:first-child td { border-top-right-radius: .45rem; }
+    .resumen-pago {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      overflow: hidden;
+      border: 1px solid #d9e5e8;
+      border-radius: .65rem;
+      background: #f4f8f9;
+    }
+    .importe { padding: 1rem; text-align: center; }
+    .importe + .importe { border-left: 1px solid #d9e5e8; }
+    .importe span {
+      display: block;
+      margin-bottom: .35rem;
+      color: #667788;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .importe strong { color: #17324d; font-size: 1.15rem; }
+    .pie {
+      margin-top: 2rem;
+      padding-top: .8rem;
+      border-top: 1px solid #d9e5e8;
+      color: #83919b;
+      font-size: .76rem;
+      text-align: center;
+    }
+    @media (max-width: 600px) {
+      main { margin: 0 .6rem 1rem; padding: 1.4rem 1rem; }
+      .encabezado { gap: .6rem; }
+      h1 { font-size: 1.45rem; }
+      .numero-cita { min-width: 75px; padding: .55rem; }
+      th, td { padding: .7rem .55rem; }
+      .importe { padding: .8rem .35rem; }
+      .importe strong { font-size: .98rem; }
+      .importe span { font-size: .62rem; }
+    }
     @media print {
-      @page { size: A4; margin: 18mm; }
-      body { background: #fff; }
+      @page { size: A4; margin: 16mm; }
+      :root, body { background: #fff; }
       .barra-acciones { display: none !important; }
-      main { max-width: none; margin: 0; padding: 0; }
-      tr { break-inside: avoid; }
-      th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      main {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        border-top: 4px solid #008f91;
+        box-shadow: none;
+      }
+      th, .numero-cita, .resumen-pago { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      tr, .resumen-pago { break-inside: avoid; }
     }
   </style>
 </head>
@@ -34,31 +142,55 @@
     <a href="{% url 'descargar_cita_pdf' cita.pk %}">Descargar PDF</a>
   </div>
   <main>
-    <h1>DETALLE DE CITA</h1>
-    <p class="subtitulo">
-      Cita #{{ cita.pk }} · Generado {{ fecha_impresion|date:"d/m/Y H:i" }}
-    </p>
-    <table>
-      <tbody>
-        <tr><th>Paciente</th><td>{{ cita.paciente.nombres_apellidos }}</td></tr>
-        <tr><th>DNI</th><td>{{ cita.paciente.dni|default:"Pendiente" }}</td></tr>
-        <tr><th>Fecha</th><td>{{ cita.fecha|date:"d/m/Y" }}</td></tr>
-        <tr><th>Horario</th><td>{{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</td></tr>
-        <tr><th>Servicio</th><td>{{ cita.servicio_detalle|default:"Sin servicio" }}</td></tr>
-        <tr><th>Especialista</th><td>{{ cita.especialista|default:"Sin asignar" }}</td></tr>
-        <tr><th>Estado</th><td>{{ cita.get_estado_display }}</td></tr>
-        {% if cita.paquete_id %}
-          <tr><th>Paquete</th><td>Paquete #{{ cita.paquete_id }}</td></tr>
-          <tr><th>Pagado</th><td>S/ {{ cita.paquete.monto_pagado|floatformat:"2u" }}</td></tr>
-          <tr><th>Total</th><td>S/ {{ cita.paquete.precio_paquete|floatformat:"2u" }}</td></tr>
-          <tr><th>Saldo pendiente</th><td>S/ {{ cita.paquete.saldo_pendiente|floatformat:"2u" }}</td></tr>
-        {% else %}
-          <tr><th>Pagado</th><td>S/ {{ cita.monto_pagado|floatformat:"2u" }}</td></tr>
-          <tr><th>Total</th><td>S/ {{ cita.monto_total|floatformat:"2u" }}</td></tr>
-          <tr><th>Saldo pendiente</th><td>S/ {{ cita.saldo_pendiente|floatformat:"2u" }}</td></tr>
-        {% endif %}
-      </tbody>
-    </table>
+    <header class="encabezado">
+      <div>
+        <p class="marca">Sistema de citas · Fisioterapia</p>
+        <h1>Detalle de cita</h1>
+        <p class="subtitulo">
+          Información del paciente y atención · Generado {{ fecha_impresion|date:"d/m/Y H:i" }}
+        </p>
+      </div>
+      <div class="numero-cita">
+        <span>Cita</span>
+        <strong>#{{ cita.pk }}</strong>
+      </div>
+    </header>
+
+    <section class="seccion" aria-labelledby="datos-cita">
+      <h2 class="seccion-titulo" id="datos-cita">Datos de la cita</h2>
+      <table>
+        <tbody>
+          <tr><th>Paciente</th><td><strong>{{ cita.paciente.nombres_apellidos }}</strong></td></tr>
+          <tr><th>DNI</th><td>{{ cita.paciente.dni|default:"Pendiente" }}</td></tr>
+          <tr><th>Fecha</th><td>{{ cita.fecha|date:"d/m/Y" }}</td></tr>
+          <tr><th>Horario</th><td>{{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</td></tr>
+          <tr><th>Servicio</th><td>{{ cita.servicio_detalle|default:"Sin servicio" }}</td></tr>
+          <tr><th>Especialista</th><td>{{ cita.especialista|default:"Sin asignar" }}</td></tr>
+          <tr><th>Estado</th><td>{{ cita.get_estado_display }}</td></tr>
+          {% if cita.paquete_id %}
+            <tr><th>Paquete</th><td>Paquete #{{ cita.paquete_id }}</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="seccion" aria-labelledby="resumen-pago">
+      <h2 class="seccion-titulo" id="resumen-pago">Resumen de pago</h2>
+      {% if cita.paquete_id %}
+        <div class="resumen-pago">
+          <div class="importe"><span>Total</span><strong>S/ {{ cita.paquete.precio_paquete|floatformat:"2u" }}</strong></div>
+          <div class="importe"><span>Pagado</span><strong>S/ {{ cita.paquete.monto_pagado|floatformat:"2u" }}</strong></div>
+          <div class="importe"><span>Saldo pendiente</span><strong>S/ {{ cita.paquete.saldo_pendiente|floatformat:"2u" }}</strong></div>
+        </div>
+      {% else %}
+        <div class="resumen-pago">
+          <div class="importe"><span>Total</span><strong>S/ {{ cita.monto_total|floatformat:"2u" }}</strong></div>
+          <div class="importe"><span>Pagado</span><strong>S/ {{ cita.monto_pagado|floatformat:"2u" }}</strong></div>
+          <div class="importe"><span>Saldo pendiente</span><strong>S/ {{ cita.saldo_pendiente|floatformat:"2u" }}</strong></div>
+        </div>
+      {% endif %}
+    </section>
+    <footer class="pie">Documento informativo · Cita #{{ cita.pk }}</footer>
   </main>
   <script>
     document.getElementById('imprimir-cita').addEventListener('click', function () {
