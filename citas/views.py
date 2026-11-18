@@ -175,8 +175,16 @@ def dashboard(request):
 
             citas_en_esta_hora = [
                 c for c in citas_del_dia
-                if c.especialista_id
-                and c.especialista.especialidad == codigo_especialidad
+                if (
+                    (
+                        c.especialista_id
+                        and c.especialista.especialidad == codigo_especialidad
+                    )
+                    or (
+                        not c.especialista_id
+                        and c.motivo == codigo_especialidad
+                    )
+                )
                 and c.hora_inicio <= hora < c.hora_fin
             ]
             especialistas_ocupados_ids = {c.especialista_id for c in citas_en_esta_hora}
@@ -191,14 +199,14 @@ def dashboard(request):
             # especialista realmente libre — nunca se repite a la misma persona
             # ni se inventan espacios de más allá de la gente real disponible.
             espacios = []
-            if hay_especialistas:
-                for cita_ocupante in citas_en_esta_hora[:capacidad]:
-                    espacios.append({
-                        'ocupado': True,
-                        'paciente_nombre': cita_ocupante.paciente.nombres_apellidos.split()[0],
-                        'cita': cita_ocupante,
-                    })
+            for cita_ocupante in citas_en_esta_hora[:capacidad]:
+                espacios.append({
+                    'ocupado': True,
+                    'paciente_nombre': cita_ocupante.paciente.nombres_apellidos.split()[0],
+                    'cita': cita_ocupante,
+                })
 
+            if hay_especialistas:
                 # Rellenar hasta la capacidad con especialistas que aún tengan cupo propio
                 citas_por_especialista = {}
                 for c in citas_en_esta_hora:

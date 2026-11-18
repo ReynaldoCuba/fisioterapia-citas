@@ -1762,7 +1762,15 @@ class CitaPacienteProvisionalTests(TestCase):
         self.assertRedirects(respuesta, reverse('lista_citas'))
         cita = Cita.objects.get()
         self.assertIsNone(cita.especialista_id)
-        self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
+        self.especialista.activo = False
+        self.especialista.save(update_fields=['activo'])
+        inicio = self.client.get(
+            reverse('dashboard'),
+            {'fecha': '2031-02-01'},
+        )
+        self.assertEqual(inicio.status_code, 200)
+        self.assertContains(inicio, 'Paciente Nuevo')
+        self.assertContains(inicio, 'Sin asignar')
 
     def test_nombre_completo_es_obligatorio_para_paciente_nuevo(self):
         respuesta = self.client.post(

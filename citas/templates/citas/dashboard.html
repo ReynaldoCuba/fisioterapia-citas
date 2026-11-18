@@ -73,7 +73,7 @@
       <td class="fw-bold">{{ fila.hora|time:"H:i" }} - {{ fila.hora_fin|time:"H:i" }}</td>
       {% for celda in fila.celdas %}
 
-        {% if celda.hay_especialistas %}
+        {% if celda.hay_especialistas or celda.cita_ocupante %}
         <td class="p-1 bg-success-subtle">
           <div class="d-flex h-100 gap-1">
             {% for espacio in celda.espacios %}
@@ -83,7 +83,7 @@
                    data-hora="{{ espacio.cita.hora_inicio|time:'H:i' }} - {{ espacio.cita.hora_fin|time:'H:i' }}"
                    data-paciente="{{ espacio.cita.paciente.nombres_apellidos }}"
                    data-servicio="{{ espacio.cita.servicio_detalle }}"
-                   data-especialista="{{ espacio.cita.especialista }}"
+                   data-especialista="{{ espacio.cita.especialista|default:'Sin asignar' }}"
                    {% if espacio.cita.paquete %}data-paquete="Paquete #{{ espacio.cita.paquete.pk }}"
                    {% if es_personal_operativo %}data-paquete-url="{% url 'detalle_paquete' espacio.cita.paquete.pk %}"{% endif %}{% endif %}
                    {% if es_personal_operativo %}{% if espacio.cita.paquete %}data-pago-etiqueta="PAGO DEL PAQUETE"
