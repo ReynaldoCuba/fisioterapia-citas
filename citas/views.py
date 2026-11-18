@@ -650,6 +650,89 @@ def editar_cita(request, pk):
     )
 
 
+def _obtener_cita_para_documento(pk):
+    return get_object_or_404(
+        Cita.objects.select_related('paciente', 'especialista', 'paquete'),
+        pk=pk,
+    )
+
+
+@never_cache
+@solo_personal_operativo
+def imprimir_cita(request, pk):
+    cita = _obtener_cita_para_documento(pk)
+    return render(request, 'citas/cita_imprimir.html', {
+        'cita': cita,
+        'fecha_impresion': timezone.localtime(),
+    })
+
+
+@never_cache
+@solo_personal_operativo
+def descargar_cita_pdf(request, pk):
+    cita = _obtener_cita_para_documento(pk)
+    buffer = BytesIO()
+    documento = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=20 * mm,
+        leftMargin=20 * mm,
+        topMargin=20 * mm,
+        bottomMargin=20 * mm,
+        title=f'Cita {cita.pk}',
+        author='Sistema de citas',
+    )
+    estilos = getSampleStyleSheet()
+    estilos.add(ParagraphStyle(
+        name='TituloCita',
+        parent=estilos['Title'],
+        alignment=TA_CENTER,
+        textColor=colors.HexColor('#17324d'),
+        spaceAfter=8 * mm,
+    ))
+
+    def parrafo(valor):
+        return Paragraph(escape(str(valor or '—')), estilos['Normal'])
+
+    pagos = cita.paquete if cita.paquete_id else cita
+    filas = [
+        [parrafo('Paciente'), parrafo(cita.paciente.nombres_apellidos)],
+        [parrafo('DNI'), parrafo(cita.paciente.dni or 'Pendiente')],
+        [parrafo('Fecha'), parrafo(cita.fecha.strftime('%d/%m/%Y'))],
+        [parrafo('Horario'), parrafo(
+            f'{cita.hora_inicio.strftime("%H:%M")} - {cita.hora_fin.strftime("%H:%M")}'
+        )],
+        [parrafo('Servicio'), parrafo(cita.servicio_detalle or 'Sin servicio')],
+        [parrafo('Especialista'), parrafo(cita.especialista or 'Sin asignar')],
+        [parrafo('Estado'), parrafo(cita.get_estado_display())],
+        [parrafo('Pagado'), parrafo(f'S/ {pagos.monto_pagado:.2f}')],
+        [parrafo('Total'), parrafo(f'S/ {pagos.precio_paquete if cita.paquete_id else pagos.monto_total:.2f}')],
+        [parrafo('Saldo pendiente'), parrafo(f'S/ {pagos.saldo_pendiente:.2f}')],
+    ]
+    if cita.paquete_id:
+        filas.append([parrafo('Paquete'), parrafo(f'Paquete #{cita.paquete_id}')])
+
+    tabla = Table(filas, colWidths=[42 * mm, 128 * mm])
+    tabla.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#e3f4f2')),
+        ('TEXTCOLOR', (0, 0), (0, -1), colors.HexColor('#17324d')),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#d9e5e8')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 8),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+        ('TOPPADDING', (0, 0), (-1, -1), 8),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+    ]))
+    documento.build([
+        Paragraph('DETALLE DE CITA', estilos['TituloCita']),
+        tabla,
+    ])
+
+    respuesta = HttpResponse(buffer.getvalue(), content_type='application/pdf')
+    respuesta['Content-Disposition'] = f'attachment; filename="cita-{cita.pk}.pdf"'
+    return respuesta
+
+
 @never_cache
 @solo_personal_operativo
 @require_POST

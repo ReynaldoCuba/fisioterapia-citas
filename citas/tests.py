@@ -896,6 +896,50 @@ class AplicacionSeguraTests(TestCase):
         self.assertNotContains(response, '17.50/100.00')
         self.assertNotContains(response, 'ESTADO DE PAGO')
 
+    def test_detalle_cita_ofrece_impresion_y_descarga_pdf(self):
+        client = Client()
+        client.force_login(self.admin)
+
+        respuesta_inicio = client.get(reverse('dashboard'))
+        self.assertContains(
+            respuesta_inicio,
+            f'data-imprimir-url="{reverse("imprimir_cita", args=[self.appointment.pk])}"',
+        )
+        self.assertContains(
+            respuesta_inicio,
+            f'data-descargar-url="{reverse("descargar_cita_pdf", args=[self.appointment.pk])}"',
+        )
+        self.assertContains(respuesta_inicio, 'id="detalleCitaImprimir"')
+        self.assertContains(respuesta_inicio, 'id="detalleCitaDescargar"')
+
+        respuesta_impresion = client.get(
+            reverse('imprimir_cita', args=[self.appointment.pk])
+        )
+        self.assertEqual(respuesta_impresion.status_code, 200)
+        self.assertContains(respuesta_impresion, 'window.print()')
+        self.assertContains(respuesta_impresion, self.patient.nombres_apellidos)
+
+        respuesta_pdf = client.get(
+            reverse('descargar_cita_pdf', args=[self.appointment.pk])
+        )
+        self.assertEqual(respuesta_pdf.status_code, 200)
+        self.assertEqual(respuesta_pdf['Content-Type'], 'application/pdf')
+        self.assertIn(
+            f'attachment; filename="cita-{self.appointment.pk}.pdf"',
+            respuesta_pdf['Content-Disposition'],
+        )
+        self.assertTrue(respuesta_pdf.content.startswith(b'%PDF-'))
+
+        client.force_login(self.professional)
+        self.assertEqual(
+            client.get(reverse('imprimir_cita', args=[self.appointment.pk])).status_code,
+            403,
+        )
+        self.assertEqual(
+            client.get(reverse('descargar_cita_pdf', args=[self.appointment.pk])).status_code,
+            403,
+        )
+
     def test_encabezado_semanal_muestra_septiembre(self):
         client = Client()
         client.force_login(self.admin)

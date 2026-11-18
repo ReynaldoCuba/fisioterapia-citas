@@ -84,6 +84,8 @@
                    data-paciente="{{ espacio.cita.paciente.nombres_apellidos }}"
                    data-servicio="{{ espacio.cita.servicio_detalle }}"
                    data-especialista="{{ espacio.cita.especialista|default:'Sin asignar' }}"
+                   data-imprimir-url="{% url 'imprimir_cita' espacio.cita.pk %}"
+                   data-descargar-url="{% url 'descargar_cita_pdf' espacio.cita.pk %}"
                    {% if espacio.cita.paquete %}data-paquete="Paquete #{{ espacio.cita.paquete.pk }}"
                    {% if es_personal_operativo %}data-paquete-url="{% url 'detalle_paquete' espacio.cita.paquete.pk %}"{% endif %}{% endif %}
                    {% if es_personal_operativo %}{% if espacio.cita.paquete %}data-pago-etiqueta="PAGO DEL PAQUETE"
@@ -198,6 +200,8 @@
         </div>
       </div>
       <div class="modal-footer">
+        <a id="detalleCitaImprimir" class="btn btn-outline-primary" target="_blank" rel="noopener">Imprimir</a>
+        <a id="detalleCitaDescargar" class="btn btn-outline-primary">Descargar PDF</a>
         <button type="button" class="btn btn-primary px-4" data-bs-dismiss="modal">Cerrar</button>
       </div>
     </div>
@@ -213,6 +217,8 @@
         document.getElementById('detallePaciente').textContent = elemento.dataset.paciente;
         document.getElementById('detalleServicio').textContent = elemento.dataset.servicio;
         document.getElementById('detalleEspecialista').textContent = elemento.dataset.especialista;
+        document.getElementById('detalleCitaImprimir').href = elemento.dataset.imprimirUrl;
+        document.getElementById('detalleCitaDescargar').href = elemento.dataset.descargarUrl;
         const paqueteContenedor = document.getElementById('detallePaqueteContenedor');
         const paqueteEnlace = document.getElementById('detallePaquete');
         const paqueteTexto = document.getElementById('detallePaqueteTexto');

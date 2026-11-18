@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detalle de cita #{{ cita.pk }}</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; color: #26373e; }
+    body { margin: 0; background: #eef2f4; }
+    .barra-acciones { display: flex; justify-content: center; gap: .75rem; padding: 1rem; }
+    .barra-acciones button, .barra-acciones a {
+      padding: .65rem 1rem; color: #fff; background: #009f98; border: 0;
+      border-radius: .5rem; font-size: 1rem; text-decoration: none; cursor: pointer;
+    }
+    main { max-width: 760px; margin: 0 auto 2rem; padding: 2rem; background: #fff; }
+    h1 { margin: 0; color: #17324d; text-align: center; font-size: 21pt; }
+    .subtitulo { margin-bottom: 1.5rem; color: #667788; text-align: center; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .7rem; border: 1px solid #d9e5e8; text-align: left; }
+    th { width: 32%; background: #e3f4f2; color: #17324d; }
+    @media print {
+      @page { size: A4; margin: 18mm; }
+      body { background: #fff; }
+      .barra-acciones { display: none !important; }
+      main { max-width: none; margin: 0; padding: 0; }
+      tr { break-inside: avoid; }
+      th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="barra-acciones">
+    <button type="button" id="imprimir-cita">Imprimir cita</button>
+    <a href="{% url 'descargar_cita_pdf' cita.pk %}">Descargar PDF</a>
+  </div>
+  <main>
+    <h1>DETALLE DE CITA</h1>
+    <p class="subtitulo">
+      Cita #{{ cita.pk }} · Generado {{ fecha_impresion|date:"d/m/Y H:i" }}
+    </p>
+    <table>
+      <tbody>
+        <tr><th>Paciente</th><td>{{ cita.paciente.nombres_apellidos }}</td></tr>
+        <tr><th>DNI</th><td>{{ cita.paciente.dni|default:"Pendiente" }}</td></tr>
+        <tr><th>Fecha</th><td>{{ cita.fecha|date:"d/m/Y" }}</td></tr>
+        <tr><th>Horario</th><td>{{ cita.hora_inicio|time:"H:i" }} - {{ cita.hora_fin|time:"H:i" }}</td></tr>
+        <tr><th>Servicio</th><td>{{ cita.servicio_detalle|default:"Sin servicio" }}</td></tr>
+        <tr><th>Especialista</th><td>{{ cita.especialista|default:"Sin asignar" }}</td></tr>
+        <tr><th>Estado</th><td>{{ cita.get_estado_display }}</td></tr>
+        {% if cita.paquete_id %}
+          <tr><th>Paquete</th><td>Paquete #{{ cita.paquete_id }}</td></tr>
+          <tr><th>Pagado</th><td>S/ {{ cita.paquete.monto_pagado|floatformat:"2u" }}</td></tr>
+          <tr><th>Total</th><td>S/ {{ cita.paquete.precio_paquete|floatformat:"2u" }}</td></tr>
+          <tr><th>Saldo pendiente</th><td>S/ {{ cita.paquete.saldo_pendiente|floatformat:"2u" }}</td></tr>
+        {% else %}
+          <tr><th>Pagado</th><td>S/ {{ cita.monto_pagado|floatformat:"2u" }}</td></tr>
+          <tr><th>Total</th><td>S/ {{ cita.monto_total|floatformat:"2u" }}</td></tr>
+          <tr><th>Saldo pendiente</th><td>S/ {{ cita.saldo_pendiente|floatformat:"2u" }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </main>
+  <script>
+    document.getElementById('imprimir-cita').addEventListener('click', function () {
+      window.print();
+    });
+  </script>
+</body>
+</html>
