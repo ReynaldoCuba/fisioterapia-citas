@@ -284,7 +284,7 @@ class AplicacionSeguraTests(TestCase):
 
         self.assertContains(response, 'id="paquete-paciente-busqueda"')
         self.assertContains(response, 'placeholder="Buscar por nombre o DNI..."')
-        self.assertContains(response, 'citas/js/paciente-buscador.js')
+        self.assertContains(response, 'Busca y selecciona un paciente de la lista.')
         self.assertContains(response, 'Paciente Prueba (DNI 12345678)')
         self.assertContains(
             response,

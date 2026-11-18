@@ -1,3 +1,4 @@
+<script>
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-paciente-buscador]').forEach(function (contenedor) {
         const select = contenedor.querySelector('select');
@@ -42,12 +43,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     : 'Busca y selecciona un paciente de la lista.'
             );
             btnLimpiar.hidden = !input.value;
-            if (nuevos) {
-                nuevos.hidden = usaExistente;
-            }
-            if (nombreNuevo) {
-                nombreNuevo.required = !usaExistente;
-            }
+            if (nuevos) nuevos.hidden = usaExistente;
+            if (nombreNuevo) nombreNuevo.required = !usaExistente;
             contenedor.hidden = !usaExistente;
         }
 
@@ -83,7 +80,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
             });
             lista.innerHTML = '';
-
             if (!visibles.length) {
                 const vacio = document.createElement('li');
                 vacio.className = 'paciente-resultados-vacio';
@@ -110,7 +106,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     lista.appendChild(elemento);
                 });
             }
-
             activo = -1;
             lista.hidden = false;
             input.setAttribute('aria-expanded', 'true');
@@ -162,3 +157,4 @@ document.addEventListener('DOMContentLoaded', function () {
         sincronizarValidez();
     });
 });
+</script>

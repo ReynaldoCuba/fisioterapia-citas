@@ -1,5 +1,4 @@
 {% extends "citas/base.html" %}
-{% load static %}
 {% block titulo %}{% if modo == 'crear' %}Nuevo paquete{% else %}Editar paquete #{{ paquete.pk }}{% endif %}{% endblock %}
 
 {% block contenido %}
@@ -141,7 +140,7 @@
 
 {{ especialidad_por_especialista|json_script:"especialidad-por-especialista-paquete" }}
 {{ sesiones_valores|json_script:"sesiones-previas" }}
-<script src="{% static 'citas/js/paciente-buscador.js' %}"></script>
+{% include "citas/_paciente_buscador_js.html" %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const selectServicio = document.getElementById('id_servicio');
