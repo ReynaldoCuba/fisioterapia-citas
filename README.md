@@ -106,6 +106,8 @@ python manage.py backup_fisioterapia
 
 El comando usa la API `sqlite3.Connection.backup()` para crear un snapshot consistente mientras SQLite está activo, y copia `MEDIA_ROOT` si existe. Cada ejecución crea una carpeta `backup-AAAAMMDD-HHMMSS` con `database.sqlite3` y, si aplica, `media/`. El snapshot de DB es consistente; la copia de media es secuencial, no un snapshot atómico de filesystem. La aplicación actual no escribe archivos de media; si se habilitan cargas concurrentes, programe respaldos durante una pausa de cargas o complemente con snapshot del filesystem. `DJANGO_BACKUP_DIR` permite elegir un directorio fuera del proyecto; el predeterminado es `backups/`, ignorado por Git. El directorio de destino debe ser privado porque contiene datos personales. El comando aplica permisos restrictivos en plataformas POSIX; en Windows configura una ACL NTFS para el usuario que lo ejecuta. Solo se retienen/eliminan respaldos de primer nivel que tengan el formato de nombre esperado; la retención predeterminada es 30 días.
 
+El mismo directorio de cada respaldo también incluye `datos-AAAAMMDD-HHMMSS.xlsx`, con hojas separadas para los modelos de la aplicación (pacientes, citas, especialistas, paquetes, pagos, notas clínicas y auditoría), más usuarios y sus grupos. Las relaciones se muestran como IDs para cruzar con las hojas correspondientes. Incluye datos personales y de salud: protégelo con los mismos permisos que la base de datos, no lo adjuntes a correos ni lo guardes en una carpeta pública. La hoja de usuarios no incluye contraseñas, sesiones ni tokens; para restaurar el software se usa `database.sqlite3`, no Excel. El Excel sirve para consulta manual y no conserva todas las propiedades relacionales necesarias para reconstruir la aplicación.
+
 Para restaurar, primero detén **todos** los procesos web/workers que usan SQLite y guarda el nombre exacto del respaldo. El comando valida la integridad de la copia y exige confirmación; la base activa se sustituye mediante un archivo temporal validado y cambio atómico. La media nunca se mezcla ni sobrescribe con la carpeta actual: si se desea restaurar, se indica una ruta nueva:
 
 ```text
@@ -119,6 +121,29 @@ Configura la ejecución periódica con una tarea del sistema operativo en el equ
 ```text
 /home/usuario/.virtualenvs/fisio/bin/python /home/usuario/fisioterapia_citas/manage.py backup_fisioterapia
 ```
+
+En PythonAnywhere, programa ese comando como tarea diaria a una hora de poco uso. La tarea debe recibir las mismas variables privadas `DJANGO_SECRET_KEY` y `DJANGO_BACKUP_DIR` que usa la aplicación web; las variables configuradas solo en WSGI no siempre están disponibles en una tarea programada. Una opción es crear el archivo privado `/home/usuario/.fisioterapia-backup.env` con:
+
+```bash
+export DJANGO_SECRET_KEY='la misma clave privada configurada para la web'
+export DJANGO_BACKUP_DIR='/home/usuario/backups-fisioterapia'
+```
+
+Edítalo con un editor privado del servidor, no incluyas la clave en Git ni la pegues en mensajes. Protege el archivo y crea el directorio de respaldo:
+
+```bash
+chmod 600 /home/usuario/.fisioterapia-backup.env
+mkdir -p /home/usuario/backups-fisioterapia
+chmod 700 /home/usuario/backups-fisioterapia
+```
+
+En **Tasks → Scheduled tasks**, crea una tarea diaria con el comando siguiente, sustituyendo `usuario`, `fisio` y las rutas por los valores reales de tu cuenta:
+
+```bash
+bash -lc 'source /home/usuario/.fisioterapia-backup.env && /home/usuario/.virtualenvs/fisio/bin/python /home/usuario/fisioterapia_citas/manage.py backup_fisioterapia'
+```
+
+Guarda y verifica la primera ejecución en **Tasks** y confirma que se creó una carpeta `backup-...` con `database.sqlite3` y `datos-....xlsx`. No pongas la clave en Git ni en el campo del comando programado. Define `DJANGO_BACKUP_DIR` en un directorio persistente y privado de tu cuenta.
 
 Para desactivar la eliminación automática usa `DJANGO_BACKUP_RETENTION_DAYS=0`. Comprueba periódicamente que el respaldo finalice y restaura una copia en un entorno separado para verificarla. El comando no incluye secretos ni el entorno virtual y no transmite información fuera de la máquina.
 

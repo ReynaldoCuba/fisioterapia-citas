@@ -5,12 +5,19 @@ import sqlite3
 import subprocess
 import tempfile
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
+from django.apps import apps
+from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
 from django.utils import timezone
+from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 
 BACKUP_NAME = re.compile(r'^backup-\d{8}-\d{6}$')
@@ -34,8 +41,157 @@ def asegurar_permisos_privados(path):
         os.chmod(path, 0o700)
 
 
+def valor_excel(valor):
+    if isinstance(valor, datetime) and timezone.is_aware(valor):
+        return timezone.localtime(valor).replace(tzinfo=None)
+    if isinstance(valor, Decimal):
+        return float(valor)
+    return valor
+
+
+def celda_excel(hoja, valor, encabezado=False):
+    celda = WriteOnlyCell(hoja, value=valor_excel(valor))
+    if isinstance(valor, str) and valor.startswith(('=', '+', '-', '@')):
+        celda.data_type = 's'
+    if encabezado:
+        celda.font = Font(bold=True, color='FFFFFF')
+        celda.fill = PatternFill('solid', fgColor='17324D')
+        celda.alignment = Alignment(vertical='center')
+    return celda
+
+
+def nombre_hoja(modelo, usados):
+    nombre = ''.join(
+        caracter for caracter in str(modelo._meta.verbose_name_plural).title()
+        if caracter not in '[]:*?/\\'
+    ).strip()[:31] or 'Datos'
+    base = nombre
+    sufijo = 2
+    while nombre.casefold() in usados:
+        marca = f' {sufijo}'
+        nombre = f'{base[:31 - len(marca)]}{marca}'
+        sufijo += 1
+    usados.add(nombre.casefold())
+    return nombre
+
+
+def exportar_datos_excel(ruta):
+    libro = Workbook(write_only=True)
+    usados = set()
+    resumen = []
+    modelos = list(apps.get_app_config('citas').get_models())
+
+    for modelo in modelos:
+        hoja = libro.create_sheet(title=nombre_hoja(modelo, usados))
+        hoja.freeze_panes = 'A2'
+        campos = list(modelo._meta.concrete_fields)
+        muchos_a_muchos = list(modelo._meta.many_to_many)
+
+        encabezados = []
+        for campo in campos:
+            etiqueta = str(campo.verbose_name)
+            if campo.many_to_one:
+                encabezados.append(f'{etiqueta} (ID)')
+            elif campo.choices:
+                encabezados.extend([f'{etiqueta} (código)', etiqueta])
+            else:
+                encabezados.append(etiqueta)
+        encabezados.extend(str(campo.verbose_name) for campo in muchos_a_muchos)
+        hoja.append([celda_excel(hoja, nombre, encabezado=True) for nombre in encabezados])
+
+        queryset = modelo._default_manager.all()
+        if muchos_a_muchos:
+            queryset = queryset.prefetch_related(
+                *(campo.name for campo in muchos_a_muchos)
+            )
+
+        total = 0
+        for objeto in queryset.iterator(chunk_size=500):
+            fila = []
+            for campo in campos:
+                valor = campo.value_from_object(objeto)
+                if campo.choices:
+                    fila.extend([valor, objeto._get_FIELD_display(campo)])
+                else:
+                    fila.append(valor)
+            for campo in muchos_a_muchos:
+                relacionados = getattr(objeto, campo.name).all()
+                fila.append('; '.join(str(relacionado) for relacionado in relacionados))
+            hoja.append([celda_excel(hoja, valor) for valor in fila])
+            total += 1
+
+        for indice, encabezado in enumerate(encabezados, start=1):
+            hoja.column_dimensions[get_column_letter(indice)].width = min(
+                max(len(encabezado) + 2, 14), 36
+            )
+        hoja.auto_filter.ref = f'A1:{get_column_letter(len(encabezados))}{total + 1}'
+        resumen.append((str(modelo._meta.verbose_name_plural), total))
+
+    hoja_usuarios = libro.create_sheet(title='Usuarios')
+    hoja_usuarios.freeze_panes = 'A2'
+    encabezados_usuarios = [
+        'ID', 'Usuario', 'Nombres', 'Apellidos', 'Correo electrónico',
+        'Activo', 'Personal administrador', 'Superusuario', 'Grupos',
+    ]
+    hoja_usuarios.append([
+        celda_excel(hoja_usuarios, nombre, encabezado=True)
+        for nombre in encabezados_usuarios
+    ])
+    usuarios = get_user_model()._default_manager.prefetch_related('groups')
+    total_usuarios = 0
+    for usuario in usuarios.iterator(chunk_size=500):
+        hoja_usuarios.append([
+            celda_excel(hoja_usuarios, valor)
+            for valor in (
+                usuario.pk,
+                usuario.get_username(),
+                usuario.first_name,
+                usuario.last_name,
+                usuario.email,
+                usuario.is_active,
+                usuario.is_staff,
+                usuario.is_superuser,
+                '; '.join(grupo.name for grupo in usuario.groups.all()),
+            )
+        ])
+        total_usuarios += 1
+    for indice, encabezado in enumerate(encabezados_usuarios, start=1):
+        hoja_usuarios.column_dimensions[get_column_letter(indice)].width = min(
+            max(len(encabezado) + 2, 14), 36
+        )
+    hoja_usuarios.auto_filter.ref = (
+        f'A1:{get_column_letter(len(encabezados_usuarios))}{total_usuarios + 1}'
+    )
+    resumen.append(('Usuarios (sin credenciales)', total_usuarios))
+
+    informacion = libro.create_sheet(title='Información', index=0)
+    informacion.append([celda_excel(informacion, 'Respaldo de información', encabezado=True)])
+    informacion.append([celda_excel(informacion, 'Generado'), celda_excel(
+        informacion, timezone.localtime().strftime('%d/%m/%Y %H:%M:%S %Z')
+    )])
+    informacion.append([celda_excel(informacion, 'Incluye'), celda_excel(
+        informacion, 'Registros de la aplicación, incluidas las notas clínicas.'
+    )])
+    informacion.append([celda_excel(informacion, 'Uso recomendado'), celda_excel(
+        informacion, 'Consulta en Excel. Para restaurar el sistema, use database.sqlite3.'
+    )])
+    informacion.append([])
+    informacion.append([
+        celda_excel(informacion, 'Tabla', encabezado=True),
+        celda_excel(informacion, 'Registros', encabezado=True),
+    ])
+    for nombre, total in resumen:
+        informacion.append([celda_excel(informacion, nombre), celda_excel(informacion, total)])
+    informacion.column_dimensions['A'].width = 34
+    informacion.column_dimensions['B'].width = 82
+    libro.save(ruta)
+    os.chmod(ruta, 0o600)
+
+
 class Command(BaseCommand):
-    help = 'Crea un snapshot consistente de la base SQLite y copia el directorio de media.'
+    help = (
+        'Crea un snapshot SQLite, un Excel consultable de los datos y copia media.'
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -78,6 +234,7 @@ class Command(BaseCommand):
             finally:
                 target.close()
             os.chmod(temp_dir / 'database.sqlite3', 0o600)
+            exportar_datos_excel(temp_dir / f'datos-{stamp}.xlsx')
 
             if media_root.exists():
                 shutil.copytree(media_root, temp_dir / 'media', symlinks=True)
