@@ -60,6 +60,35 @@ def celda_excel(hoja, valor, encabezado=False):
     return celda
 
 
+def ancho_columna_excel(campo, encabezado):
+    if campo is None:
+        return min(max(len(encabezado) + 2, 14), 36)
+    if campo.get_internal_type() in {'DateTimeField', 'DateField'}:
+        return 22
+    if campo.get_internal_type() == 'TimeField':
+        return 12
+    if campo.get_internal_type() in {'DecimalField', 'FloatField'}:
+        return 16
+    if campo.get_internal_type() == 'TextField':
+        return 36
+    return min(max(len(encabezado) + 2, 14), 36)
+
+
+def etiqueta_relacion(campo, relacionado):
+    if relacionado is None:
+        return ''
+    if campo.name == 'paciente' and hasattr(relacionado, 'nombres_apellidos'):
+        return relacionado.nombres_apellidos
+    if campo.name == 'especialista' and hasattr(relacionado, 'nombres'):
+        return f'{relacionado.nombres} {relacionado.apellidos}'.strip()
+    if campo.name == 'paquete':
+        return f'Paquete #{relacionado.pk}'
+    if campo.name in {'creado_por', 'cancelada_por', 'registrado_por', 'profesional', 'actor'}:
+        nombre = relacionado.get_full_name().strip()
+        return nombre or relacionado.get_username()
+    return str(relacionado)
+
+
 def nombre_hoja(modelo, usados):
     nombre = ''.join(
         caracter for caracter in str(modelo._meta.verbose_name_plural).title()
@@ -88,15 +117,20 @@ def exportar_datos_excel(ruta):
         muchos_a_muchos = list(modelo._meta.many_to_many)
 
         encabezados = []
+        campos_encabezado = []
         for campo in campos:
             etiqueta = str(campo.verbose_name)
             if campo.many_to_one:
-                encabezados.append(f'{etiqueta} (ID)')
+                encabezados.append(etiqueta)
+                campos_encabezado.append(campo)
             elif campo.choices:
                 encabezados.extend([f'{etiqueta} (código)', etiqueta])
+                campos_encabezado.extend([campo, campo])
             else:
                 encabezados.append(etiqueta)
+                campos_encabezado.append(campo)
         encabezados.extend(str(campo.verbose_name) for campo in muchos_a_muchos)
+        campos_encabezado.extend([None] * len(muchos_a_muchos))
         hoja.append([celda_excel(hoja, nombre, encabezado=True) for nombre in encabezados])
 
         queryset = modelo._default_manager.all()
@@ -110,7 +144,10 @@ def exportar_datos_excel(ruta):
             fila = []
             for campo in campos:
                 valor = campo.value_from_object(objeto)
-                if campo.choices:
+                if campo.many_to_one:
+                    relacionado = getattr(objeto, campo.name)
+                    fila.append(etiqueta_relacion(campo, relacionado))
+                elif campo.choices:
                     fila.extend([valor, objeto._get_FIELD_display(campo)])
                 else:
                     fila.append(valor)
@@ -120,9 +157,12 @@ def exportar_datos_excel(ruta):
             hoja.append([celda_excel(hoja, valor) for valor in fila])
             total += 1
 
-        for indice, encabezado in enumerate(encabezados, start=1):
-            hoja.column_dimensions[get_column_letter(indice)].width = min(
-                max(len(encabezado) + 2, 14), 36
+        for indice, (encabezado, campo) in enumerate(
+            zip(encabezados, campos_encabezado),
+            start=1,
+        ):
+            hoja.column_dimensions[get_column_letter(indice)].width = (
+                ancho_columna_excel(campo, encabezado)
             )
         hoja.auto_filter.ref = f'A1:{get_column_letter(len(encabezados))}{total + 1}'
         resumen.append((str(modelo._meta.verbose_name_plural), total))

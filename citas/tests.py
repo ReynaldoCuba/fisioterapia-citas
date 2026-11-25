@@ -1452,6 +1452,18 @@ class BackupExcelTests(TransactionTestCase):
             tipo='NOTA',
             contenido='Contenido clínico de respaldo',
         )
+        especialista = Especialista.objects.create(
+            nombres='Ana',
+            apellidos='Fisioterapeuta',
+            especialidad='FISIOTERAPIA',
+        )
+        Cita.objects.create(
+            paciente=paciente,
+            especialista=especialista,
+            fecha=date.today(),
+            hora_inicio=time(9),
+            hora_fin=time(10),
+        )
 
         with tempfile.TemporaryDirectory() as temp:
             backup_root = Path(temp) / 'backups'
@@ -1471,7 +1483,7 @@ class BackupExcelTests(TransactionTestCase):
                 encabezados = filas_pacientes[0]
                 fila_paciente = next(
                     fila for fila in filas_pacientes[1:]
-                    if paciente.pk == fila[encabezados.index('ID')]
+                    if '87654321' == fila[encabezados.index('DNI')]
                 )
                 self.assertEqual(
                     fila_paciente[encabezados.index('Nombres y apellidos')],
@@ -1480,7 +1492,7 @@ class BackupExcelTests(TransactionTestCase):
                 self.assertEqual(fila_paciente[encabezados.index('DNI')], '87654321')
                 fila_formula = next(
                     fila for fila in filas_pacientes[1:]
-                    if paciente_con_texto_formula.pk == fila[encabezados.index('ID')]
+                    if '12344321' == fila[encabezados.index('DNI')]
                 )
                 celda_formula = hoja_pacientes.cell(
                     row=filas_pacientes.index(fila_formula) + 1,
@@ -1495,6 +1507,19 @@ class BackupExcelTests(TransactionTestCase):
                 self.assertIn(
                     'Contenido clínico de respaldo',
                     [valor for fila in hoja_notas.values for valor in fila],
+                )
+                hoja_citas = libro['Citas']
+                filas_citas = list(hoja_citas.values)
+                encabezados_citas = filas_citas[0]
+                self.assertGreater(len(filas_citas), 1)
+                fila_cita = filas_citas[1]
+                self.assertEqual(
+                    fila_cita[encabezados_citas.index('Paciente')],
+                    'Paciente Excel',
+                )
+                self.assertEqual(
+                    fila_cita[encabezados_citas.index('Especialista')],
+                    'Ana Fisioterapeuta',
                 )
                 self.assertIn('Usuarios', libro.sheetnames)
                 valores_usuarios = [
