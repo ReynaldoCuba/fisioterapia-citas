@@ -13,7 +13,7 @@ from django.core.management.base import CommandError
 from django.core.management import call_command
 from django.apps import apps
 from django.db import connection
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from .forms import (
@@ -1364,6 +1364,7 @@ class BackupCommandTests(TestCase):
             destinos = list(backups.glob('backup-????????-??????'))
             self.assertEqual(len(destinos), 1)
             self.assertTrue((destinos[0] / 'database.sqlite3').is_file())
+            self.assertEqual(len(list(destinos[0].glob('datos-*.xlsx'))), 1)
             self.assertEqual(
                 (destinos[0] / 'media' / 'documento.txt').read_text(encoding='utf-8'),
                 'contenido de prueba',
@@ -1428,6 +1429,92 @@ class BackupCommandTests(TestCase):
                 (media_destination / 'archivo.txt').read_text(encoding='utf-8'),
                 'media guardada',
             )
+class BackupExcelTests(TransactionTestCase):
+    def test_excel_incluye_datos_y_notas_clinicas_sin_exportar_credenciales(self):
+        from openpyxl import load_workbook
+
+        usuario = User.objects.create_user(
+            username='backup-clinico', password='Clave-Privada-De-Prueba-123!'
+        )
+        grupo = Group.objects.create(name='Profesionales clínicos')
+        usuario.groups.add(grupo)
+        paciente = Paciente.objects.create(
+            nombres_apellidos='Paciente Excel',
+            dni='87654321',
+        )
+        paciente_con_texto_formula = Paciente.objects.create(
+            nombres_apellidos='=1+1',
+            dni='12344321',
+        )
+        NotaClinica.objects.create(
+            paciente=paciente,
+            profesional=usuario,
+            tipo='NOTA',
+            contenido='Contenido clínico de respaldo',
+        )
+
+        with tempfile.TemporaryDirectory() as temp:
+            backup_root = Path(temp) / 'backups'
+            with override_settings(BACKUP_DIR=backup_root):
+                call_command('backup_fisioterapia', verbosity=0)
+
+            backup_dir = next(backup_root.glob('backup-????????-??????'))
+            libro = load_workbook(
+                next(backup_dir.glob('datos-*.xlsx')),
+                read_only=True,
+                data_only=False,
+            )
+            try:
+                self.assertIn('Pacientes', libro.sheetnames)
+                hoja_pacientes = libro['Pacientes']
+                filas_pacientes = list(hoja_pacientes.values)
+                encabezados = filas_pacientes[0]
+                fila_paciente = next(
+                    fila for fila in filas_pacientes[1:]
+                    if paciente.pk == fila[encabezados.index('ID')]
+                )
+                self.assertEqual(
+                    fila_paciente[encabezados.index('Nombres y apellidos')],
+                    'Paciente Excel',
+                )
+                self.assertEqual(fila_paciente[encabezados.index('DNI')], '87654321')
+                fila_formula = next(
+                    fila for fila in filas_pacientes[1:]
+                    if paciente_con_texto_formula.pk == fila[encabezados.index('ID')]
+                )
+                celda_formula = hoja_pacientes.cell(
+                    row=filas_pacientes.index(fila_formula) + 1,
+                    column=encabezados.index('Nombres y apellidos') + 1,
+                )
+                self.assertEqual(celda_formula.data_type, 's')
+
+                hoja_notas = next(
+                    hoja for hoja in libro.worksheets
+                    if hoja.title.casefold().startswith('nota')
+                )
+                self.assertIn(
+                    'Contenido clínico de respaldo',
+                    [valor for fila in hoja_notas.values for valor in fila],
+                )
+                self.assertIn('Usuarios', libro.sheetnames)
+                valores_usuarios = [
+                    valor
+                    for fila in libro['Usuarios'].values
+                    for valor in fila
+                ]
+                self.assertIn('backup-clinico', valores_usuarios)
+                self.assertIn('Profesionales clínicos', valores_usuarios)
+                self.assertNotIn('Clave-Privada-De-Prueba-123!', valores_usuarios)
+                self.assertFalse(any(
+                    encabezado and 'password' in str(encabezado).casefold()
+                    for hoja in libro.worksheets
+                    for fila in hoja.iter_rows(min_row=1, max_row=1, values_only=True)
+                    for encabezado in fila
+                ))
+            finally:
+                libro.close()
+
+
 class VistaMensualCitasTests(TestCase):
     def setUp(self):
         usuario = get_user_model().objects.create_user(
