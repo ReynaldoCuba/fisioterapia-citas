@@ -131,9 +131,16 @@ def exportar_datos_excel(ruta):
                 campos_encabezado.append(campo)
         encabezados.extend(str(campo.verbose_name) for campo in muchos_a_muchos)
         campos_encabezado.extend([None] * len(muchos_a_muchos))
+        es_hoja_citas = modelo.__name__ == 'Cita'
+        if es_hoja_citas:
+            encabezados.append('Saldo pendiente')
+            campos_encabezado.append(None)
         hoja.append([celda_excel(hoja, nombre, encabezado=True) for nombre in encabezados])
 
         queryset = modelo._default_manager.all()
+        relaciones = [campo.name for campo in campos if campo.many_to_one]
+        if relaciones:
+            queryset = queryset.select_related(*relaciones)
         if muchos_a_muchos:
             queryset = queryset.prefetch_related(
                 *(campo.name for campo in muchos_a_muchos)
@@ -142,18 +149,46 @@ def exportar_datos_excel(ruta):
         total = 0
         for objeto in queryset.iterator(chunk_size=500):
             fila = []
+            paquete = (
+                objeto.paquete
+                if es_hoja_citas and objeto.paquete_id
+                else None
+            )
             for campo in campos:
                 valor = campo.value_from_object(objeto)
+                if paquete is not None and campo.name == 'monto_total':
+                    valor = paquete.precio_paquete
+                elif paquete is not None and campo.name == 'monto_pagado':
+                    valor = paquete.monto_pagado
+                elif paquete is not None and campo.name == 'estado_pago':
+                    valor = paquete.estado_pago
+
                 if campo.many_to_one:
                     relacionado = getattr(objeto, campo.name)
                     fila.append(etiqueta_relacion(campo, relacionado))
                 elif campo.choices:
-                    fila.extend([valor, objeto._get_FIELD_display(campo)])
+                    if paquete is not None and campo.name == 'estado_pago':
+                        etiqueta = dict(modelo.ESTADO_PAGO_CHOICES).get(valor, valor)
+                    else:
+                        etiqueta = objeto._get_FIELD_display(campo)
+                    fila.extend([valor, etiqueta])
                 else:
                     fila.append(valor)
             for campo in muchos_a_muchos:
                 relacionados = getattr(objeto, campo.name).all()
                 fila.append('; '.join(str(relacionado) for relacionado in relacionados))
+            if es_hoja_citas:
+                total_pago = (
+                    paquete.precio_paquete
+                    if paquete is not None
+                    else objeto.monto_total
+                )
+                pagado = (
+                    paquete.monto_pagado
+                    if paquete is not None
+                    else objeto.monto_pagado
+                )
+                fila.append(max(total_pago - pagado, 0))
             hoja.append([celda_excel(hoja, valor) for valor in fila])
             total += 1
 

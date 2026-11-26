@@ -1457,12 +1457,20 @@ class BackupExcelTests(TransactionTestCase):
             apellidos='Fisioterapeuta',
             especialidad='FISIOTERAPIA',
         )
+        paquete = PaqueteSesiones.objects.create(
+            paciente=paciente,
+            servicio='FISIOTERAPIA',
+            sesiones_total=10,
+            precio_paquete=Decimal('300.00'),
+            monto_pagado=Decimal('300.00'),
+        )
         Cita.objects.create(
             paciente=paciente,
             especialista=especialista,
             fecha=date.today(),
             hora_inicio=time(9),
             hora_fin=time(10),
+            paquete=paquete,
         )
 
         with tempfile.TemporaryDirectory() as temp:
@@ -1520,6 +1528,26 @@ class BackupExcelTests(TransactionTestCase):
                 self.assertEqual(
                     fila_cita[encabezados_citas.index('Especialista')],
                     'Ana Fisioterapeuta',
+                )
+                self.assertEqual(
+                    fila_cita[encabezados_citas.index('Monto pagado')],
+                    300,
+                )
+                self.assertEqual(
+                    fila_cita[encabezados_citas.index('Monto total')],
+                    300,
+                )
+                self.assertEqual(
+                    fila_cita[encabezados_citas.index('Estado de pago (código)')],
+                    'PAGADO',
+                )
+                self.assertEqual(
+                    fila_cita[encabezados_citas.index('Estado de pago')],
+                    'Pagado',
+                )
+                self.assertEqual(
+                    fila_cita[encabezados_citas.index('Saldo pendiente')],
+                    0,
                 )
                 self.assertIn('Usuarios', libro.sheetnames)
                 valores_usuarios = [
