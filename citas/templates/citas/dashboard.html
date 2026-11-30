@@ -50,34 +50,28 @@
 <div class="table-responsive inicio-tabla-contenedor">
 <table class="table table-bordered bg-white text-center align-middle inicio-tabla">
     <colgroup>
-        <col style="width: 10%;">
-        <col style="width: 30%;">
-        <col style="width: 10%;">
-        <col style="width: 10%;">
-        <col style="width: 10%;">
-        <col style="width: 10%;">
-        <col style="width: 10%;">
-        <col style="width: 10%;">
+        <col style="width: 8%;">
+        {% for columna in columnas_dashboard %}<col>{% endfor %}
     </colgroup>
     <thead>
-        <tr>
-            <th>Hora</th>
-            {% for especialidad in especialidades %}
-            <th>{{ especialidad|upper }}</th>
-            {% endfor %}
-        </tr>
+      <tr>
+        <th class="align-middle">Hora</th>
+        {% for grupo in grupos_cabecera %}
+        <th colspan="{{ grupo.colspan }}">{{ grupo.nombre|upper }}</th>
+        {% endfor %}
+      </tr>
     </thead>
   <tbody>
     {% for fila in tabla %}
     <tr>
-      <td class="fw-bold">{{ fila.hora|time:"H:i" }} - {{ fila.hora_fin|time:"H:i" }}</td>
+      <td class="fw-bold text-nowrap">{{ fila.hora|time:"H:i" }} - {{ fila.hora_fin|time:"H:i" }}</td>
       {% for celda in fila.celdas %}
 
         {% if celda.hay_especialistas or celda.cita_ocupante %}
         <td class="p-1 bg-success-subtle">
-          <div class="d-flex h-100 gap-1">
+          <div class="d-flex h-100 gap-1 justify-content-center">
             {% for espacio in celda.espacios %}
-            <div class="flex-fill p-1 {% if espacio.ocupado %}inicio-cupo-ocupado{% endif %}">
+            <div class="p-1 {% if espacio.ocupado %}flex-fill inicio-cupo-ocupado{% else %}inicio-cupo{% endif %}">
               {% if espacio.ocupado %}
                   <div class="btn-ocupado-pill btn-ver-cita w-100"
                    data-hora="{{ espacio.cita.hora_inicio|time:'H:i' }} - {{ espacio.cita.hora_fin|time:'H:i' }}"
@@ -102,7 +96,7 @@
                 <span class="nombre-truncado">{{ espacio.paciente_nombre }}</span>
               </div>
               {% else %}
-              <a href="{% url 'crear_cita' %}?especialista={{ espacio.especialista.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}" class="btn btn-sm btn-success w-100 px-1">{% if celda.capacidad > 1 %}Libre{% else %}Libre{% endif %}</a>
+              <a href="{% url 'crear_cita' %}?especialista={{ espacio.especialista.pk }}&fecha={{ fecha|date:'Y-m-d' }}&hora={{ fila.hora|time:'H:i' }}{% if celda.tipo_sesion %}&tipo_sesion={{ celda.tipo_sesion }}{% endif %}" class="btn btn-sm btn-success btn-libre">Libre</a>
               {% endif %}
             </div>
             {% endfor %}

@@ -1046,6 +1046,12 @@ a {
     border-color: #dce9e8;
 }
 
+.inicio-cupo {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: center;
+}
+
 .inicio-cupo-ocupado {
     min-width: 0;
     height: 100%;
@@ -1064,6 +1070,13 @@ a {
     font-size: 0.82rem;
     font-weight: 600;
     white-space: nowrap;
+}
+
+.inicio-tabla .btn-libre {
+    width: 6.5rem;
+    min-width: 6.5rem;
+    max-width: 6.5rem;
+    box-sizing: border-box;
 }
 
 @media (max-width: 768px) {
@@ -3338,4 +3351,10 @@ a {
     display: block;
     color: #6c757d;
     cursor: default;
+}
+
+.inicio-tabla th:first-child,
+.inicio-tabla td:first-child {
+    min-width: 130px;
+    white-space: nowrap;
 }

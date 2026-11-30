@@ -33,6 +33,7 @@ from .forms import (
 
 from .models import (
     CAPACIDAD_POR_DEFECTO, CAPACIDAD_POR_ESPECIALIDAD, ESPECIALIDAD_CHOICES,
+    TIPO_SESION_CHOICES, SERVICIOS_CON_TIPO_SESION,
     Cita, Paciente, Especialista, PaqueteSesiones, TransaccionPago,
     NotaClinica, EventoAuditoria, normalizar_especialidad,
 )
@@ -161,19 +162,53 @@ def dashboard(request):
 
     especialistas_activos = list(Especialista.objects.filter(activo=True))
 
+    # Construir columnas_dashboard: las especialidades con tipo_sesion se expanden
+    # en subcolumnas (CUERPO_COMPLETO, MEDIO_CUERPO); las demas con tipo_sesion=None
+    columnas_dashboard = []
+    grupos_cabecera = []
+    for codigo_esp, nombre_esp in ESPECIALIDAD_CHOICES:
+        if codigo_esp in SERVICIOS_CON_TIPO_SESION:
+            subtipos = list(TIPO_SESION_CHOICES)
+            for tipo_cod, tipo_nombre in subtipos:
+                columnas_dashboard.append({
+                    'especialidad': codigo_esp,
+                    'tipo_sesion': tipo_cod,
+                    'tipo_sesion_nombre': tipo_nombre,
+                })
+            grupos_cabecera.append({
+                'nombre': nombre_esp,
+                'colspan': len(subtipos),
+                'rowspan': 1,
+                'subtipos': [{'codigo': tc, 'nombre': tn} for tc, tn in subtipos],
+            })
+        else:
+            columnas_dashboard.append({
+                'especialidad': codigo_esp,
+                'tipo_sesion': None,
+                'tipo_sesion_nombre': None,
+            })
+            grupos_cabecera.append({
+                'nombre': nombre_esp,
+                'colspan': 1,
+                'rowspan': 2,
+                'subtipos': [],
+            })
+
     tabla = []
     for hora in bloques:
         siguiente_hora = (datetime.combine(fecha, hora) + timedelta(hours=1)).time()
         fila = {'hora': hora, 'hora_fin': siguiente_hora, 'celdas': []}
 
-        for codigo_especialidad, _nombre in ESPECIALIDAD_CHOICES:
+        for columna in columnas_dashboard:
+            codigo_especialidad = columna['especialidad']
+            tipo_sesion_filtro = columna['tipo_sesion']
             especialistas_de_esta_especialidad = [
                 e for e in especialistas_activos if e.especialidad == codigo_especialidad
             ]
             hay_especialistas = len(especialistas_de_esta_especialidad) > 0
             capacidad = CAPACIDAD_POR_ESPECIALIDAD.get(codigo_especialidad, CAPACIDAD_POR_DEFECTO)
 
-            citas_en_esta_hora = [
+            citas_base = [
                 c for c in citas_del_dia
                 if (
                     (
@@ -187,6 +222,15 @@ def dashboard(request):
                 )
                 and c.hora_inicio <= hora < c.hora_fin
             ]
+
+            # Filtrar por tipo_sesion cuando la columna es una subcolumna
+            if tipo_sesion_filtro is not None:
+                citas_en_esta_hora = [
+                    c for c in citas_base
+                    if c.tipo_sesion == tipo_sesion_filtro
+                ]
+            else:
+                citas_en_esta_hora = citas_base
             especialistas_ocupados_ids = {c.especialista_id for c in citas_en_esta_hora}
             especialistas_libres = [
                 e for e in especialistas_de_esta_especialidad
@@ -239,6 +283,7 @@ def dashboard(request):
                     citas_en_esta_hora[0].paciente.nombres_apellidos.split()[0]
                     if citas_en_esta_hora else ''
                 ),
+                'tipo_sesion': tipo_sesion_filtro,
             })
         tabla.append(fila)
 
@@ -250,7 +295,8 @@ def dashboard(request):
         'es_admin': es_administrador(request.user),
         # Disponibilidad del día
         'fecha': fecha,
-        'especialidades': [nombre for _codigo, nombre in ESPECIALIDAD_CHOICES],
+        'grupos_cabecera': grupos_cabecera,
+        'columnas_dashboard': columnas_dashboard,
         'tabla': tabla,
         'fecha_anterior': fecha - timedelta(days=1),
         'fecha_siguiente': fecha + timedelta(days=1),
@@ -560,6 +606,7 @@ def crear_cita(request):
         especialista_id = request.GET.get('especialista')
         fecha_param = request.GET.get('fecha')
         hora_param = request.GET.get('hora')
+        tipo_sesion_param = request.GET.get('tipo_sesion')
 
         inicial = {'fecha': fecha_param or date.today()}
         if paciente_id:
@@ -571,6 +618,8 @@ def crear_cita(request):
                 inicial['motivo'] = especialista_obj.especialidad
         if hora_param:
             inicial['hora_inicio'] = hora_param
+        if tipo_sesion_param:
+            inicial['tipo_sesion'] = tipo_sesion_param
             hora_inicio_obj = datetime.strptime(hora_param, '%H:%M').time()
             hora_fin_calculada = (
                 datetime.combine(date.today(), hora_inicio_obj) + timedelta(hours=1)
